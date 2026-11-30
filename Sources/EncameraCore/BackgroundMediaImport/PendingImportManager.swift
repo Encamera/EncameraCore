@@ -185,6 +185,9 @@ public class PendingImportManager: ObservableObject, DebugPrintable {
                 await PendingImportOutcome.shared.record(
                     "ok=\(result.success):fail=\(result.failure):album=\(albumId)"
                 )
+                ReviewPromptEligibility.shared.noteImportFinished(imported: result.success,
+                                                                  hadFailures: result.failure > 0,
+                                                                  stoppedForSpace: false)
 
                 await self?.cleanupAfterImport(importedMedia: mediaToImport)
             } catch {

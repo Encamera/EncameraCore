@@ -337,8 +337,6 @@
 "Settings.ImportMediaMetadata" = "استيراد البيانات الوصفية للصور";
 "MediaSelectionTray.SelectMedia" = "تحديد";
 "MediaSelectionTray.ItemSelected" = "محدد";
-"AskForReview.EnjoyingTheApp" = "هل تستمتع باستخدام التطبيق؟";
-"AskForReview.AskMeLater" = "اسألني لاحقًا";
 "FeedbackView.Title" = "اترك ملاحظاتك";
 "FeedbackView.Subheading" = "ملاحظاتك مهمة جدًا بالنسبة لنا وتساعدنا على بناء منتج أفضل. نحن نقدّر ذلك حقًا!";
 "FeedbackView.Thanks" = "شكرًا!";

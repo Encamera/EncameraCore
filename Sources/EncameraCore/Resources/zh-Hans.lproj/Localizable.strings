@@ -332,8 +332,6 @@
 "Settings.ImportMediaMetadata" = "导入照片元数据";
 "MediaSelectionTray.SelectMedia" = "选择";
 "MediaSelectionTray.ItemSelected" = "已选择";
-"AskForReview.EnjoyingTheApp" = "您喜欢这款应用吗？";
-"AskForReview.AskMeLater" = "稍后提醒我";
 "FeedbackView.Title" = "留下反馈";
 "FeedbackView.Subheading" = "您的反馈对我们非常重要，能帮助我们打造更好的产品。非常感谢！";
 "FeedbackView.Thanks" = "谢谢！";

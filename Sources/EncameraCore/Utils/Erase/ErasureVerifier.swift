@@ -199,7 +199,6 @@ public struct DefaultErasureVerifier: ErasureVerifying, DebugPrintable {
         UserDefaultKey.launchCountKey.rawValue,
         UserDefaultKey.lastVersionKey.rawValue,
         UserDefaultKey.showPushNotificationPrompt.rawValue,
-        UserDefaultKey.reviewRequestedMetric.rawValue,
         UserDefaultKey.biometricsConfirmedOnThisDevice.rawValue,
         UserDefaultKey.biometricsSeedWindowClosed.rawValue,
         "completedAlbumsDirectoryMigrationV2",

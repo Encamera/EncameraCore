@@ -371,13 +371,6 @@ public final class UserDefaultUtils: DebugPrintable {
     }
 }
 
-public extension UserDefaultUtils {
-
-    static func resetReviewMetric() {
-        Self.set(0, forKey: .reviewRequestedMetric)
-    }
-}
-
 // MARK: - Notification unread state
 
 public extension UserDefaultUtils {

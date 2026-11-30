@@ -337,8 +337,6 @@
 "Settings.ImportMediaMetadata" = "사진 메타데이터 가져오기";
 "MediaSelectionTray.SelectMedia" = "선택";
 "MediaSelectionTray.ItemSelected" = "선택됨";
-"AskForReview.EnjoyingTheApp" = "앱이 마음에 드시나요?";
-"AskForReview.AskMeLater" = "나중에 묻기";
 "FeedbackView.Title" = "피드백 남기기";
 "FeedbackView.Subheading" = "여러분의 피드백은 저희에게 정말 소중하며, 더 나은 제품을 만드는 데 큰 도움이 됩니다. 진심으로 감사드립니다!";
 "FeedbackView.Thanks" = "감사합니다!";

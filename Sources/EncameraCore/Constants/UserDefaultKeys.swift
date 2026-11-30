@@ -16,8 +16,6 @@ public enum UserDefaultKey {
     case capturedPhotos
     case featureToggle(feature: Feature)
     case viewGalleryCount
-    case reviewRequestedMetric
-    case lastVersionReviewRequested
     case keyTutorialClosed
     case currentAlbumID
     case launchCountKey
@@ -99,6 +97,15 @@ public enum UserDefaultKey {
     /// Key backup actions taken on this device (`KeyBackupRecord.Method` raw
     /// values), reported on the visitor profile as `key_backup_state`.
     case keyBackupMethodsRecorded
+    /// The marketing version the review prompt state below belongs to. See
+    /// `ReviewPromptEligibility`.
+    case reviewPromptVersion
+    /// Capture sessions and imports finished in `reviewPromptVersion`.
+    case reviewPromptQualifyingActionCount
+    /// The review prompt has been requested in `reviewPromptVersion`.
+    case reviewPromptRequestedInVersion
+    /// When the review prompt was last requested, in any version.
+    case reviewPromptLastRequestedAt
 
     var rawValue: String {
         switch self {
@@ -143,8 +150,6 @@ public enum UserDefaultKey {
         case .capturedPhotos,
              .featureToggle,
              .viewGalleryCount,
-             .reviewRequestedMetric,
-             .lastVersionReviewRequested,
              .launchCountKey,
              .lastVersionKey,
              .photoAddedCount,
@@ -191,7 +196,12 @@ public enum UserDefaultKey {
              // Telemetry about what this device has observed; another device
              // reports its own history.
              .hasHadICloudDriveAlbums,
-             .keyBackupMethodsRecorded:
+             .keyBackupMethodsRecorded,
+             // The review prompt is requested per device; StoreKit's own limits are per device too.
+             .reviewPromptVersion,
+             .reviewPromptQualifyingActionCount,
+             .reviewPromptRequestedInVersion,
+             .reviewPromptLastRequestedAt:
             return false
         }
     }

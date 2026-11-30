@@ -337,8 +337,6 @@
 "Settings.ImportMediaMetadata" = "Tuo kuvien metatiedot";
 "MediaSelectionTray.SelectMedia" = "Valitse";
 "MediaSelectionTray.ItemSelected" = "Valittu";
-"AskForReview.EnjoyingTheApp" = "Pidätkö sovelluksesta?";
-"AskForReview.AskMeLater" = "Kysy myöhemmin";
 "FeedbackView.Title" = "Anna palautetta";
 "FeedbackView.Subheading" = "Palautteesi on meille todella tärkeää ja auttaa meitä kehittämään parempaa tuotetta. Arvostamme sitä suuresti!";
 "FeedbackView.Thanks" = "Kiitos!";

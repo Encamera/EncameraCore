@@ -337,8 +337,6 @@
 "Settings.ImportMediaMetadata" = "Foto-Metadaten importieren";
 "MediaSelectionTray.SelectMedia" = "Auswählen";
 "MediaSelectionTray.ItemSelected" = "Ausgewählt";
-"AskForReview.EnjoyingTheApp" = "Gefällt dir die App?";
-"AskForReview.AskMeLater" = "Später erinnern";
 "FeedbackView.Title" = "Feedback geben";
 "FeedbackView.Subheading" = "Dein Feedback ist uns wirklich wichtig und hilft uns, ein besseres Produkt zu entwickeln. Vielen Dank dafür!";
 "FeedbackView.Thanks" = "Danke!";

@@ -578,12 +578,6 @@ public enum L10n {
     /// ./Encamera/Settings/AppIconSelectionView.swift - App Icon Selection
     public static let title = L10n.tr("Localizable", "AppIconSelection.Title", fallback: "App Icon")
   }
-  public enum AskForReview {
-    /// Ask Me Later
-    public static let askMeLater = L10n.tr("Localizable", "AskForReview.AskMeLater", fallback: "Ask Me Later")
-    /// Are you enjoying the app?
-    public static let enjoyingTheApp = L10n.tr("Localizable", "AskForReview.EnjoyingTheApp", fallback: "Are you enjoying the app?")
-  }
   public enum AuthenticationMethod {
     public enum TextDescription {
       /// Authentication Method Text Descriptions
