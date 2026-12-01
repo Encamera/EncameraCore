@@ -20,6 +20,7 @@ final class ReviewPromptEligibilityTests: XCTestCase {
         super.setUp()
         suiteName = "ReviewPromptEligibilityTests-\(UUID().uuidString)"
         defaults = UserDefaultUtils(defaults: UserDefaults(suiteName: suiteName)!)
+        UserDefaultUtils.current = defaults
         version = "3.0.2"
         clock = Date(timeIntervalSince1970: 1_800_000_000)
         eligibility = makeEligibility()
@@ -27,14 +28,14 @@ final class ReviewPromptEligibilityTests: XCTestCase {
 
     override func tearDown() {
         UserDefaults().removePersistentDomain(forName: suiteName)
+        UserDefaultUtils.current = UserDefaultUtils()
         eligibility = nil
         defaults = nil
         super.tearDown()
     }
 
     private func makeEligibility() -> ReviewPromptEligibility {
-        ReviewPromptEligibility(userDefaults: { [unowned self] in self.defaults },
-                                marketingVersion: { [unowned self] in self.version },
+        ReviewPromptEligibility(marketingVersion: { [unowned self] in self.version },
                                 now: { [unowned self] in self.clock },
                                 notificationCenter: NotificationCenter())
     }
@@ -205,8 +206,7 @@ final class ReviewPromptEligibilityTests: XCTestCase {
 
     func testRecordingPostsEligibilityChangedOnMainQueue() {
         let center = NotificationCenter()
-        eligibility = ReviewPromptEligibility(userDefaults: { [unowned self] in self.defaults },
-                                              marketingVersion: { [unowned self] in self.version },
+        eligibility = ReviewPromptEligibility(marketingVersion: { [unowned self] in self.version },
                                               now: { [unowned self] in self.clock },
                                               notificationCenter: center)
         let posted = expectation(forNotification: .reviewPromptEligibilityChanged, object: nil, notificationCenter: center) { _ in

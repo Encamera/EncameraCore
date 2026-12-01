@@ -31,7 +31,6 @@ public final class ReviewPromptEligibility: @unchecked Sendable {
     /// How long after the action that made it due the prompt is requested.
     public static let delayAfterQualifyingAction: Duration = .seconds(1)
 
-    private let userDefaults: () -> UserDefaultUtils
     private let marketingVersion: () -> String
     private let now: () -> Date
     private let notificationCenter: NotificationCenter
@@ -43,11 +42,9 @@ public final class ReviewPromptEligibility: @unchecked Sendable {
     /// completes after the camera closes (a long video) belongs to that session.
     private var lastEndedSessionCounted: Bool?
 
-    public init(userDefaults: @escaping () -> UserDefaultUtils = { UserDefaultUtils.current },
-                marketingVersion: @escaping () -> String = ReviewPromptEligibility.bundleMarketingVersion,
+    public init(marketingVersion: @escaping () -> String = ReviewPromptEligibility.bundleMarketingVersion,
                 now: @escaping () -> Date = Date.init,
                 notificationCenter: NotificationCenter = .default) {
-        self.userDefaults = userDefaults
         self.marketingVersion = marketingVersion
         self.now = now
         self.notificationCenter = notificationCenter
@@ -61,16 +58,16 @@ public final class ReviewPromptEligibility: @unchecked Sendable {
 
     /// The qualifying actions finished in the current marketing version.
     public var qualifyingActionCount: Int {
-        isStateForCurrentVersion ? userDefaults()._integer(forKey: .reviewPromptQualifyingActionCount) : 0
+        isStateForCurrentVersion ? UserDefaultUtils.integer(forKey: .reviewPromptQualifyingActionCount) : 0
     }
 
     /// Whether the prompt has been requested in the current marketing version.
     public var hasBeenRequestedInCurrentVersion: Bool {
-        isStateForCurrentVersion && userDefaults()._bool(forKey: .reviewPromptRequestedInVersion)
+        isStateForCurrentVersion && UserDefaultUtils.bool(forKey: .reviewPromptRequestedInVersion)
     }
 
     public var lastRequestedAt: Date? {
-        userDefaults()._value(forKey: .reviewPromptLastRequestedAt) as? Date
+        UserDefaultUtils.value(forKey: .reviewPromptLastRequestedAt) as? Date
     }
 
     /// Reads without writing, so checking it on every album visit leaves no defaults
@@ -85,7 +82,7 @@ public final class ReviewPromptEligibility: @unchecked Sendable {
     }
 
     private var isStateForCurrentVersion: Bool {
-        userDefaults()._string(forKey: .reviewPromptVersion) == marketingVersion()
+        UserDefaultUtils.string(forKey: .reviewPromptVersion) == marketingVersion()
     }
 
     /// Starts the count and the "requested" flag again from zero when the marketing
@@ -93,18 +90,15 @@ public final class ReviewPromptEligibility: @unchecked Sendable {
     /// time alone, so the minimum interval holds across upgrades.
     public func resetIfVersionChanged() {
         guard !isStateForCurrentVersion else { return }
-        let defaults = userDefaults()
-        defaults._set(0, forKey: .reviewPromptQualifyingActionCount)
-        defaults._set(false, forKey: .reviewPromptRequestedInVersion)
-        defaults._set(marketingVersion(), forKey: .reviewPromptVersion)
+        UserDefaultUtils.set(0, forKey: .reviewPromptQualifyingActionCount)
+        UserDefaultUtils.set(false, forKey: .reviewPromptRequestedInVersion)
+        UserDefaultUtils.set(marketingVersion(), forKey: .reviewPromptVersion)
     }
 
     public func recordQualifyingAction() {
         resetIfVersionChanged()
         guard !hasBeenRequestedInCurrentVersion else { return }
-        let defaults = userDefaults()
-        defaults._set(defaults._integer(forKey: .reviewPromptQualifyingActionCount) + 1,
-                      forKey: .reviewPromptQualifyingActionCount)
+        UserDefaultUtils.increaseInteger(forKey: .reviewPromptQualifyingActionCount)
         let notificationCenter = notificationCenter
         DispatchQueue.main.async {
             notificationCenter.post(name: .reviewPromptEligibilityChanged, object: nil)
@@ -113,9 +107,8 @@ public final class ReviewPromptEligibility: @unchecked Sendable {
 
     public func markRequested() {
         resetIfVersionChanged()
-        let defaults = userDefaults()
-        defaults._set(true, forKey: .reviewPromptRequestedInVersion)
-        defaults._set(now(), forKey: .reviewPromptLastRequestedAt)
+        UserDefaultUtils.set(true, forKey: .reviewPromptRequestedInVersion)
+        UserDefaultUtils.set(now(), forKey: .reviewPromptLastRequestedAt)
     }
 
     // MARK: - Camera sessions
