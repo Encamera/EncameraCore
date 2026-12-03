@@ -29,7 +29,6 @@ public enum UserDefaultKey {
     case passcodeType
     case gridZoomLevel
     case gridSortOption
-    case showHiddenAlbumsInCameraPicker
     case loopVideos
     /// Whether imports read capture metadata (date, location, camera, etc.)
     /// and embed it in the encrypted file. Unset means on.
@@ -167,7 +166,6 @@ public enum UserDefaultKey {
              .dismissedBanners,
              .selectedPhotoResolution,
              .selectedVideoQuality,
-             .showHiddenAlbumsInCameraPicker,
              .loopVideos,
              .importMediaMetadata,
              .keyMigration,

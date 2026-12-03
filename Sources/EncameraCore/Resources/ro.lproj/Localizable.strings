@@ -328,11 +328,6 @@
 "Settings.ClearDismissedBanners" = "Resetează bannerele";
 "Settings.BannersCleared" = "Bannere resetate";
 "Settings.BannersClearedMessage" = "Toate bannerele închise au fost resetate și vor apărea din nou.";
-"Settings.HiddenAlbums" = "Albume ascunse";
-"Settings.HiddenAlbumsModal.Title" = "Albumele tale ascunse";
-"Settings.HiddenAlbumsModal.Subtitle" = "Accesează-le creând un album nou cu exact același nume";
-"Settings.HiddenAlbumsModal.AlbumsCount" = "%@ ALBUME";
-"Settings.ShowHiddenAlbumsInCameraPicker" = "Afișează albumele ascunse în Cameră";
 "Settings.LoopVideos" = "Redă videoclipurile în buclă";
 "Settings.ImportMediaMetadata" = "Importă metadatele fotografiilor";
 "MediaSelectionTray.SelectMedia" = "Selectează";
@@ -357,11 +352,8 @@
 "Error.Alert.Title" = "Eroare";
 "Error.Alert.FailedToLoadFile" = "Fișierul nu a putut fi încărcat: %@";
 "HideAlbumTutorial.HeadingText1" = "Ascundeți albumele";
-"HideAlbumTutorial.SubheadingText1" = "Atingeți pictograma de ascundere pentru a vă ascunde albumele. Albumele ascunse nu apar în lista de albume.";
 "HideAlbumTutorial.HeadingText2" = "Reține numele";
 "HideAlbumTutorial.SubheadingText2" = "Vei avea nevoie de numele albumului pentru a-l deschide mai târziu. Alege un nume pe care să ți-l amintești sau notează-l într-un loc sigur.";
-"HideAlbumTutorial.HeadingText3" = "Vezi albumele ascunse";
-"HideAlbumTutorial.SubheadingText3" = "Ai nevoie de o privire de ansamblu rapidă? Apasă lung pe secțiunea \"Ascunde albumele\" pentru a vedea o listă cu toate albumele tale ascunse.";
 "HideAlbumTutorial.HeadingText4" = "Accesează albumele";
 "HideAlbumTutorial.SubheadingText4" = "Pentru a reafișa un album, creează un album nou cu exact același nume. Albumele tale ascunse vor reapărea instantaneu.";
 "AuthenticationMethod.TextDescription.Password" = "Parolă";

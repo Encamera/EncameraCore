@@ -865,6 +865,58 @@ final class CloudKitAlbumIdentityTests: XCTestCase {
         XCTAssertFalse(hidden.contains { $0.id == visibleLocal.id }, "a visible album is not listed")
     }
 
+    func testDeletingAHiddenLocalAlbumRemovesItFromHiddenAlbums() throws {
+        let harness = try makeMetadataHarness()
+        let manager = harness.manager
+        let album = try manager.create(name: "DeleteHidden-\(UUID().uuidString)", storageOption: .local)
+        defer { try? FileManager.default.removeItem(at: album.storageURL) }
+        manager.setIsAlbumHidden(true, album: album)
+        XCTAssertTrue(manager.hiddenAlbums().contains { $0.id == album.id }, "precondition")
+        XCTAssertNotNil(try harness.syncedStore.fetchAlbum(name: album.name), "precondition")
+
+        try manager.delete(album: album)
+
+        XCTAssertFalse(manager.hiddenAlbums().contains { $0.id == album.id })
+        XCTAssertNil(try harness.syncedStore.fetchAlbum(name: album.name), "the name-keyed hidden flag is removed")
+    }
+
+    func testDeletingAHiddenCloudKitAlbumRemovesItFromHiddenAlbums() throws {
+        let harness = try makeMetadataHarness(isHidden: true)
+        let albumID = harness.album.albumID
+        XCTAssertTrue(harness.manager.hiddenAlbums().contains { $0.albumID == albumID }, "precondition")
+
+        try harness.manager.delete(album: harness.album)
+
+        XCTAssertFalse(harness.manager.hiddenAlbums().contains { $0.albumID == albumID })
+    }
+
+    /// The camera picker lists `fetchAlbumsForDisplay(includingHidden:)`. A
+    /// deleted hidden album leaves it, and a new album under the same name
+    /// starts visible rather than inheriting the old hidden flag.
+    func testDeletedHiddenAlbumIsNotOfferedToTheCameraPickerWhenHiddenAlbumsAreShown() throws {
+        let harness = try makeMetadataHarness()
+        let manager = harness.manager
+        let name = "PickerHidden-\(UUID().uuidString)"
+        let hidden = try manager.create(name: name, storageOption: .local)
+        let visible = try manager.create(name: "PickerVisible-\(UUID().uuidString)", storageOption: .local)
+        defer {
+            try? FileManager.default.removeItem(at: hidden.storageURL)
+            try? FileManager.default.removeItem(at: visible.storageURL)
+        }
+        manager.setIsAlbumHidden(true, album: hidden)
+
+        try manager.delete(album: hidden)
+
+        let offered = manager.fetchAlbumsForDisplay(includingHidden: true)
+        XCTAssertFalse(offered.contains { $0.id == hidden.id }, "the deleted album is not offered")
+        XCTAssertTrue(offered.contains { $0.id == visible.id }, "a remaining album is still offered")
+
+        let recreated = try manager.create(name: name, storageOption: .local)
+        defer { try? FileManager.default.removeItem(at: recreated.storageURL) }
+        XCTAssertTrue(manager.fetchAlbumsForDisplay(includingHidden: false).contains { $0.name == name },
+                      "a new album under the deleted album's name starts visible")
+    }
+
     /// A local album keeps its cover in `AlbumsSyncedStore`, under its name.
     @MainActor
     func testMovingALocalAlbumsCoverItemToAnotherLocalAlbumFallsBackToTheDefaultCover() async throws {

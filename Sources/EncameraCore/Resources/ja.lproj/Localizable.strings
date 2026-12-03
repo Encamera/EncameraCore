@@ -328,11 +328,6 @@
 "Settings.ClearDismissedBanners" = "バナーをリセット";
 "Settings.BannersCleared" = "バナーをクリアしました";
 "Settings.BannersClearedMessage" = "非表示にしたすべてのバナーがリセットされ、再び表示されるようになります。";
-"Settings.HiddenAlbums" = "非表示のアルバム";
-"Settings.HiddenAlbumsModal.Title" = "非表示にしたアルバム";
-"Settings.HiddenAlbumsModal.Subtitle" = "まったく同じ名前の新しいアルバムを作成するとアクセスできます";
-"Settings.HiddenAlbumsModal.AlbumsCount" = "%@件のアルバム";
-"Settings.ShowHiddenAlbumsInCameraPicker" = "カメラで非表示のアルバムを表示";
 "Settings.LoopVideos" = "ビデオをループ再生";
 "Settings.ImportMediaMetadata" = "写真のメタデータを読み込む";
 "MediaSelectionTray.SelectMedia" = "選択";
@@ -357,11 +352,8 @@
 "Error.Alert.Title" = "エラー";
 "Error.Alert.FailedToLoadFile" = "ファイルを読み込めませんでした: %@";
 "HideAlbumTutorial.HeadingText1" = "アルバムを非表示にする";
-"HideAlbumTutorial.SubheadingText1" = "非表示アイコンをタップするとアルバムを非表示にできます。非表示にしたアルバムはアルバムリストに表示されません。";
 "HideAlbumTutorial.HeadingText2" = "名前を覚えておく";
 "HideAlbumTutorial.SubheadingText2" = "後でアルバムを開くにはアルバム名が必要です。覚えやすい名前を付けるか、安全な場所に控えておいてください。";
-"HideAlbumTutorial.HeadingText3" = "非表示のアルバムを表示";
-"HideAlbumTutorial.SubheadingText3" = "一覧をすばやく確認したいときは、「\"アルバムを非表示\"」セクションを長押しすると、非表示にしたすべてのアルバムのリストが表示されます。";
 "HideAlbumTutorial.HeadingText4" = "アルバムにアクセス";
 "HideAlbumTutorial.SubheadingText4" = "アルバムの非表示を解除するには、まったく同じ名前で新しいアルバムを作成してください。非表示のアルバムがすぐに再表示されます。";
 "AuthenticationMethod.TextDescription.Password" = "パスワード";

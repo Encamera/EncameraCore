@@ -328,11 +328,6 @@
 "Settings.ClearDismissedBanners" = "Nulstil bannere";
 "Settings.BannersCleared" = "Bannere ryddet";
 "Settings.BannersClearedMessage" = "Alle afviste bannere er blevet nulstillet og vises igen.";
-"Settings.HiddenAlbums" = "Skjulte album";
-"Settings.HiddenAlbumsModal.Title" = "Dine skjulte album";
-"Settings.HiddenAlbumsModal.Subtitle" = "Få adgang til dem ved at oprette et nyt album med præcis det samme navn";
-"Settings.HiddenAlbumsModal.AlbumsCount" = "%@ ALBUMS";
-"Settings.ShowHiddenAlbumsInCameraPicker" = "Vis skjulte albums i Kamera";
 "Settings.LoopVideos" = "Gentag videoer";
 "Settings.ImportMediaMetadata" = "Importér fotometadata";
 "MediaSelectionTray.SelectMedia" = "Vælg";
@@ -357,11 +352,8 @@
 "Error.Alert.Title" = "Fejl";
 "Error.Alert.FailedToLoadFile" = "Kunne ikke indlæse fil: %@";
 "HideAlbumTutorial.HeadingText1" = "Skjul dine albummer";
-"HideAlbumTutorial.SubheadingText1" = "Tryk på skjul-ikonet for at skjule dine albummer. Skjulte albummer vises ikke på din albumliste.";
 "HideAlbumTutorial.HeadingText2" = "Husk navnet";
 "HideAlbumTutorial.SubheadingText2" = "Du skal bruge albummets navn for at åbne det senere. Vælg et navn, du kan huske, eller skriv det ned et sikkert sted.";
-"HideAlbumTutorial.HeadingText3" = "Se skjulte albums";
-"HideAlbumTutorial.SubheadingText3" = "Brug for et hurtigt overblik? Tryk længe på sektionen \"Skjul albums\" for at se en liste over alle dine skjulte albums.";
 "HideAlbumTutorial.HeadingText4" = "Få adgang til albummene";
 "HideAlbumTutorial.SubheadingText4" = "For at vise et skjult album skal du oprette et nyt album med præcis samme navn. Dine skjulte albums vises straks igen.";
 "AuthenticationMethod.TextDescription.Password" = "Adgangskode";

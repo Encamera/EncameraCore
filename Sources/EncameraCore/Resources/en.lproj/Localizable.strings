@@ -407,11 +407,6 @@
 "Settings.ClearDismissedBanners" = "Reset Banners";
 "Settings.BannersCleared" = "Banners Cleared";
 "Settings.BannersClearedMessage" = "All dismissed banners have been reset and will appear again.";
-"Settings.HiddenAlbums" = "Hidden Albums";
-"Settings.HiddenAlbumsModal.Title" = "Your hidden albums";
-"Settings.HiddenAlbumsModal.Subtitle" = "Access them by creating a new album with the exact same name";
-"Settings.HiddenAlbumsModal.AlbumsCount" = "%@ ALBUMS";
-"Settings.ShowHiddenAlbumsInCameraPicker" = "Show Hidden Albums in Camera";
 "Settings.LoopVideos" = "Loop Videos";
 "Settings.ImportMediaMetadata" = "Import Photo Metadata";
 "MediaSelectionTray.SelectMedia" = "Select";
@@ -443,13 +438,12 @@
 
 /* Hide Album Tutorial */
 "HideAlbumTutorial.HeadingText1" = "Hide Your Albums";
-"HideAlbumTutorial.SubheadingText1" = "Tap the hide icon to hide your albums. Hidden albums don't appear in your album list.";
+"HideAlbumTutorial.SubheadingText1" = "Open the album's menu and tap Hide. Hidden albums don't appear in your album list.";
 "HideAlbumTutorial.HeadingText2" = "Remember the Name";
 "HideAlbumTutorial.SubheadingText2" = "You'll need the album name to open it later. Choose a name you'll remember or keep it noted somewhere safe.";
-"HideAlbumTutorial.HeadingText3" = "View Hidden Albums";
-"HideAlbumTutorial.SubheadingText3" = "Need a quick overview? Long press the \"Hide Albums\" section to see a list of all your hidden albums.";
 "HideAlbumTutorial.HeadingText4" = "Access the Albums";
 "HideAlbumTutorial.SubheadingText4" = "To unhide an album, create a new album with the exact same name. Your hidden albums will instantly reappear.";
+"HideAlbumTutorial.HideAlbumButton" = "Hide Album";
 
 /* Authentication Method Text Descriptions */
 "AuthenticationMethod.TextDescription.Password" = "Password";

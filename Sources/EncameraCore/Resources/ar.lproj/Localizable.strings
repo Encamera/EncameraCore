@@ -328,11 +328,6 @@
 "Settings.ClearDismissedBanners" = "إعادة تعيين اللافتات";
 "Settings.BannersCleared" = "تم مسح اللافتات";
 "Settings.BannersClearedMessage" = "تمت إعادة تعيين جميع اللافتات التي تم تجاهلها وستظهر مرة أخرى.";
-"Settings.HiddenAlbums" = "الألبومات المخفية";
-"Settings.HiddenAlbumsModal.Title" = "ألبوماتك المخفية";
-"Settings.HiddenAlbumsModal.Subtitle" = "يمكنك الوصول إليها بإنشاء ألبوم جديد بالاسم نفسه تمامًا";
-"Settings.HiddenAlbumsModal.AlbumsCount" = "%@ ألبومات";
-"Settings.ShowHiddenAlbumsInCameraPicker" = "إظهار الألبومات المخفية في الكاميرا";
 "Settings.LoopVideos" = "تكرار تشغيل الفيديوهات";
 "Settings.ImportMediaMetadata" = "استيراد البيانات الوصفية للصور";
 "MediaSelectionTray.SelectMedia" = "تحديد";
@@ -357,11 +352,8 @@
 "Error.Alert.Title" = "خطأ";
 "Error.Alert.FailedToLoadFile" = "فشل تحميل الملف: %@";
 "HideAlbumTutorial.HeadingText1" = "إخفاء ألبوماتك";
-"HideAlbumTutorial.SubheadingText1" = "اضغط على أيقونة الإخفاء لإخفاء ألبوماتك. لا تظهر الألبومات المخفية في قائمة ألبوماتك.";
 "HideAlbumTutorial.HeadingText2" = "تذكّر الاسم";
 "HideAlbumTutorial.SubheadingText2" = "ستحتاج إلى اسم الألبوم لفتحه لاحقًا. اختر اسمًا ستتذكره أو احتفظ به مدوّنًا في مكان آمن.";
-"HideAlbumTutorial.HeadingText3" = "عرض الألبومات المخفية";
-"HideAlbumTutorial.SubheadingText3" = "هل تحتاج إلى نظرة عامة سريعة؟ اضغط مطولًا على قسم \"إخفاء الألبومات\" لعرض قائمة بجميع ألبوماتك المخفية.";
 "HideAlbumTutorial.HeadingText4" = "الوصول إلى الألبومات";
 "HideAlbumTutorial.SubheadingText4" = "لإظهار ألبوم مخفي، أنشئ ألبومًا جديدًا بالاسم نفسه تمامًا. وستظهر ألبوماتك المخفية من جديد على الفور.";
 "AuthenticationMethod.TextDescription.Password" = "كلمة السر";

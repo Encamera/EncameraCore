@@ -328,11 +328,6 @@
 "Settings.ClearDismissedBanners" = "Banner zurücksetzen";
 "Settings.BannersCleared" = "Banner zurückgesetzt";
 "Settings.BannersClearedMessage" = "Alle ausgeblendeten Banner wurden zurückgesetzt und werden wieder angezeigt.";
-"Settings.HiddenAlbums" = "Ausgeblendete Alben";
-"Settings.HiddenAlbumsModal.Title" = "Deine ausgeblendeten Alben";
-"Settings.HiddenAlbumsModal.Subtitle" = "Greife darauf zu, indem du ein neues Album mit genau demselben Namen erstellst";
-"Settings.HiddenAlbumsModal.AlbumsCount" = "%@ ALBEN";
-"Settings.ShowHiddenAlbumsInCameraPicker" = "Ausgeblendete Alben in der Kamera anzeigen";
 "Settings.LoopVideos" = "Videos in Schleife abspielen";
 "Settings.ImportMediaMetadata" = "Foto-Metadaten importieren";
 "MediaSelectionTray.SelectMedia" = "Auswählen";
@@ -357,11 +352,8 @@
 "Error.Alert.Title" = "Fehler";
 "Error.Alert.FailedToLoadFile" = "Datei konnte nicht geladen werden: %@";
 "HideAlbumTutorial.HeadingText1" = "Alben ausblenden";
-"HideAlbumTutorial.SubheadingText1" = "Tippe auf das Ausblenden-Symbol, um deine Alben auszublenden. Ausgeblendete Alben werden nicht in deiner Albenliste angezeigt.";
 "HideAlbumTutorial.HeadingText2" = "Merke dir den Namen";
 "HideAlbumTutorial.SubheadingText2" = "Du brauchst den Albumnamen, um es später zu öffnen. Wähle einen Namen, den du dir merken kannst, oder notiere ihn an einem sicheren Ort.";
-"HideAlbumTutorial.HeadingText3" = "Versteckte Alben anzeigen";
-"HideAlbumTutorial.SubheadingText3" = "Brauchst du einen schnellen Überblick? Drücke lange auf den Bereich \"Alben verstecken\", um eine Liste all deiner versteckten Alben zu sehen.";
 "HideAlbumTutorial.HeadingText4" = "Auf die Alben zugreifen";
 "HideAlbumTutorial.SubheadingText4" = "Um ein Album wieder einzublenden, erstelle ein neues Album mit genau demselben Namen. Deine ausgeblendeten Alben werden sofort wieder angezeigt.";
 "AuthenticationMethod.TextDescription.Password" = "Passwort";

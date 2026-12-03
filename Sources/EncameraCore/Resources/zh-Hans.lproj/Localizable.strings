@@ -323,11 +323,6 @@
 "Settings.ClearDismissedBanners" = "重置横幅";
 "Settings.BannersCleared" = "横幅已清除";
 "Settings.BannersClearedMessage" = "所有已关闭的横幅均已重置，将再次显示。";
-"Settings.HiddenAlbums" = "隐藏的相簿";
-"Settings.HiddenAlbumsModal.Title" = "你的隐藏相簿";
-"Settings.HiddenAlbumsModal.Subtitle" = "创建一个名称完全相同的新相簿即可访问它们";
-"Settings.HiddenAlbumsModal.AlbumsCount" = "%@ 个相簿";
-"Settings.ShowHiddenAlbumsInCameraPicker" = "在相机中显示隐藏的相簿";
 "Settings.LoopVideos" = "循环播放视频";
 "Settings.ImportMediaMetadata" = "导入照片元数据";
 "MediaSelectionTray.SelectMedia" = "选择";
@@ -352,11 +347,8 @@
 "Error.Alert.Title" = "错误";
 "Error.Alert.FailedToLoadFile" = "无法加载文件：%@";
 "HideAlbumTutorial.HeadingText1" = "隐藏您的相簿";
-"HideAlbumTutorial.SubheadingText1" = "轻点隐藏图标即可隐藏您的相簿。隐藏的相簿不会出现在相簿列表中。";
 "HideAlbumTutorial.HeadingText2" = "记住名称";
 "HideAlbumTutorial.SubheadingText2" = "稍后打开相簿时需要用到相簿名称。请选择一个您能记住的名称，或将其记录在安全的地方。";
-"HideAlbumTutorial.HeadingText3" = "查看隐藏的相簿";
-"HideAlbumTutorial.SubheadingText3" = "需要快速浏览？长按“隐藏相簿”部分即可查看所有隐藏相簿的列表。";
 "HideAlbumTutorial.HeadingText4" = "访问相簿";
 "HideAlbumTutorial.SubheadingText4" = "要取消隐藏相簿，请创建一个名称完全相同的新相簿。您隐藏的相簿将立即重新出现。";
 "AuthenticationMethod.TextDescription.Password" = "密码";

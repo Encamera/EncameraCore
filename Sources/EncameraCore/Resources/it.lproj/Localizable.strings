@@ -328,11 +328,6 @@
 "Settings.ClearDismissedBanners" = "Ripristina banner";
 "Settings.BannersCleared" = "Banner ripristinati";
 "Settings.BannersClearedMessage" = "Tutti i banner chiusi sono stati ripristinati e verranno mostrati di nuovo.";
-"Settings.HiddenAlbums" = "Album nascosti";
-"Settings.HiddenAlbumsModal.Title" = "I tuoi album nascosti";
-"Settings.HiddenAlbumsModal.Subtitle" = "Accedi creando un nuovo album con lo stesso identico nome";
-"Settings.HiddenAlbumsModal.AlbumsCount" = "%@ ALBUM";
-"Settings.ShowHiddenAlbumsInCameraPicker" = "Mostra album nascosti nella Fotocamera";
 "Settings.LoopVideos" = "Riproduci video in loop";
 "Settings.ImportMediaMetadata" = "Importa metadati delle foto";
 "MediaSelectionTray.SelectMedia" = "Seleziona";
@@ -357,11 +352,8 @@
 "Error.Alert.Title" = "Errore";
 "Error.Alert.FailedToLoadFile" = "Impossibile caricare il file: %@";
 "HideAlbumTutorial.HeadingText1" = "Nascondi i tuoi album";
-"HideAlbumTutorial.SubheadingText1" = "Tocca l'icona Nascondi per nascondere i tuoi album. Gli album nascosti non vengono visualizzati nell'elenco degli album.";
 "HideAlbumTutorial.HeadingText2" = "Ricorda il nome";
 "HideAlbumTutorial.SubheadingText2" = "Ti servirà il nome dell'album per aprirlo in seguito. Scegli un nome che ricorderai o annotalo in un posto sicuro.";
-"HideAlbumTutorial.HeadingText3" = "Visualizza album nascosti";
-"HideAlbumTutorial.SubheadingText3" = "Ti serve una panoramica veloce? Tieni premuta la sezione \"Nascondi album\" per vedere l'elenco di tutti i tuoi album nascosti.";
 "HideAlbumTutorial.HeadingText4" = "Accedi agli album";
 "HideAlbumTutorial.SubheadingText4" = "Per mostrare di nuovo un album, crea un nuovo album con lo stesso identico nome. I tuoi album nascosti riappariranno all'istante.";
 "AuthenticationMethod.TextDescription.Password" = "Password";

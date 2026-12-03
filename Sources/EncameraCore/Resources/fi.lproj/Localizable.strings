@@ -328,11 +328,6 @@
 "Settings.ClearDismissedBanners" = "Nollaa bannerit";
 "Settings.BannersCleared" = "Bannerit tyhjennetty";
 "Settings.BannersClearedMessage" = "Kaikki suljetut bannerit on nollattu, ja ne näytetään uudelleen.";
-"Settings.HiddenAlbums" = "Piilotetut albumit";
-"Settings.HiddenAlbumsModal.Title" = "Piilotetut albumisi";
-"Settings.HiddenAlbumsModal.Subtitle" = "Avaa ne luomalla uusi albumi, jolla on täsmälleen sama nimi";
-"Settings.HiddenAlbumsModal.AlbumsCount" = "%@ ALBUMIA";
-"Settings.ShowHiddenAlbumsInCameraPicker" = "Näytä piilotetut albumit kamerassa";
 "Settings.LoopVideos" = "Toista videot silmukkana";
 "Settings.ImportMediaMetadata" = "Tuo kuvien metatiedot";
 "MediaSelectionTray.SelectMedia" = "Valitse";
@@ -357,11 +352,8 @@
 "Error.Alert.Title" = "Virhe";
 "Error.Alert.FailedToLoadFile" = "Tiedoston lataaminen epäonnistui: %@";
 "HideAlbumTutorial.HeadingText1" = "Piilota albumisi";
-"HideAlbumTutorial.SubheadingText1" = "Piilota albumisi napauttamalla piilotuskuvaketta. Piilotetut albumit eivät näy albumiluettelossasi.";
 "HideAlbumTutorial.HeadingText2" = "Muista nimi";
 "HideAlbumTutorial.SubheadingText2" = "Tarvitset albumin nimen avataksesi sen myöhemmin. Valitse nimi, jonka muistat, tai kirjoita se ylös turvalliseen paikkaan.";
-"HideAlbumTutorial.HeadingText3" = "Näytä piilotetut albumit";
-"HideAlbumTutorial.SubheadingText3" = "Tarvitsetko nopean yleiskatsauksen? Paina pitkään \"Piilota albumit\" -osiota nähdäksesi luettelon kaikista piilotetuista albumeistasi.";
 "HideAlbumTutorial.HeadingText4" = "Avaa albumit";
 "HideAlbumTutorial.SubheadingText4" = "Jos haluat palauttaa piilotetun albumin näkyviin, luo uusi albumi täsmälleen samalla nimellä. Piilotetut albumisi tulevat heti uudelleen näkyviin.";
 "AuthenticationMethod.TextDescription.Password" = "Salasana";

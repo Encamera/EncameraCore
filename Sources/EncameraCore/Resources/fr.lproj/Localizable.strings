@@ -328,11 +328,6 @@
 "Settings.ClearDismissedBanners" = "Réinitialiser les bannières";
 "Settings.BannersCleared" = "Bannières réinitialisées";
 "Settings.BannersClearedMessage" = "Toutes les bannières masquées ont été réinitialisées et s'afficheront à nouveau.";
-"Settings.HiddenAlbums" = "Albums masqués";
-"Settings.HiddenAlbumsModal.Title" = "Vos albums masqués";
-"Settings.HiddenAlbumsModal.Subtitle" = "Accédez-y en créant un nouvel album portant exactement le même nom";
-"Settings.HiddenAlbumsModal.AlbumsCount" = "%@ ALBUMS";
-"Settings.ShowHiddenAlbumsInCameraPicker" = "Afficher les albums masqués dans l'appareil photo";
 "Settings.LoopVideos" = "Lire les vidéos en boucle";
 "Settings.ImportMediaMetadata" = "Importer les métadonnées des photos";
 "MediaSelectionTray.SelectMedia" = "Sélectionner";
@@ -357,11 +352,8 @@
 "Error.Alert.Title" = "Erreur";
 "Error.Alert.FailedToLoadFile" = "Échec du chargement du fichier : %@";
 "HideAlbumTutorial.HeadingText1" = "Masquez vos albums";
-"HideAlbumTutorial.SubheadingText1" = "Touchez l’icône de masquage pour masquer vos albums. Les albums masqués n’apparaissent pas dans votre liste d’albums.";
 "HideAlbumTutorial.HeadingText2" = "Mémorisez le nom";
 "HideAlbumTutorial.SubheadingText2" = "Vous aurez besoin du nom de l'album pour l'ouvrir plus tard. Choisissez un nom dont vous vous souviendrez ou notez-le en lieu sûr.";
-"HideAlbumTutorial.HeadingText3" = "Voir les albums masqués";
-"HideAlbumTutorial.SubheadingText3" = "Besoin d'un aperçu rapide ? Appuyez longuement sur la section \"Masquer les albums\" pour afficher la liste de tous vos albums masqués.";
 "HideAlbumTutorial.HeadingText4" = "Accéder aux albums";
 "HideAlbumTutorial.SubheadingText4" = "Pour afficher à nouveau un album masqué, créez un nouvel album portant exactement le même nom. Vos albums masqués réapparaîtront instantanément.";
 "AuthenticationMethod.TextDescription.Password" = "Mot de passe";
