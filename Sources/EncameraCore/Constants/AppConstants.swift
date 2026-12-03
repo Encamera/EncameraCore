@@ -34,7 +34,10 @@ public enum AppConstants {
 
     // Legacy accessors (prefer URLs enum)
     public static let appStoreURL = URLs.appStore.rawValue
-    public static let feedbackApiURL = URLs.feedbackApi.url
+
+    /// The Supabase project's anon key. It is public by design: edge
+    /// functions with `verify_jwt = true` require it as a Bearer token.
+    public static let supabaseAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml3eWF4eXdtdWtiZXNjeG9vd25iIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzAzOTg2OTMsImV4cCI6MjA4NTk3NDY5M30.ezVHRvVwhp-ivezJWlBUpc65Lx1q8K8Nd_jZEmG4aCo"
 
     // Supabase Edge Functions
 //    #if DEBUG
@@ -53,10 +56,10 @@ public enum AppConstants {
         case widgetTutorialVideo = "https://vimeo.com/896507875"
 
         // APIs & Backend (authenticated — require API keys or POST bodies)
-        case feedbackApi = "https://script.google.com/macros/s/AKfycbwDkuMT5MkmfpBmaahRJhM7BVWCvBcALiC6cKIaanmNGggMrY7qn50EKV-ZeZS6miJO/exec"
         case supabaseFunctionsBase = "https://iwyaxywmukbescxoownb.supabase.co/functions/v1"
         case supabaseAnalyticsTrack = "https://iwyaxywmukbescxoownb.supabase.co/functions/v1/track"
         case supabaseProfile = "https://iwyaxywmukbescxoownb.supabase.co/functions/v1/profile"
+        case supabaseSubmitFeedback = "https://iwyaxywmukbescxoownb.supabase.co/functions/v1/submit-feedback"
         case appleAdsAttribution = "https://api-adservices.apple.com/api/v1/"
 
         // Website Pages
@@ -93,10 +96,9 @@ public enum AppConstants {
         /// A case belongs here when:
         ///
         /// - It needs credentials or a particular request body, so an anonymous
-        ///   request's status says nothing about the endpoint: `feedbackApi`
-        ///   answers 200 to any GET and invokes the script, the Supabase hosts
-        ///   answer 401 without an API key, `appleAdsAttribution` answers 404
-        ///   without an attribution body.
+        ///   request's status says nothing about the endpoint: the Supabase
+        ///   hosts answer 401 without an API key, `appleAdsAttribution` answers
+        ///   404 without an attribution body.
         /// - Its host serves browsers but deflects automated clients from
         ///   shared addresses. `twitter` and `reddit` answer 403 to any request
         ///   that is not a browser session, whatever user agent it presents;
@@ -111,10 +113,10 @@ public enum AppConstants {
         /// classification from each case's host and path and fails if the list
         /// disagrees.
         public static let authenticated: Set<URLs> = [
-            .feedbackApi,
             .supabaseFunctionsBase,
             .supabaseAnalyticsTrack,
             .supabaseProfile,
+            .supabaseSubmitFeedback,
             .appleAdsAttribution,
             .twitter,
             .reddit,
