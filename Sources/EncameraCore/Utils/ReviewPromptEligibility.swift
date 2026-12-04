@@ -28,8 +28,6 @@ public final class ReviewPromptEligibility: @unchecked Sendable {
 
     public static let qualifyingActionThreshold = 2
     public static let minimumIntervalBetweenRequests: TimeInterval = 14 * 24 * 60 * 60
-    /// How long after the action that made it due the prompt is requested.
-    public static let delayAfterQualifyingAction: Duration = .seconds(1)
 
     private let marketingVersion: () -> String
     private let now: () -> Date
