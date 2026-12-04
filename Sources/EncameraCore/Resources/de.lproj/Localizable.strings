@@ -174,7 +174,6 @@
 "AlbumDetailView.FilterButton" = "Filter";
 "AlbumDetailView.FilterButtonAccessibilityLabel" = "Sortieren und filtern";
 "AlbumDetailView.EnableCover" = "Albumcover anzeigen";
-"AlbumDetailView.HideAlbumRowTitle" = "Ausblenden";
 "AlbumDetailView.UnhideAlbumRowTitle" = "Einblenden";
 "AlbumDetailView.StorageMenuSubtitle" = "Gespeichert auf %@";
 "AlbumDetailView.StorageLocationThisDevice" = "diesem Gerät";
@@ -327,6 +326,10 @@
 "Settings.ClearDismissedBanners" = "Banner zurücksetzen";
 "Settings.BannersCleared" = "Banner zurückgesetzt";
 "Settings.BannersClearedMessage" = "Alle ausgeblendeten Banner wurden zurückgesetzt und werden wieder angezeigt.";
+"Settings.HiddenAlbums" = "Ausgeblendete Alben";
+"Settings.HiddenAlbumsModal.Title" = "Deine ausgeblendeten Alben";
+"Settings.HiddenAlbumsModal.Subtitle" = "Greife darauf zu, indem du ein neues Album mit genau demselben Namen erstellst";
+"Settings.HiddenAlbumsModal.AlbumsCount" = "%@ ALBEN";
 "Settings.LoopVideos" = "Videos in Schleife abspielen";
 "Settings.ImportMediaMetadata" = "Foto-Metadaten importieren";
 "MediaSelectionTray.SelectMedia" = "Auswählen";
@@ -354,7 +357,6 @@
 "HideAlbumTutorial.HeadingText2" = "Merke dir den Namen";
 "HideAlbumTutorial.SubheadingText2" = "Du brauchst den Albumnamen, um es später zu öffnen. Wähle einen Namen, den du dir merken kannst, oder notiere ihn an einem sicheren Ort.";
 "HideAlbumTutorial.HeadingText4" = "Auf die Alben zugreifen";
-"HideAlbumTutorial.SubheadingText4" = "Um ein Album wieder einzublenden, erstelle ein neues Album mit genau demselben Namen. Deine ausgeblendeten Alben werden sofort wieder angezeigt.";
 "AuthenticationMethod.TextDescription.Password" = "Passwort";
 "AuthenticationMethod.TextDescription.pinCode4Digit" = "4-stellige PIN";
 "AuthenticationMethod.TextDescription.pinCode6Digit" = "6-stellige PIN";

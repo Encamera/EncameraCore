@@ -345,8 +345,8 @@ public enum L10n {
     public static let hideAlbumAlertMessage = L10n.tr("Localizable", "AlbumDetailView.HideAlbumAlertMessage", fallback: "Are you sure you want to hide this album? You MUST remember the name of this album to access it again.")
     /// Hide this album?
     public static let hideAlbumAlertTitle = L10n.tr("Localizable", "AlbumDetailView.HideAlbumAlertTitle", fallback: "Hide this album?")
-    /// Hide
-    public static let hideAlbumRowTitle = L10n.tr("Localizable", "AlbumDetailView.HideAlbumRowTitle", fallback: "Hide")
+    /// Hide Album
+    public static let hideAlbumRowTitle = L10n.tr("Localizable", "AlbumDetailView.HideAlbumRowTitle", fallback: "Hide Album")
     /// Import
     public static let importButton = L10n.tr("Localizable", "AlbumDetailView.ImportButton", fallback: "Import")
     /// Imported %@ of %@ items. %@ skipped (%@).
@@ -1505,12 +1505,12 @@ public enum L10n {
     public static let headingText4 = L10n.tr("Localizable", "HideAlbumTutorial.HeadingText4", fallback: "Access the Albums")
     /// Hide Album
     public static let hideAlbumButton = L10n.tr("Localizable", "HideAlbumTutorial.HideAlbumButton", fallback: "Hide Album")
-    /// Open the album's menu and tap Hide. Hidden albums don't appear in your album list.
-    public static let subheadingText1 = L10n.tr("Localizable", "HideAlbumTutorial.SubheadingText1", fallback: "Open the album's menu and tap Hide. Hidden albums don't appear in your album list.")
+    /// Open the album's menu and tap Hide Album. Hidden albums don't appear in your album list.
+    public static let subheadingText1 = L10n.tr("Localizable", "HideAlbumTutorial.SubheadingText1", fallback: "Open the album's menu and tap Hide Album. Hidden albums don't appear in your album list.")
     /// You'll need the album name to open it later. Choose a name you'll remember or keep it noted somewhere safe.
     public static let subheadingText2 = L10n.tr("Localizable", "HideAlbumTutorial.SubheadingText2", fallback: "You'll need the album name to open it later. Choose a name you'll remember or keep it noted somewhere safe.")
-    /// To unhide an album, create a new album with the exact same name. Your hidden albums will instantly reappear.
-    public static let subheadingText4 = L10n.tr("Localizable", "HideAlbumTutorial.SubheadingText4", fallback: "To unhide an album, create a new album with the exact same name. Your hidden albums will instantly reappear.")
+    /// To access an album, create a new album with the exact same name. After entering the name, you'll be taken to your hidden album.
+    public static let subheadingText4 = L10n.tr("Localizable", "HideAlbumTutorial.SubheadingText4", fallback: "To access an album, create a new album with the exact same name. After entering the name, you'll be taken to your hidden album.")
   }
   public enum ICloudError {
     /// Could not download '%@' from iCloud: %@
@@ -2125,6 +2125,8 @@ public enum L10n {
     public static let defaultStorageOption = L10n.tr("Localizable", "Settings.DefaultStorageOption", fallback: "Default Storage")
     /// Give Instant Feedback
     public static let giveInstantFeedback = L10n.tr("Localizable", "Settings.GiveInstantFeedback", fallback: "Give Instant Feedback")
+    /// Hidden Albums
+    public static let hiddenAlbums = L10n.tr("Localizable", "Settings.HiddenAlbums", fallback: "Hidden Albums")
     /// iCloud Backup & Sync
     public static let iCloudBackupAndSync = L10n.tr("Localizable", "Settings.ICloudBackupAndSync", fallback: "iCloud Backup & Sync")
     /// Import Photo Metadata
@@ -2143,6 +2145,16 @@ public enum L10n {
     public static let revenueCatCustomerId = L10n.tr("Localizable", "Settings.RevenueCatCustomerId", fallback: "RevenueCat Customer ID")
     /// Version
     public static let version = L10n.tr("Localizable", "Settings.Version", fallback: "Version")
+    public enum HiddenAlbumsModal {
+      /// %@ ALBUMS
+      public static func albumsCount(_ p1: Any) -> String {
+        return L10n.tr("Localizable", "Settings.HiddenAlbumsModal.AlbumsCount", String(describing: p1), fallback: "%@ ALBUMS")
+      }
+      /// Access them by creating a new album with the exact same name
+      public static let subtitle = L10n.tr("Localizable", "Settings.HiddenAlbumsModal.Subtitle", fallback: "Access them by creating a new album with the exact same name")
+      /// Your hidden albums
+      public static let title = L10n.tr("Localizable", "Settings.HiddenAlbumsModal.Title", fallback: "Your hidden albums")
+    }
     public enum ICloudBackupAndSync {
       /// Turn On
       public static let confirmationEnable = L10n.tr("Localizable", "Settings.ICloudBackupAndSync.ConfirmationEnable", fallback: "Turn On")

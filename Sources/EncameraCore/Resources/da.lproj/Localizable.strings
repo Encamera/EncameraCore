@@ -174,7 +174,6 @@
 "AlbumDetailView.FilterButton" = "Filtrer";
 "AlbumDetailView.FilterButtonAccessibilityLabel" = "Sortér og filtrer";
 "AlbumDetailView.EnableCover" = "Vis albumcover";
-"AlbumDetailView.HideAlbumRowTitle" = "Skjul";
 "AlbumDetailView.UnhideAlbumRowTitle" = "Vis";
 "AlbumDetailView.StorageMenuSubtitle" = "Gemt på %@";
 "AlbumDetailView.StorageLocationThisDevice" = "denne enhed";
@@ -327,6 +326,10 @@
 "Settings.ClearDismissedBanners" = "Nulstil bannere";
 "Settings.BannersCleared" = "Bannere ryddet";
 "Settings.BannersClearedMessage" = "Alle afviste bannere er blevet nulstillet og vises igen.";
+"Settings.HiddenAlbums" = "Skjulte album";
+"Settings.HiddenAlbumsModal.Title" = "Dine skjulte album";
+"Settings.HiddenAlbumsModal.Subtitle" = "Få adgang til dem ved at oprette et nyt album med præcis det samme navn";
+"Settings.HiddenAlbumsModal.AlbumsCount" = "%@ ALBUMS";
 "Settings.LoopVideos" = "Gentag videoer";
 "Settings.ImportMediaMetadata" = "Importér fotometadata";
 "MediaSelectionTray.SelectMedia" = "Vælg";
@@ -354,7 +357,6 @@
 "HideAlbumTutorial.HeadingText2" = "Husk navnet";
 "HideAlbumTutorial.SubheadingText2" = "Du skal bruge albummets navn for at åbne det senere. Vælg et navn, du kan huske, eller skriv det ned et sikkert sted.";
 "HideAlbumTutorial.HeadingText4" = "Få adgang til albummene";
-"HideAlbumTutorial.SubheadingText4" = "For at vise et skjult album skal du oprette et nyt album med præcis samme navn. Dine skjulte albums vises straks igen.";
 "AuthenticationMethod.TextDescription.Password" = "Adgangskode";
 "AuthenticationMethod.TextDescription.pinCode4Digit" = "4-cifret pinkode";
 "AuthenticationMethod.TextDescription.pinCode6Digit" = "6-cifret pinkode";

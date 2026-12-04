@@ -169,7 +169,6 @@
 "AlbumDetailView.FilterButton" = "筛选";
 "AlbumDetailView.FilterButtonAccessibilityLabel" = "排序和筛选";
 "AlbumDetailView.EnableCover" = "显示专辑封面";
-"AlbumDetailView.HideAlbumRowTitle" = "隐藏";
 "AlbumDetailView.UnhideAlbumRowTitle" = "取消隐藏";
 "AlbumDetailView.StorageMenuSubtitle" = "保存于%@";
 "AlbumDetailView.StorageLocationThisDevice" = "此设备";
@@ -322,6 +321,10 @@
 "Settings.ClearDismissedBanners" = "重置横幅";
 "Settings.BannersCleared" = "横幅已清除";
 "Settings.BannersClearedMessage" = "所有已关闭的横幅均已重置，将再次显示。";
+"Settings.HiddenAlbums" = "隐藏的相簿";
+"Settings.HiddenAlbumsModal.Title" = "你的隐藏相簿";
+"Settings.HiddenAlbumsModal.Subtitle" = "创建一个名称完全相同的新相簿即可访问它们";
+"Settings.HiddenAlbumsModal.AlbumsCount" = "%@ 个相簿";
 "Settings.LoopVideos" = "循环播放视频";
 "Settings.ImportMediaMetadata" = "导入照片元数据";
 "MediaSelectionTray.SelectMedia" = "选择";
@@ -349,7 +352,6 @@
 "HideAlbumTutorial.HeadingText2" = "记住名称";
 "HideAlbumTutorial.SubheadingText2" = "稍后打开相簿时需要用到相簿名称。请选择一个您能记住的名称，或将其记录在安全的地方。";
 "HideAlbumTutorial.HeadingText4" = "访问相簿";
-"HideAlbumTutorial.SubheadingText4" = "要取消隐藏相簿，请创建一个名称完全相同的新相簿。您隐藏的相簿将立即重新出现。";
 "AuthenticationMethod.TextDescription.Password" = "密码";
 "AuthenticationMethod.TextDescription.pinCode4Digit" = "4 位数 PIN 码";
 "AuthenticationMethod.TextDescription.pinCode6Digit" = "6 位数 PIN 码";

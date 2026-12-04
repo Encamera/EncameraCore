@@ -174,7 +174,6 @@
 "AlbumDetailView.FilterButton" = "Filtrează";
 "AlbumDetailView.FilterButtonAccessibilityLabel" = "Sortează și filtrează";
 "AlbumDetailView.EnableCover" = "Afișează coperta albumului";
-"AlbumDetailView.HideAlbumRowTitle" = "Ascunde";
 "AlbumDetailView.UnhideAlbumRowTitle" = "Afișează";
 "AlbumDetailView.StorageMenuSubtitle" = "Salvat pe %@";
 "AlbumDetailView.StorageLocationThisDevice" = "acest dispozitiv";
@@ -327,6 +326,10 @@
 "Settings.ClearDismissedBanners" = "Resetează bannerele";
 "Settings.BannersCleared" = "Bannere resetate";
 "Settings.BannersClearedMessage" = "Toate bannerele închise au fost resetate și vor apărea din nou.";
+"Settings.HiddenAlbums" = "Albume ascunse";
+"Settings.HiddenAlbumsModal.Title" = "Albumele tale ascunse";
+"Settings.HiddenAlbumsModal.Subtitle" = "Accesează-le creând un album nou cu exact același nume";
+"Settings.HiddenAlbumsModal.AlbumsCount" = "%@ ALBUME";
 "Settings.LoopVideos" = "Redă videoclipurile în buclă";
 "Settings.ImportMediaMetadata" = "Importă metadatele fotografiilor";
 "MediaSelectionTray.SelectMedia" = "Selectează";
@@ -354,7 +357,6 @@
 "HideAlbumTutorial.HeadingText2" = "Reține numele";
 "HideAlbumTutorial.SubheadingText2" = "Vei avea nevoie de numele albumului pentru a-l deschide mai târziu. Alege un nume pe care să ți-l amintești sau notează-l într-un loc sigur.";
 "HideAlbumTutorial.HeadingText4" = "Accesează albumele";
-"HideAlbumTutorial.SubheadingText4" = "Pentru a reafișa un album, creează un album nou cu exact același nume. Albumele tale ascunse vor reapărea instantaneu.";
 "AuthenticationMethod.TextDescription.Password" = "Parolă";
 "AuthenticationMethod.TextDescription.pinCode4Digit" = "PIN din 4 cifre";
 "AuthenticationMethod.TextDescription.pinCode6Digit" = "PIN din 6 cifre";

@@ -23,6 +23,7 @@ public enum Feature: String, CaseIterable {
     case showDebugLogs
     case userDefaultsInspector
     case forceProductionStoreEnvironment
+    case hiddenAlbumsDrawer
 
     /// Cases shown in the feature toggles UI. The test RevenueCat key is a
     /// simulated-store key the SDK hard-asserts against in release builds, so
@@ -52,6 +53,7 @@ public enum Feature: String, CaseIterable {
         case .showDebugLogs: return "Debug Logs"
         case .userDefaultsInspector: return "UserDefaults Inspector"
         case .forceProductionStoreEnvironment: return "Force App Store Environment"
+        case .hiddenAlbumsDrawer: return "Hidden Albums List"
         }
     }
 
@@ -72,6 +74,7 @@ public enum Feature: String, CaseIterable {
         case .showDebugLogs: return "Capture every printDebug line in memory and show a floating button that opens a viewer to search, copy, or share them"
         case .userDefaultsInspector: return "Show a debug screen in Settings that dumps every UserDefaults key the app has stored, including iCloud KVS copies, with their types and values"
         case .forceProductionStoreEnvironment: return "Treat this install as an App Store install, so TestFlight and sandbox purchases stop granting premium"
+        case .hiddenAlbumsDrawer: return "Show a Hidden Albums row in Settings; long-press it to list the names of every hidden album"
         }
     }
 

@@ -174,7 +174,6 @@
 "AlbumDetailView.FilterButton" = "フィルタ";
 "AlbumDetailView.FilterButtonAccessibilityLabel" = "並べ替えとフィルタ";
 "AlbumDetailView.EnableCover" = "アルバムカバーを表示";
-"AlbumDetailView.HideAlbumRowTitle" = "非表示";
 "AlbumDetailView.UnhideAlbumRowTitle" = "表示";
 "AlbumDetailView.StorageMenuSubtitle" = "%@に保存済み";
 "AlbumDetailView.StorageLocationThisDevice" = "このデバイス";
@@ -327,6 +326,10 @@
 "Settings.ClearDismissedBanners" = "バナーをリセット";
 "Settings.BannersCleared" = "バナーをクリアしました";
 "Settings.BannersClearedMessage" = "非表示にしたすべてのバナーがリセットされ、再び表示されるようになります。";
+"Settings.HiddenAlbums" = "非表示のアルバム";
+"Settings.HiddenAlbumsModal.Title" = "非表示にしたアルバム";
+"Settings.HiddenAlbumsModal.Subtitle" = "まったく同じ名前の新しいアルバムを作成するとアクセスできます";
+"Settings.HiddenAlbumsModal.AlbumsCount" = "%@件のアルバム";
 "Settings.LoopVideos" = "ビデオをループ再生";
 "Settings.ImportMediaMetadata" = "写真のメタデータを読み込む";
 "MediaSelectionTray.SelectMedia" = "選択";
@@ -354,7 +357,6 @@
 "HideAlbumTutorial.HeadingText2" = "名前を覚えておく";
 "HideAlbumTutorial.SubheadingText2" = "後でアルバムを開くにはアルバム名が必要です。覚えやすい名前を付けるか、安全な場所に控えておいてください。";
 "HideAlbumTutorial.HeadingText4" = "アルバムにアクセス";
-"HideAlbumTutorial.SubheadingText4" = "アルバムの非表示を解除するには、まったく同じ名前で新しいアルバムを作成してください。非表示のアルバムがすぐに再表示されます。";
 "AuthenticationMethod.TextDescription.Password" = "パスワード";
 "AuthenticationMethod.TextDescription.pinCode4Digit" = "4桁のPIN";
 "AuthenticationMethod.TextDescription.pinCode6Digit" = "6桁のPIN";

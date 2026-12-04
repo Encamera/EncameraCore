@@ -174,7 +174,6 @@
 "AlbumDetailView.FilterButton" = "Suodata";
 "AlbumDetailView.FilterButtonAccessibilityLabel" = "Järjestä ja suodata";
 "AlbumDetailView.EnableCover" = "Näytä albumin kansikuva";
-"AlbumDetailView.HideAlbumRowTitle" = "Piilota";
 "AlbumDetailView.UnhideAlbumRowTitle" = "Näytä";
 "AlbumDetailView.StorageMenuSubtitle" = "Tallennettu kohteeseen %@";
 "AlbumDetailView.StorageLocationThisDevice" = "tämä laite";
@@ -327,6 +326,10 @@
 "Settings.ClearDismissedBanners" = "Nollaa bannerit";
 "Settings.BannersCleared" = "Bannerit tyhjennetty";
 "Settings.BannersClearedMessage" = "Kaikki suljetut bannerit on nollattu, ja ne näytetään uudelleen.";
+"Settings.HiddenAlbums" = "Piilotetut albumit";
+"Settings.HiddenAlbumsModal.Title" = "Piilotetut albumisi";
+"Settings.HiddenAlbumsModal.Subtitle" = "Avaa ne luomalla uusi albumi, jolla on täsmälleen sama nimi";
+"Settings.HiddenAlbumsModal.AlbumsCount" = "%@ ALBUMIA";
 "Settings.LoopVideos" = "Toista videot silmukkana";
 "Settings.ImportMediaMetadata" = "Tuo kuvien metatiedot";
 "MediaSelectionTray.SelectMedia" = "Valitse";
@@ -354,7 +357,6 @@
 "HideAlbumTutorial.HeadingText2" = "Muista nimi";
 "HideAlbumTutorial.SubheadingText2" = "Tarvitset albumin nimen avataksesi sen myöhemmin. Valitse nimi, jonka muistat, tai kirjoita se ylös turvalliseen paikkaan.";
 "HideAlbumTutorial.HeadingText4" = "Avaa albumit";
-"HideAlbumTutorial.SubheadingText4" = "Jos haluat palauttaa piilotetun albumin näkyviin, luo uusi albumi täsmälleen samalla nimellä. Piilotetut albumisi tulevat heti uudelleen näkyviin.";
 "AuthenticationMethod.TextDescription.Password" = "Salasana";
 "AuthenticationMethod.TextDescription.pinCode4Digit" = "4-numeroinen PIN-koodi";
 "AuthenticationMethod.TextDescription.pinCode6Digit" = "6-numeroinen PIN-koodi";

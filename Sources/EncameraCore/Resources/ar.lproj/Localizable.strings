@@ -174,7 +174,6 @@
 "AlbumDetailView.FilterButton" = "تصفية";
 "AlbumDetailView.FilterButtonAccessibilityLabel" = "فرز وتصفية";
 "AlbumDetailView.EnableCover" = "إظهار غلاف الألبوم";
-"AlbumDetailView.HideAlbumRowTitle" = "إخفاء";
 "AlbumDetailView.UnhideAlbumRowTitle" = "إظهار";
 "AlbumDetailView.StorageMenuSubtitle" = "تم الحفظ على %@";
 "AlbumDetailView.StorageLocationThisDevice" = "هذا الجهاز";
@@ -327,6 +326,10 @@
 "Settings.ClearDismissedBanners" = "إعادة تعيين اللافتات";
 "Settings.BannersCleared" = "تم مسح اللافتات";
 "Settings.BannersClearedMessage" = "تمت إعادة تعيين جميع اللافتات التي تم تجاهلها وستظهر مرة أخرى.";
+"Settings.HiddenAlbums" = "الألبومات المخفية";
+"Settings.HiddenAlbumsModal.Title" = "ألبوماتك المخفية";
+"Settings.HiddenAlbumsModal.Subtitle" = "يمكنك الوصول إليها بإنشاء ألبوم جديد بالاسم نفسه تمامًا";
+"Settings.HiddenAlbumsModal.AlbumsCount" = "%@ ألبومات";
 "Settings.LoopVideos" = "تكرار تشغيل الفيديوهات";
 "Settings.ImportMediaMetadata" = "استيراد البيانات الوصفية للصور";
 "MediaSelectionTray.SelectMedia" = "تحديد";
@@ -354,7 +357,6 @@
 "HideAlbumTutorial.HeadingText2" = "تذكّر الاسم";
 "HideAlbumTutorial.SubheadingText2" = "ستحتاج إلى اسم الألبوم لفتحه لاحقًا. اختر اسمًا ستتذكره أو احتفظ به مدوّنًا في مكان آمن.";
 "HideAlbumTutorial.HeadingText4" = "الوصول إلى الألبومات";
-"HideAlbumTutorial.SubheadingText4" = "لإظهار ألبوم مخفي، أنشئ ألبومًا جديدًا بالاسم نفسه تمامًا. وستظهر ألبوماتك المخفية من جديد على الفور.";
 "AuthenticationMethod.TextDescription.Password" = "كلمة السر";
 "AuthenticationMethod.TextDescription.pinCode4Digit" = "رمز PIN من 4 أرقام";
 "AuthenticationMethod.TextDescription.pinCode6Digit" = "رمز PIN من 6 أرقام";

@@ -174,7 +174,6 @@
 "AlbumDetailView.FilterButton" = "필터";
 "AlbumDetailView.FilterButtonAccessibilityLabel" = "정렬 및 필터";
 "AlbumDetailView.EnableCover" = "앨범 커버 보기";
-"AlbumDetailView.HideAlbumRowTitle" = "숨기기";
 "AlbumDetailView.UnhideAlbumRowTitle" = "숨기기 해제";
 "AlbumDetailView.StorageMenuSubtitle" = "%@에 저장됨";
 "AlbumDetailView.StorageLocationThisDevice" = "이 기기";
@@ -327,6 +326,10 @@
 "Settings.ClearDismissedBanners" = "배너 재설정";
 "Settings.BannersCleared" = "배너 초기화됨";
 "Settings.BannersClearedMessage" = "닫은 배너가 모두 재설정되어 다시 표시됩니다.";
+"Settings.HiddenAlbums" = "가려진 앨범";
+"Settings.HiddenAlbumsModal.Title" = "가려진 앨범";
+"Settings.HiddenAlbumsModal.Subtitle" = "정확히 같은 이름으로 새 앨범을 만들어 접근하세요";
+"Settings.HiddenAlbumsModal.AlbumsCount" = "앨범 %@개";
 "Settings.LoopVideos" = "동영상 반복 재생";
 "Settings.ImportMediaMetadata" = "사진 메타데이터 가져오기";
 "MediaSelectionTray.SelectMedia" = "선택";
@@ -354,7 +357,6 @@
 "HideAlbumTutorial.HeadingText2" = "이름을 기억하세요";
 "HideAlbumTutorial.SubheadingText2" = "나중에 앨범을 열려면 앨범 이름이 필요합니다. 기억하기 쉬운 이름을 정하거나 안전한 곳에 적어 두세요.";
 "HideAlbumTutorial.HeadingText4" = "앨범에 접근하기";
-"HideAlbumTutorial.SubheadingText4" = "앨범 숨김을 해제하려면 정확히 같은 이름으로 새 앨범을 만드세요. 숨겨진 앨범이 즉시 다시 나타납니다.";
 "AuthenticationMethod.TextDescription.Password" = "암호";
 "AuthenticationMethod.TextDescription.pinCode4Digit" = "4자리 PIN";
 "AuthenticationMethod.TextDescription.pinCode6Digit" = "6자리 PIN";
