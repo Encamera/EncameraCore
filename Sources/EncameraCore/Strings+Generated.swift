@@ -325,8 +325,8 @@ public enum L10n {
     public static func deleteSelectedMedia(_ p1: Any, _ p2: Any) -> String {
       return L10n.tr("Localizable", "AlbumDetailView.DeleteSelectedMedia", String(describing: p1), String(describing: p2), fallback: "Do you want to delete %@ %@?")
     }
-    /// Hide Album Cover
-    public static let disableCover = L10n.tr("Localizable", "AlbumDetailView.DisableCover", fallback: "Hide Album Cover")
+    /// Remove Album Cover
+    public static let disableCover = L10n.tr("Localizable", "AlbumDetailView.DisableCover", fallback: "Remove Album Cover")
     /// Show Album Cover
     public static let enableCover = L10n.tr("Localizable", "AlbumDetailView.EnableCover", fallback: "Show Album Cover")
     /// Plural format key: "%#@file_count@ on %2$@"

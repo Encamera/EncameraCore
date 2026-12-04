@@ -174,7 +174,6 @@
 "AlbumDetailView.FilterButton" = "Filtrează";
 "AlbumDetailView.FilterButtonAccessibilityLabel" = "Sortează și filtrează";
 "AlbumDetailView.EnableCover" = "Afișează coperta albumului";
-"AlbumDetailView.DisableCover" = "Ascunde coperta albumului";
 "AlbumDetailView.HideAlbumRowTitle" = "Ascunde";
 "AlbumDetailView.UnhideAlbumRowTitle" = "Afișează";
 "AlbumDetailView.StorageMenuSubtitle" = "Salvat pe %@";

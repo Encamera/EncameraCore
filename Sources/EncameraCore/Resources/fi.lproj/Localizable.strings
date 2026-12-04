@@ -174,7 +174,6 @@
 "AlbumDetailView.FilterButton" = "Suodata";
 "AlbumDetailView.FilterButtonAccessibilityLabel" = "Järjestä ja suodata";
 "AlbumDetailView.EnableCover" = "Näytä albumin kansikuva";
-"AlbumDetailView.DisableCover" = "Piilota albumin kansikuva";
 "AlbumDetailView.HideAlbumRowTitle" = "Piilota";
 "AlbumDetailView.UnhideAlbumRowTitle" = "Näytä";
 "AlbumDetailView.StorageMenuSubtitle" = "Tallennettu kohteeseen %@";

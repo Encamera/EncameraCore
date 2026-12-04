@@ -174,7 +174,6 @@
 "AlbumDetailView.FilterButton" = "篩選";
 "AlbumDetailView.FilterButtonAccessibilityLabel" = "排序與篩選";
 "AlbumDetailView.EnableCover" = "顯示專輯封面";
-"AlbumDetailView.DisableCover" = "隱藏專輯封面";
 "AlbumDetailView.HideAlbumRowTitle" = "隱藏";
 "AlbumDetailView.UnhideAlbumRowTitle" = "取消隱藏";
 "AlbumDetailView.StorageMenuSubtitle" = "已儲存於%@";

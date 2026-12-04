@@ -169,7 +169,6 @@
 "AlbumDetailView.FilterButton" = "筛选";
 "AlbumDetailView.FilterButtonAccessibilityLabel" = "排序和筛选";
 "AlbumDetailView.EnableCover" = "显示专辑封面";
-"AlbumDetailView.DisableCover" = "隐藏专辑封面";
 "AlbumDetailView.HideAlbumRowTitle" = "隐藏";
 "AlbumDetailView.UnhideAlbumRowTitle" = "取消隐藏";
 "AlbumDetailView.StorageMenuSubtitle" = "保存于%@";

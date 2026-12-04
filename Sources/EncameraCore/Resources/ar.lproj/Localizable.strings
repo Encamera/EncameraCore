@@ -174,7 +174,6 @@
 "AlbumDetailView.FilterButton" = "تصفية";
 "AlbumDetailView.FilterButtonAccessibilityLabel" = "فرز وتصفية";
 "AlbumDetailView.EnableCover" = "إظهار غلاف الألبوم";
-"AlbumDetailView.DisableCover" = "إخفاء غلاف الألبوم";
 "AlbumDetailView.HideAlbumRowTitle" = "إخفاء";
 "AlbumDetailView.UnhideAlbumRowTitle" = "إظهار";
 "AlbumDetailView.StorageMenuSubtitle" = "تم الحفظ على %@";

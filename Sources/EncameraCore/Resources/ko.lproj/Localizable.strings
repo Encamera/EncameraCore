@@ -174,7 +174,6 @@
 "AlbumDetailView.FilterButton" = "필터";
 "AlbumDetailView.FilterButtonAccessibilityLabel" = "정렬 및 필터";
 "AlbumDetailView.EnableCover" = "앨범 커버 보기";
-"AlbumDetailView.DisableCover" = "앨범 커버 숨기기";
 "AlbumDetailView.HideAlbumRowTitle" = "숨기기";
 "AlbumDetailView.UnhideAlbumRowTitle" = "숨기기 해제";
 "AlbumDetailView.StorageMenuSubtitle" = "%@에 저장됨";

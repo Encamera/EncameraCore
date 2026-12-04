@@ -204,7 +204,7 @@
 "AlbumDetailView.FilterButtonAccessibilityLabel" = "Sort and filter";
 "AlbumDetailView.FreeFileCountOnLocation" = "%1$d/%2$d free files on %3$@";
 "AlbumDetailView.EnableCover" = "Show Album Cover";
-"AlbumDetailView.DisableCover" = "Hide Album Cover";
+"AlbumDetailView.DisableCover" = "Remove Album Cover";
 "AlbumDetailView.HideAlbumRowTitle" = "Hide";
 "AlbumDetailView.UnhideAlbumRowTitle" = "Unhide";
 "AlbumDetailView.StorageMenuSubtitle" = "Saved on %@";

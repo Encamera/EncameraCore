@@ -174,7 +174,6 @@
 "AlbumDetailView.FilterButton" = "Filter";
 "AlbumDetailView.FilterButtonAccessibilityLabel" = "Sortieren und filtern";
 "AlbumDetailView.EnableCover" = "Albumcover anzeigen";
-"AlbumDetailView.DisableCover" = "Albumcover ausblenden";
 "AlbumDetailView.HideAlbumRowTitle" = "Ausblenden";
 "AlbumDetailView.UnhideAlbumRowTitle" = "Einblenden";
 "AlbumDetailView.StorageMenuSubtitle" = "Gespeichert auf %@";
