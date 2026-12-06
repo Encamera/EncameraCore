@@ -15,7 +15,6 @@ public enum Feature: String, CaseIterable {
     case showDesignSystem
     case editRotation
     case detectDuplicates
-    case megapixelSettings
     case clearMediaIndex
     case keychainInspector
     case iCloudFlightCheck
@@ -45,7 +44,6 @@ public enum Feature: String, CaseIterable {
         case .showDesignSystem: return L10n.FeatureToggles.showDesignSystem
         case .editRotation: return L10n.FeatureToggles.editRotation
         case .detectDuplicates: return L10n.FeatureToggles.detectDuplicates
-        case .megapixelSettings: return "Megapixel Settings"
         case .clearMediaIndex: return "Clear Media Index"
         case .keychainInspector: return "Keychain Inspector"
         case .iCloudFlightCheck: return "iCloud Flight Check"
@@ -66,7 +64,6 @@ public enum Feature: String, CaseIterable {
         case .showDesignSystem: return L10n.FeatureToggles.showDesignSystemDescription
         case .editRotation: return L10n.FeatureToggles.editRotationDescription
         case .detectDuplicates: return L10n.FeatureToggles.detectDuplicatesDescription
-        case .megapixelSettings: return "Allow selecting camera capture resolution (e.g. 12 MP, 48 MP)"
         case .clearMediaIndex: return "Show a debug action in Settings to delete the on-disk media index so its rebuild can be tested"
         case .keychainInspector: return "Show a debug screen in Settings that dumps every keychain item the app has stored, including iCloud-synced copies"
         case .iCloudFlightCheck: return "Show a Settings workbench that runs the real CloudKit save/read path end-to-end with dummy data to verify the iCloud container is working"
