@@ -963,3 +963,15 @@
 "AlbumErrorDrawer.DeleteAlbumMoveInProgressMessage" = "Dette album er stadig ved at blive flyttet. Afslut eller annuller flytningen, og slet det derefter.";
 "AlbumErrorDrawer.ChangeName" = "Skift navn";
 "EncameraDrawerFactory.FirstImportExplainerDrawer.DeleteFromCameraRoll" = "Slet fra kamerarulle";
+
+"CloudKitMigration.MigrationBannerWaitingForOtherAlbums" = "Albummer opgraderes ét ad gangen. Dette album starter, når albummerne foran det er færdige.";
+"AlbumDetailView.HideAlbumRowTitle" = "Skjul album";
+"CloudKitMigration.MigrationBannerWaitingTitle" = "Opgradering af iCloud-lagringsplads venter";
+"HideAlbumTutorial.HideAlbumButton" = "Skjul album";
+"AlbumDetailView.DisableCover" = "Fjern albumcover";
+"HideAlbumTutorial.SubheadingText1" = "Åbn albummets menu, og tryk på Skjul album. Skjulte albummer vises ikke på din albumliste.";
+"CloudKitMigration.TaskRowAwaitingResumeTitle" = "Opgradering sat på pause: tryk for at genoptage";
+"CloudKitMigration.MigrationBannerAwaitingResume" = "Luk denne skærm, og tryk på opgraderingsbanneret for at genoptage.";
+"CloudKitMigration.PauseUpgrade" = "Sæt opgradering på pause";
+"CloudKitMigration.TaskRowWaitingForOtherAlbumsTitle" = "Opgradering venter på et andet album";
+"HideAlbumTutorial.SubheadingText4" = "For at få adgang til et album skal du oprette et nyt album med præcis samme navn. Når du har indtastet navnet, bliver du ført til dit skjulte album.";

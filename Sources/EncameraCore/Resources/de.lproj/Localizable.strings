@@ -963,3 +963,15 @@
 "AlbumErrorDrawer.DeleteAlbumMoveInProgressMessage" = "Dieses Album wird noch verschoben. Schließe das Verschieben ab oder brich es ab und lösche das Album dann.";
 "AlbumErrorDrawer.ChangeName" = "Namen ändern";
 "EncameraDrawerFactory.FirstImportExplainerDrawer.DeleteFromCameraRoll" = "Aus Aufnahmen löschen";
+
+"CloudKitMigration.MigrationBannerWaitingForOtherAlbums" = "Alben werden nacheinander aktualisiert. Dieses Album beginnt, sobald die vorherigen Alben fertig sind.";
+"AlbumDetailView.HideAlbumRowTitle" = "Album ausblenden";
+"CloudKitMigration.MigrationBannerWaitingTitle" = "iCloud-Speicher-Upgrade ausstehend";
+"HideAlbumTutorial.HideAlbumButton" = "Album ausblenden";
+"AlbumDetailView.DisableCover" = "Albumcover entfernen";
+"HideAlbumTutorial.SubheadingText1" = "Öffne das Menü des Albums und tippe auf „Album ausblenden“. Ausgeblendete Alben werden nicht in deiner Albenliste angezeigt.";
+"CloudKitMigration.TaskRowAwaitingResumeTitle" = "Upgrade pausiert: Zum Fortsetzen tippen";
+"CloudKitMigration.MigrationBannerAwaitingResume" = "Schließe diesen Bildschirm und tippe auf das Upgrade-Banner, um fortzufahren.";
+"CloudKitMigration.PauseUpgrade" = "Upgrade pausieren";
+"CloudKitMigration.TaskRowWaitingForOtherAlbumsTitle" = "Upgrade wartet auf ein anderes Album";
+"HideAlbumTutorial.SubheadingText4" = "Um auf ein Album zuzugreifen, erstelle ein neues Album mit genau demselben Namen. Nach Eingabe des Namens gelangst du zu deinem versteckten Album.";

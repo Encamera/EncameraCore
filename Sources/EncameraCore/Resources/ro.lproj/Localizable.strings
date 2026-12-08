@@ -963,3 +963,15 @@
 "AlbumErrorDrawer.DeleteAlbumMoveInProgressMessage" = "Acest album este încă în curs de mutare. Finalizați sau anulați mutarea, apoi ștergeți-l.";
 "AlbumErrorDrawer.ChangeName" = "Schimbă numele";
 "EncameraDrawerFactory.FirstImportExplainerDrawer.DeleteFromCameraRoll" = "Șterge din Rola foto";
+
+"CloudKitMigration.MigrationBannerWaitingForOtherAlbums" = "Albumele se actualizează pe rând. Acest album va începe după ce se termină albumele dinaintea lui.";
+"AlbumDetailView.HideAlbumRowTitle" = "Ascunde albumul";
+"CloudKitMigration.MigrationBannerWaitingTitle" = "Actualizare spațiu de stocare iCloud în așteptare";
+"HideAlbumTutorial.HideAlbumButton" = "Ascunde albumul";
+"AlbumDetailView.DisableCover" = "Elimină coperta albumului";
+"HideAlbumTutorial.SubheadingText1" = "Deschideți meniul albumului și atingeți Ascunde albumul. Albumele ascunse nu apar în lista de albume.";
+"CloudKitMigration.TaskRowAwaitingResumeTitle" = "Actualizare întreruptă: atingeți pentru a relua";
+"CloudKitMigration.MigrationBannerAwaitingResume" = "Închideți acest ecran și atingeți bannerul de actualizare pentru a relua.";
+"CloudKitMigration.PauseUpgrade" = "Întrerupeți actualizarea";
+"CloudKitMigration.TaskRowWaitingForOtherAlbumsTitle" = "Actualizarea așteaptă un alt album";
+"HideAlbumTutorial.SubheadingText4" = "Pentru a accesa un album, creează un album nou cu exact același nume. După ce introduci numele, vei fi dus la albumul tău ascuns.";

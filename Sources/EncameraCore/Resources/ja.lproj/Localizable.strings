@@ -963,3 +963,15 @@
 "AlbumErrorDrawer.DeleteAlbumMoveInProgressMessage" = "このアルバムはまだ移動中です。移動を完了するかキャンセルしてから削除してください。";
 "AlbumErrorDrawer.ChangeName" = "名前を変更";
 "EncameraDrawerFactory.FirstImportExplainerDrawer.DeleteFromCameraRoll" = "カメラロールから削除";
+
+"CloudKitMigration.MigrationBannerWaitingForOtherAlbums" = "アルバムは1つずつアップグレードされます。このアルバムは、前のアルバムが完了すると開始されます。";
+"AlbumDetailView.HideAlbumRowTitle" = "アルバムを非表示";
+"CloudKitMigration.MigrationBannerWaitingTitle" = "iCloudストレージのアップグレード待ち";
+"HideAlbumTutorial.HideAlbumButton" = "アルバムを非表示";
+"AlbumDetailView.DisableCover" = "アルバムカバーを削除";
+"HideAlbumTutorial.SubheadingText1" = "アルバムのメニューを開いて「アルバムを非表示」をタップします。非表示にしたアルバムはアルバムリストに表示されません。";
+"CloudKitMigration.TaskRowAwaitingResumeTitle" = "アップグレードを一時停止中：タップして再開";
+"CloudKitMigration.MigrationBannerAwaitingResume" = "この画面を閉じて、アップグレードのバナーをタップすると再開できます。";
+"CloudKitMigration.PauseUpgrade" = "アップグレードを一時停止";
+"CloudKitMigration.TaskRowWaitingForOtherAlbumsTitle" = "ほかのアルバムのアップグレード完了を待っています";
+"HideAlbumTutorial.SubheadingText4" = "アルバムにアクセスするには、まったく同じ名前で新しいアルバムを作成してください。名前を入力すると、非表示のアルバムが表示されます。";

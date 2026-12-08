@@ -963,3 +963,15 @@
 "EraseProgress.CompleteMessage" = "所有内容均已删除并验证。轻点“完成”以重新启动 Encamera。";
 "AlbumErrorDrawer.ChangeName" = "更改名称";
 "EncameraDrawerFactory.FirstImportExplainerDrawer.DeleteFromCameraRoll" = "从相机胶卷中删除";
+
+"CloudKitMigration.MigrationBannerWaitingForOtherAlbums" = "相簿会逐个升级。排在此相簿前面的相簿完成后，此相簿将开始升级。";
+"AlbumDetailView.HideAlbumRowTitle" = "隐藏相簿";
+"CloudKitMigration.MigrationBannerWaitingTitle" = "iCloud 储存空间升级等待中";
+"HideAlbumTutorial.HideAlbumButton" = "隐藏相簿";
+"AlbumDetailView.DisableCover" = "移除相簿封面";
+"HideAlbumTutorial.SubheadingText1" = "打开相簿的菜单，然后轻点“隐藏相簿”。隐藏的相簿不会出现在你的相簿列表中。";
+"CloudKitMigration.TaskRowAwaitingResumeTitle" = "升级已暂停：轻点以继续";
+"CloudKitMigration.MigrationBannerAwaitingResume" = "关闭此屏幕，然后轻点升级横幅以继续。";
+"CloudKitMigration.PauseUpgrade" = "暂停升级";
+"CloudKitMigration.TaskRowWaitingForOtherAlbumsTitle" = "升级正在等待另一个相簿";
+"HideAlbumTutorial.SubheadingText4" = "要访问相簿，请创建一个名称完全相同的新相簿。输入名称后，你将被带到你的隐藏相簿。";

@@ -963,3 +963,15 @@
 "AlbumErrorDrawer.DeleteAlbumMoveInProgressMessage" = "Tätä albumia siirretään yhä. Viimeistele tai peru siirto ja poista albumi sitten.";
 "AlbumErrorDrawer.ChangeName" = "Vaihda nimi";
 "EncameraDrawerFactory.FirstImportExplainerDrawer.DeleteFromCameraRoll" = "Poista kamerarullasta";
+
+"CloudKitMigration.MigrationBannerWaitingForOtherAlbums" = "Albumit päivitetään yksi kerrallaan. Tämän albumin päivitys alkaa, kun sitä edeltävät albumit on päivitetty.";
+"AlbumDetailView.HideAlbumRowTitle" = "Piilota albumi";
+"CloudKitMigration.MigrationBannerWaitingTitle" = "iCloud-tallennustilan päivitys odottaa";
+"HideAlbumTutorial.HideAlbumButton" = "Piilota albumi";
+"AlbumDetailView.DisableCover" = "Poista albumin kansikuva";
+"HideAlbumTutorial.SubheadingText1" = "Avaa albumin valikko ja napauta Kätke albumi. Kätketyt albumit eivät näy albumiluettelossasi.";
+"CloudKitMigration.TaskRowAwaitingResumeTitle" = "Päivitys keskeytetty: jatka napauttamalla";
+"CloudKitMigration.MigrationBannerAwaitingResume" = "Sulje tämä näkymä ja jatka päivitystä napauttamalla päivitysbanneria.";
+"CloudKitMigration.PauseUpgrade" = "Keskeytä päivitys";
+"CloudKitMigration.TaskRowWaitingForOtherAlbumsTitle" = "Päivitys odottaa toista albumia";
+"HideAlbumTutorial.SubheadingText4" = "Pääset albumiin luomalla uuden albumin, jolla on täsmälleen sama nimi. Kun olet syöttänyt nimen, sinut ohjataan piilotettuun albumiisi.";

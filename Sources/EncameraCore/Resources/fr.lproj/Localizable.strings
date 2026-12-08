@@ -963,3 +963,15 @@
 "AlbumErrorDrawer.DeleteAlbumMoveInProgressMessage" = "Cet album est toujours en cours de déplacement. Terminez ou annulez le déplacement, puis supprimez-le.";
 "AlbumErrorDrawer.ChangeName" = "Modifier le nom";
 "EncameraDrawerFactory.FirstImportExplainerDrawer.DeleteFromCameraRoll" = "Supprimer de la pellicule";
+
+"CloudKitMigration.MigrationBannerWaitingForOtherAlbums" = "Les albums sont mis à niveau un par un. Celui-ci commencera lorsque les albums qui le précèdent seront terminés.";
+"AlbumDetailView.HideAlbumRowTitle" = "Masquer l’album";
+"CloudKitMigration.MigrationBannerWaitingTitle" = "Mise à niveau du stockage iCloud en attente";
+"HideAlbumTutorial.HideAlbumButton" = "Masquer l’album";
+"AlbumDetailView.DisableCover" = "Supprimer la couverture de l’album";
+"HideAlbumTutorial.SubheadingText1" = "Ouvrez le menu de l'album et touchez Masquer l'album. Les albums masqués n'apparaissent pas dans votre liste d'albums.";
+"CloudKitMigration.TaskRowAwaitingResumeTitle" = "Mise à niveau en pause : touchez pour reprendre";
+"CloudKitMigration.MigrationBannerAwaitingResume" = "Fermez cet écran et touchez la bannière de mise à niveau pour reprendre.";
+"CloudKitMigration.PauseUpgrade" = "Suspendre la mise à niveau";
+"CloudKitMigration.TaskRowWaitingForOtherAlbumsTitle" = "Mise à niveau en attente d'un autre album";
+"HideAlbumTutorial.SubheadingText4" = "Pour accéder à un album, créez un nouvel album portant exactement le même nom. Après avoir saisi le nom, vous serez redirigé vers votre album masqué.";

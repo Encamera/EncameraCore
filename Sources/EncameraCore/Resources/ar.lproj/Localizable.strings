@@ -963,3 +963,15 @@
 "AlbumErrorDrawer.DeleteAlbumMoveInProgressMessage" = "لا يزال هذا الألبوم قيد النقل. أكمل النقل أو ألغِه، ثم احذف الألبوم.";
 "AlbumErrorDrawer.ChangeName" = "تغيير الاسم";
 "EncameraDrawerFactory.FirstImportExplainerDrawer.DeleteFromCameraRoll" = "حذف من ألبوم الكاميرا";
+
+"CloudKitMigration.MigrationBannerWaitingForOtherAlbums" = "تتم ترقية الألبومات واحدًا تلو الآخر. ستبدأ ترقية هذا الألبوم عند الانتهاء من الألبومات التي تسبقه.";
+"AlbumDetailView.HideAlbumRowTitle" = "إخفاء الألبوم";
+"CloudKitMigration.MigrationBannerWaitingTitle" = "ترقية تخزين iCloud قيد الانتظار";
+"HideAlbumTutorial.HideAlbumButton" = "إخفاء الألبوم";
+"AlbumDetailView.DisableCover" = "إزالة غلاف الألبوم";
+"HideAlbumTutorial.SubheadingText1" = "افتح قائمة الألبوم واضغط على "إخفاء الألبوم". لا تظهر الألبومات المخفية في قائمة ألبوماتك.";
+"CloudKitMigration.TaskRowAwaitingResumeTitle" = "الترقية متوقفة مؤقتًا: اضغط للاستئناف";
+"CloudKitMigration.MigrationBannerAwaitingResume" = "أغلق هذه الشاشة واضغط على شريط الترقية للاستئناف.";
+"CloudKitMigration.PauseUpgrade" = "إيقاف الترقية مؤقتًا";
+"CloudKitMigration.TaskRowWaitingForOtherAlbumsTitle" = "الترقية في انتظار ألبوم آخر";
+"HideAlbumTutorial.SubheadingText4" = "للوصول إلى ألبوم، أنشئ ألبومًا جديدًا بالاسم نفسه تمامًا. بعد إدخال الاسم، سيتم نقلك إلى ألبومك المخفي.";

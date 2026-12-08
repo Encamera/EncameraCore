@@ -963,3 +963,15 @@
 "AlbumErrorDrawer.DeleteAlbumMoveInProgressMessage" = "이 앨범은 아직 이동 중입니다. 이동을 완료하거나 취소한 다음 삭제하십시오.";
 "AlbumErrorDrawer.ChangeName" = "이름 변경";
 "EncameraDrawerFactory.FirstImportExplainerDrawer.DeleteFromCameraRoll" = "카메라 롤에서 삭제";
+
+"CloudKitMigration.MigrationBannerWaitingForOtherAlbums" = "앨범은 한 번에 하나씩 업그레이드됩니다. 이 앨범은 앞선 앨범의 업그레이드가 완료되면 시작됩니다.";
+"AlbumDetailView.HideAlbumRowTitle" = "앨범 가리기";
+"CloudKitMigration.MigrationBannerWaitingTitle" = "iCloud 저장 공간 업그레이드 대기 중";
+"HideAlbumTutorial.HideAlbumButton" = "앨범 가리기";
+"AlbumDetailView.DisableCover" = "앨범 커버 제거";
+"HideAlbumTutorial.SubheadingText1" = "앨범 메뉴를 열고 앨범 가리기를 탭하십시오. 가려진 앨범은 앨범 목록에 나타나지 않습니다.";
+"CloudKitMigration.TaskRowAwaitingResumeTitle" = "업그레이드 일시 정지됨: 탭하여 재개";
+"CloudKitMigration.MigrationBannerAwaitingResume" = "이 화면을 닫고 업그레이드 배너를 탭하여 재개하십시오.";
+"CloudKitMigration.PauseUpgrade" = "업그레이드 일시 정지";
+"CloudKitMigration.TaskRowWaitingForOtherAlbumsTitle" = "다른 앨범의 업그레이드를 기다리는 중";
+"HideAlbumTutorial.SubheadingText4" = "앨범에 접근하려면 정확히 같은 이름으로 새 앨범을 만드세요. 이름을 입력하면 숨겨진 앨범으로 이동합니다.";

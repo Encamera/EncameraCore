@@ -963,3 +963,15 @@
 "AlbumErrorDrawer.DeleteAlbumMoveInProgressMessage" = "Este álbum todavía se está trasladando. Finaliza o cancela el traslado y, a continuación, elimínalo.";
 "AlbumErrorDrawer.ChangeName" = "Cambiar nombre";
 "EncameraDrawerFactory.FirstImportExplainerDrawer.DeleteFromCameraRoll" = "Eliminar del Carrete";
+
+"CloudKitMigration.MigrationBannerWaitingForOtherAlbums" = "Los álbumes se actualizan de uno en uno. Este álbum empezará cuando terminen los álbumes que tiene por delante.";
+"AlbumDetailView.HideAlbumRowTitle" = "Ocultar álbum";
+"CloudKitMigration.MigrationBannerWaitingTitle" = "Actualización del almacenamiento de iCloud en espera";
+"HideAlbumTutorial.HideAlbumButton" = "Ocultar álbum";
+"AlbumDetailView.DisableCover" = "Eliminar portada del álbum";
+"HideAlbumTutorial.SubheadingText1" = "Abre el menú del álbum y toca Ocultar álbum. Los álbumes ocultos no aparecen en tu lista de álbumes.";
+"CloudKitMigration.TaskRowAwaitingResumeTitle" = "Actualización en pausa: toca para reanudar";
+"CloudKitMigration.MigrationBannerAwaitingResume" = "Cierra esta pantalla y toca el banner de actualización para reanudar.";
+"CloudKitMigration.PauseUpgrade" = "Pausar actualización";
+"CloudKitMigration.TaskRowWaitingForOtherAlbumsTitle" = "Actualización a la espera de otro álbum";
+"HideAlbumTutorial.SubheadingText4" = "Para acceder a un álbum, crea un álbum nuevo con exactamente el mismo nombre. Después de introducir el nombre, accederás a tu álbum oculto.";

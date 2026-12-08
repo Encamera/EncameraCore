@@ -963,3 +963,15 @@
 "AlbumErrorDrawer.DeleteAlbumMoveInProgressMessage" = "此相簿仍在搬移中。請完成或取消搬移，然後再刪除。";
 "AlbumErrorDrawer.ChangeName" = "更改名稱";
 "EncameraDrawerFactory.FirstImportExplainerDrawer.DeleteFromCameraRoll" = "從相機膠卷中刪除";
+
+"CloudKitMigration.MigrationBannerWaitingForOtherAlbums" = "相簿會逐一升級。此相簿會在排在前面的相簿完成後開始升級。";
+"AlbumDetailView.HideAlbumRowTitle" = "隱藏相簿";
+"CloudKitMigration.MigrationBannerWaitingTitle" = "iCloud 儲存空間升級等待中";
+"HideAlbumTutorial.HideAlbumButton" = "隱藏相簿";
+"AlbumDetailView.DisableCover" = "移除相簿封面";
+"HideAlbumTutorial.SubheadingText1" = "開啟相簿的選單，然後點一下「隱藏相簿」。隱藏的相簿不會出現在你的相簿列表中。";
+"CloudKitMigration.TaskRowAwaitingResumeTitle" = "升級已暫停：點一下以繼續";
+"CloudKitMigration.MigrationBannerAwaitingResume" = "關閉此畫面，然後點一下升級橫幅以繼續。";
+"CloudKitMigration.PauseUpgrade" = "暫停升級";
+"CloudKitMigration.TaskRowWaitingForOtherAlbumsTitle" = "升級正在等待另一本相簿";
+"HideAlbumTutorial.SubheadingText4" = "若要存取相簿，請建立一個名稱完全相同的新相簿。輸入名稱後，您將被帶往您的隱藏相簿。";
