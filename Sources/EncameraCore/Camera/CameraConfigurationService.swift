@@ -71,10 +71,24 @@ public actor CameraConfigurationService: CameraConfigurationServicable, DebugPri
     private var videoDeviceInput: AVCaptureDeviceInput? {
         didSet {
             let device = videoDeviceInput?.device
+            let counter = activeFormatChangeCounter
+            activeFormatObservation = device?.observe(\.activeFormat) { _, _ in
+                counter.increment()
+            }
             Task { @MainActor in
                 await delegate?.didUpdate(videoDevice: device)
             }
         }
+    }
+    private let activeFormatChangeCounter = ActiveFormatChangeCounter()
+    private var activeFormatObservation: NSKeyValueObservation?
+
+    /// How many times the active camera's format has changed since the camera
+    /// opened. Every change resets the zoom and interrupts the preview, so UI
+    /// tests check that a reconfiguration changes it no more than it must.
+    @_spi(UITesting)
+    nonisolated public var activeFormatChangeCount: AnyPublisher<Int, Never> {
+        activeFormatChangeCounter.count
     }
     private let zoomService = ZoomService()
     private let deviceTypes: [AVCaptureDevice.DeviceType] = [
@@ -333,7 +347,9 @@ public actor CameraConfigurationService: CameraConfigurationServicable, DebugPri
             }
         }
     }
-    public func flipCameraDevice() async {
+    /// Switches between the back and front cameras. In video mode, pass the
+    /// selected `videoQuality` so the new camera changes format once.
+    public func flipCameraDevice(videoQuality: VideoQualityOption? = nil) async {
         
         guard let currentVideoDevice = self.videoDeviceInput?.device else {
             printDebug("Current video device is nil")
@@ -389,7 +405,9 @@ public actor CameraConfigurationService: CameraConfigurationServicable, DebugPri
         }
         zoomService.loadAvailableZoomFactors()
         zoomService.set(zoom: .x1)
-        await configureForMode(targetMode: model.cameraMode, force: true)
+        await configureForMode(targetMode: model.cameraMode,
+                               videoQuality: model.cameraMode == .video ? videoQuality : nil,
+                               force: true)
     }
 
     /// Adds the microphone to the session so videos and Live Photos record
@@ -440,6 +458,9 @@ public actor CameraConfigurationService: CameraConfigurationServicable, DebugPri
             return
         }
         printDebug("Configuring for mode \(targetMode), videoZoomFactor before=\(zoomService.currentVideoZoomFactor())")
+        // A quality the camera has no format for (the other camera's, after a
+        // flip) falls back to the preset; the quality sink then picks one.
+        let videoQuality = videoQuality.flatMap { videoFormat(for: $0) == nil ? nil : $0 }
         session.beginConfiguration()
         do {
             switch targetMode {
@@ -652,19 +673,22 @@ private extension CameraConfigurationService {
         availableVideoQualitiesSubject.send(options)
     }
 
-    public func applyVideoQuality(_ option: VideoQualityOption?) {
-        guard let device = videoDeviceInput?.device, let option else { return }
-
-        let targetFormat = device.formats.first { format in
-            let desc = format.formatDescription
-            let dims = CMVideoFormatDescriptionGetDimensions(desc)
+    /// The active camera's first format of `option`'s size that reaches its
+    /// frame rate, or nil when the camera has none.
+    private func videoFormat(for option: VideoQualityOption) -> AVCaptureDevice.Format? {
+        videoDeviceInput?.device.formats.first { format in
+            let dims = CMVideoFormatDescriptionGetDimensions(format.formatDescription)
             guard dims.width == option.width && dims.height == option.height else { return false }
             return format.videoSupportedFrameRateRanges.contains { range in
                 Int(range.maxFrameRate) >= option.frameRate
             }
         }
+    }
 
-        guard let format = targetFormat else {
+    public func applyVideoQuality(_ option: VideoQualityOption?) {
+        guard let device = videoDeviceInput?.device, let option else { return }
+
+        guard let format = videoFormat(for: option) else {
             printDebug("No matching format found for \(option.displayLabel)")
             return
         }
@@ -701,12 +725,18 @@ private extension CameraConfigurationService {
     private func addVideoOutputToSession(setPreset: Bool = true) throws {
         printDebug("Calling addVideoOutputToSession")
 
-        let movieOutput = AVCaptureMovieFileOutput()
-
-        guard session.canAddOutput(movieOutput) else {
-            throw SetupError.couldNotAddVideoOutputToSession
+        // A flip reconfigures video while the movie output is still attached,
+        // and a session takes only one, so the attached one is reused.
+        let movieOutput: AVCaptureMovieFileOutput
+        if let attached = self.movieOutput, session.outputs.contains(attached) {
+            movieOutput = attached
+        } else {
+            movieOutput = AVCaptureMovieFileOutput()
+            guard session.canAddOutput(movieOutput) else {
+                throw SetupError.couldNotAddVideoOutputToSession
+            }
+            session.addOutput(movieOutput)
         }
-        session.addOutput(movieOutput)
         if setPreset {
             session.sessionPreset = .high
         }
@@ -818,3 +848,20 @@ extension CameraConfigurationService: ZoomServiceDelegate {
     }
 }
 #endif
+
+/// Counts key-value notifications for `AVCaptureDevice.activeFormat`, which
+/// arrive on whatever thread made the change.
+private final class ActiveFormatChangeCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private let subject = CurrentValueSubject<Int, Never>(0)
+
+    var count: AnyPublisher<Int, Never> {
+        subject.eraseToAnyPublisher()
+    }
+
+    func increment() {
+        lock.withLock {
+            subject.send(subject.value + 1)
+        }
+    }
+}

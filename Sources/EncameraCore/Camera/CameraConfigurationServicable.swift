@@ -15,7 +15,7 @@ protocol CameraConfigurationServicable {
     @discardableResult
     func setContinuousZoom(factor: CGFloat) async -> CGFloat
     func set(rotationAngle: CGFloat) async
-    func flipCameraDevice() async
+    func flipCameraDevice(videoQuality: VideoQualityOption?) async
     func configureForMode(targetMode: CameraMode, videoQuality: VideoQualityOption?, force: Bool) async
     func attachAudioInputIfAuthorized() async
     func setDelegate(_ delegate: CameraConfigurationServicableDelegate) async
