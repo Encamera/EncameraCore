@@ -49,7 +49,9 @@ public enum UserDefaultKey {
     case captureOrImportExplainersShown
     case promotionalBannerInteractions
     case dismissedBanners
+    /// Superseded by `selectedPhotoResolutionPreset`; read once to convert, then removed.
     case selectedPhotoResolution
+    case selectedPhotoResolutionPreset
     /// Superseded by `selectedVideoPreset`; deleted unread when the camera loads its saved choice.
     case selectedVideoQuality
     case selectedVideoPreset
@@ -167,6 +169,7 @@ public enum UserDefaultKey {
              .promotionalBannerInteractions,
              .dismissedBanners,
              .selectedPhotoResolution,
+             .selectedPhotoResolutionPreset,
              .selectedVideoQuality,
              .selectedVideoPreset,
              .loopVideos,

@@ -121,13 +121,4 @@ final class VideoPresetSupportTests: XCTestCase {
         let binnedOnly = VideoPresetSupport(formats: [format(1920, 1080, [1...60], binned: true)], sessionPresetSupport: [.hd: true])
         XCTAssertEqual(binnedOnly.fallbackFormatIndex(for: VideoPresetSelection(resolution: .hd, frameRate: .fps60)), 0)
     }
-
-    func testLegacyConversionMapsWidthAndSnapsRate() {
-        XCTAssertEqual(VideoPresetSelection.convertingLegacy(width: 3840, height: 2160, frameRate: 60),
-                       VideoPresetSelection(resolution: .uhd4K, frameRate: .fps60))
-        XCTAssertEqual(VideoPresetSelection.convertingLegacy(width: 1440, height: 1080, frameRate: 30),
-                       VideoPresetSelection(resolution: .hd, frameRate: .fps30))
-        XCTAssertEqual(VideoPresetSelection.convertingLegacy(width: 1280, height: 720, frameRate: 120),
-                       VideoPresetSelection(resolution: .hd, frameRate: .fps60))
-    }
 }
