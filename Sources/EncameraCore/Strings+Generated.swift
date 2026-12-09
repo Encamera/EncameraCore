@@ -775,8 +775,6 @@ public enum L10n {
     public static let microphoneAccessDenied = L10n.tr("Localizable", "CameraCapture.MicrophoneAccessDenied", fallback: "Microphone access denied, tap to open Settings")
     /// Open Albums
     public static let openAlbums = L10n.tr("Localizable", "CameraCapture.OpenAlbums", fallback: "Open Albums")
-    /// Resolution
-    public static let photoResolution = L10n.tr("Localizable", "CameraCapture.PhotoResolution", fallback: "Resolution")
     /// Encamera couldn't save this photo. Try saving it again, or delete it.
     public static let photoSaveFailedMessage = L10n.tr("Localizable", "CameraCapture.PhotoSaveFailedMessage", fallback: "Encamera couldn't save this photo. Try saving it again, or delete it.")
     /// Photo Not Saved

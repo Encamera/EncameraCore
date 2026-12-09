@@ -1179,7 +1179,6 @@
 "CameraCapture.DeleteCapture" = "Delete";
 "CameraCapture.MicrophoneAccessDenied" = "Microphone access denied, tap to open Settings";
 "CameraCapture.VideoResolution" = "Resolution";
-"CameraCapture.PhotoResolution" = "Resolution";
 "CameraCapture.VideoFrameRate" = "Frame Rate";
 
 /* The save-recovery-key flow */

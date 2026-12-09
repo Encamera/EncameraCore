@@ -56,11 +56,15 @@ public actor CameraConfigurationService: CameraConfigurationServicable, DebugPri
         canCaptureLivePhotoSubject.eraseToAnyPublisher()
     }
     nonisolated private let photoResolutionSupportSubject: CurrentValueSubject<PhotoResolutionSupport?, Never>
-    /// Which photo presets the camera position supports, republished when the
-    /// session is configured for photos on a camera.
+    /// Which photo presets the camera position supports, published when the
+    /// session is first configured for photos on a position.
     nonisolated public var photoResolutionSupport: AnyPublisher<PhotoResolutionSupport, Never> {
-        photoResolutionSupportSubject.compactMap { $0 }.eraseToAnyPublisher()
+        photoResolutionSupportSubject.compactMap { $0 }.removeDuplicates().eraseToAnyPublisher()
     }
+    /// The position whose photo presets were last published. The presets depend
+    /// only on the position, so configuring the photo output again on the same
+    /// position (a capture, a camera switch, a mode change) doesn't reload them.
+    private var photoResolutionSupportPosition: AVCaptureDevice.Position?
     /// Which back camera photo mode is running on: the one the camera screen
     /// opens, or the single-lens camera a 48 MP choice switches to.
     public private(set) var photoCamera: PhotoResolutionCamera = .open {
@@ -107,7 +111,9 @@ public actor CameraConfigurationService: CameraConfigurationServicable, DebugPri
         activeFormatChangeCounter.count
     }
     private let zoomService = ZoomService()
-    private let deviceTypes: [AVCaptureDevice.DeviceType] = [
+    /// The cameras the screen opens, most preferred first: a multi-lens back
+    /// camera before a single lens, and the wide lens before the others.
+    private static let openCameraPreference: [AVCaptureDevice.DeviceType] = [
         .builtInTripleCamera,
         .builtInDualWideCamera,
         .builtInDualCamera,
@@ -387,40 +393,26 @@ public actor CameraConfigurationService: CameraConfigurationServicable, DebugPri
             printDebug("Unknown capture position. Defaulting to back, dual-camera.")
             preferredPosition = .back
         }
-        let devices = AVCaptureDevice.DiscoverySession(
-            deviceTypes: deviceTypes,
-            mediaType: .video,
-            position: preferredPosition).devices
-        var newVideoDevice: AVCaptureDevice? = nil
-
-        let prioritizedTypes: [AVCaptureDevice.DeviceType] = preferredPosition == .back
-            ? [.builtInTripleCamera, .builtInDualWideCamera, .builtInDualCamera, .builtInWideAngleCamera]
-            : [.builtInWideAngleCamera]
-
-        for deviceType in prioritizedTypes {
-            if let device = devices.first(where: { $0.deviceType == deviceType }) {
-                newVideoDevice = device
-                break
-            }
-        }
-        if newVideoDevice == nil {
-            newVideoDevice = devices.first
-        }
-
-        guard let videoDevice = newVideoDevice else {
+        guard let videoDevice = openCamera(position: preferredPosition) else {
             printDebug("New video device is nil")
             return
         }
 
-        currentCameraDeviceType = videoDevice.deviceType
         currentCameraPosition = preferredPosition
         lowerPhotoOutputMaximumToTwelveMegapixels()
-        photoCamera = .open
 
         do {
             try performCameraTransition(to: videoDevice)
         } catch {
             printDebug("Error occurred while creating video device input: \(error)")
+        }
+        // A session that refuses the new input keeps the previous one, so the
+        // camera state follows the input actually in the session.
+        if videoDeviceInput?.device == videoDevice {
+            currentCameraDeviceType = videoDevice.deviceType
+            photoCamera = .open
+        } else {
+            printDebug("The session kept the previous camera instead of flipping")
         }
         zoomService.loadAvailableZoomFactors()
         zoomService.set(zoom: .x1)
@@ -548,7 +540,7 @@ extension CameraConfigurationService {
 
         var validatedDimensions: CMVideoDimensions?
         if let size = photoPreset?.size, let device = videoDeviceInput?.device {
-            if device.activeFormat.supportedMaxPhotoDimensions.contains(where: { $0.width == size.width && $0.height == size.height }) {
+            if device.activeFormat.listsPhotoSize(size) {
                 validatedDimensions = CMVideoDimensions(width: size.width, height: size.height)
             } else {
                 printDebug("Photo size \(size.width)x\(size.height) not supported by the active format; falling back to the photo output's maximum")
@@ -569,21 +561,27 @@ extension CameraConfigurationService {
     private func switchBackCamera(to camera: PhotoResolutionCamera, zoom: ZoomLevel) {
         let device: AVCaptureDevice?
         switch camera {
-        case .open: device = preferredCamera(position: .back)
-        case .singleLensMain: device = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
+        case .open: device = openCamera(position: .back)
+        case .singleLensMain: device = singleLensMainCamera()
         }
         guard let device else {
             printDebug("No back camera for \(camera)")
             return
         }
         lowerPhotoOutputMaximumToTwelveMegapixels()
-        photoCamera = camera
         do {
             try performCameraTransition(to: device)
         } catch {
             printDebug("Could not switch the back camera to \(camera): \(error)")
         }
-        currentCameraDeviceType = device.deviceType
+        // A session that refuses the new input keeps the previous one, so the
+        // camera state follows the input actually in the session.
+        if videoDeviceInput?.device == device {
+            photoCamera = camera
+            currentCameraDeviceType = device.deviceType
+        } else {
+            printDebug("The session kept the previous back camera instead of \(camera)")
+        }
         if session.outputs.contains(photoOutput) {
             session.beginConfiguration()
             configurePhotoOutput()
@@ -591,13 +589,29 @@ extension CameraConfigurationService {
         }
         zoomService.loadAvailableZoomFactors()
         zoomService.set(zoom: zoom)
-        printDebug("Switched the back camera to \(camera) at \(zoom.rawValue)x")
+        printDebug("Back camera is \(photoCamera) at \(zoom.rawValue)x")
     }
 
-    /// The camera the screen opens at `position`: the first multi-lens back
-    /// camera, or the front wide camera.
-    private func preferredCamera(position: AVCaptureDevice.Position) -> AVCaptureDevice? {
-        deviceTypes.lazy.compactMap { AVCaptureDevice.default($0, for: .video, position: position) }.first
+    /// The camera the screen opens at `position`. Opening the camera, flipping
+    /// it, and the photo presets' `.open` camera all go through here, so they
+    /// name the same device.
+    private func openCamera(position: AVCaptureDevice.Position) -> AVCaptureDevice? {
+        let devices = AVCaptureDevice.DiscoverySession(deviceTypes: Self.openCameraPreference,
+                                                       mediaType: .video,
+                                                       position: position).devices
+        guard let deviceType = Self.selectOpenCameraType(among: devices.map(\.deviceType)) else { return nil }
+        return devices.first { $0.deviceType == deviceType }
+    }
+
+    /// The type of camera the screen opens, given the camera types a position
+    /// has: the first of them in `openCameraPreference`.
+    static func selectOpenCameraType(among available: [AVCaptureDevice.DeviceType]) -> AVCaptureDevice.DeviceType? {
+        openCameraPreference.first(where: available.contains)
+    }
+
+    /// The single-lens wide back camera, the `.singleLensMain` photo camera.
+    private func singleLensMainCamera() -> AVCaptureDevice? {
+        AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
     }
 
     /// An input swap commits while the photo output keeps its maximum size, and
@@ -605,9 +619,9 @@ extension CameraConfigurationService {
     /// 12 MP is listed by every camera.
     private func lowerPhotoOutputMaximumToTwelveMegapixels() {
         let twelve = PhotoResolutionPreset.mp12.size
-        guard Int(photoOutput.maxPhotoDimensions.width) * Int(photoOutput.maxPhotoDimensions.height) > twelve.pixelCount,
+        guard PhotoSize(photoOutput.maxPhotoDimensions).pixelCount > twelve.pixelCount,
               let device = videoDeviceInput?.device,
-              device.activeFormat.supportedMaxPhotoDimensions.contains(where: { $0.width == twelve.width && $0.height == twelve.height }) else {
+              device.activeFormat.listsPhotoSize(twelve) else {
             return
         }
         photoOutput.maxPhotoDimensions = CMVideoDimensions(width: twelve.width, height: twelve.height)
@@ -616,11 +630,9 @@ extension CameraConfigurationService {
     /// Sets the active format to one listing `size` when the current one
     /// doesn't, restoring the zoom target inside the same lock.
     private func selectFormat(listing size: PhotoSize) {
-        guard let device = videoDeviceInput?.device else { return }
-        func lists(_ format: AVCaptureDevice.Format) -> Bool {
-            format.supportedMaxPhotoDimensions.contains { $0.width == size.width && $0.height == size.height }
-        }
-        guard !lists(device.activeFormat), let format = device.formats.first(where: lists) else { return }
+        guard let device = videoDeviceInput?.device,
+              !device.activeFormat.listsPhotoSize(size),
+              let format = device.formats.first(where: { $0.listsPhotoSize(size) }) else { return }
         do {
             try device.lockForConfiguration()
             device.activeFormat = format
@@ -688,7 +700,7 @@ private extension CameraConfigurationService {
         // so that AVCapturePhotoSettings can request any supported resolution without crashing.
         if let device = videoDeviceInput?.device {
             let supportedDimensions = device.activeFormat.supportedMaxPhotoDimensions
-            if let largest = supportedDimensions.max(by: { Int($0.width) * Int($0.height) < Int($1.width) * Int($1.height) }) {
+            if let largest = supportedDimensions.max(by: { PhotoSize($0).pixelCount < PhotoSize($1).pixelCount }) {
                 photoOutput.maxPhotoDimensions = largest
                 printDebug("Set photoOutput.maxPhotoDimensions to \(largest.width)x\(largest.height)")
             }
@@ -701,27 +713,33 @@ private extension CameraConfigurationService {
         loadPhotoResolutionSupport()
     }
 
-    /// Publishes the photo presets of the camera position. Sizes are read from
-    /// every format, because the single-lens camera isn't in the session when
-    /// the menu is built; capture selects a format listing the size.
+    /// Publishes the photo presets of the camera position, once per position
+    /// change. Sizes are read from every format, because the single-lens camera
+    /// isn't in the session when the menu is built; capture selects a format
+    /// listing the size.
     private func loadPhotoResolutionSupport() {
-        guard let openCamera = preferredCamera(position: currentCameraPosition) else {
+        guard currentCameraPosition != photoResolutionSupportPosition else { return }
+        photoResolutionSupportPosition = currentCameraPosition
+        guard let cameraTheScreenOpens = openCamera(position: currentCameraPosition) else {
             photoResolutionSupportSubject.send(PhotoResolutionSupport(openCameraSizes: []))
             return
         }
         var singleLensMainSizes: [PhotoSize]?
-        if currentCameraPosition == .back, openCamera.deviceType != .builtInWideAngleCamera,
-           let singleLens = AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back) {
+        if currentCameraPosition == .back, cameraTheScreenOpens.deviceType != .builtInWideAngleCamera,
+           let singleLens = singleLensMainCamera() {
             singleLensMainSizes = Self.photoSizes(of: singleLens)
         }
-        let support = PhotoResolutionSupport(openCameraSizes: Self.photoSizes(of: openCamera),
+        let support = PhotoResolutionSupport(openCameraSizes: Self.photoSizes(of: cameraTheScreenOpens),
                                              singleLensMainSizes: singleLensMainSizes)
         printDebug("Photo presets: \(support.supportedPresets.map(\.displayName))")
         photoResolutionSupportSubject.send(support)
     }
 
+    /// The distinct photo sizes of every format, smallest first, so two loads
+    /// of the same camera compare equal.
     private static func photoSizes(of device: AVCaptureDevice) -> [PhotoSize] {
-        Array(Set(device.formats.flatMap(\.supportedMaxPhotoDimensions).map { PhotoSize(width: $0.width, height: $0.height) }))
+        Set(device.formats.flatMap(\.supportedMaxPhotoDimensions).map(PhotoSize.init))
+            .sorted { ($0.pixelCount, $0.width) < ($1.pixelCount, $1.width) }
     }
 
     /// Publishes which video presets the active camera supports. Reads the
@@ -864,20 +882,10 @@ private extension CameraConfigurationService {
     private func setupVideoCaptureDevice() throws {
         session.sessionPreset = .photo
 
-        var defaultVideoDevice: AVCaptureDevice?
-
-
-        for cameraType in deviceTypes {
-            if let device = AVCaptureDevice.default(cameraType, for: .video, position: currentCameraPosition) {
-                defaultVideoDevice = device
-                currentCameraDeviceType = cameraType
-                break
-            }
-        }
-
-        guard let videoDevice = defaultVideoDevice else {
+        guard let videoDevice = openCamera(position: currentCameraPosition) else {
             throw SetupError.defaultVideoDeviceUnavailable
         }
+        currentCameraDeviceType = videoDevice.deviceType
 
         do {
             let videoDeviceInput = try AVCaptureDeviceInput(device: videoDevice)
@@ -952,6 +960,19 @@ extension CameraConfigurationService: ZoomServiceDelegate {
         Task { @MainActor in
             await self.delegate?.didUpdate(videoZoomFactor: factor)
         }
+    }
+}
+
+private extension AVCaptureDevice.Format {
+    /// Whether the format can deliver photos of exactly `size`.
+    func listsPhotoSize(_ size: PhotoSize) -> Bool {
+        supportedMaxPhotoDimensions.contains { PhotoSize($0) == size }
+    }
+}
+
+private extension PhotoSize {
+    init(_ dimensions: CMVideoDimensions) {
+        self.init(width: dimensions.width, height: dimensions.height)
     }
 }
 #endif
