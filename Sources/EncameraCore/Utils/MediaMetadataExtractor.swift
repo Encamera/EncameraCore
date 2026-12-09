@@ -359,7 +359,7 @@ public struct MediaMetadataExtractor {
             if let formatDescriptions = loadedFormatDescriptions,
                let formatDescription = formatDescriptions.first {
                 let codecType = CMFormatDescriptionGetMediaSubType(formatDescription)
-                info.codec = fourCharCodeToString(codecType)
+                info.codec = fourCharacterString(from: codecType)
             }
         }
         
@@ -370,7 +370,7 @@ public struct MediaMetadataExtractor {
             if let formatDescriptions = try? await audioTrack.load(.formatDescriptions),
                let formatDescription = formatDescriptions.first {
                 let codecType = CMFormatDescriptionGetMediaSubType(formatDescription)
-                info.audioCodec = fourCharCodeToString(codecType)
+                info.audioCodec = fourCharacterString(from: codecType)
             }
         } else {
             info.hasAudio = false
@@ -409,15 +409,5 @@ public struct MediaMetadataExtractor {
         formatter.dateFormat = "yyyy:MM:dd HH:mm:ss"
         formatter.timeZone = TimeZone.current
         return formatter.date(from: string)
-    }
-    
-    private func fourCharCodeToString(_ code: FourCharCode) -> String {
-        let bytes: [UInt8] = [
-            UInt8((code >> 24) & 0xFF),
-            UInt8((code >> 16) & 0xFF),
-            UInt8((code >> 8) & 0xFF),
-            UInt8(code & 0xFF)
-        ]
-        return String(bytes: bytes, encoding: .ascii) ?? String(code)
     }
 }

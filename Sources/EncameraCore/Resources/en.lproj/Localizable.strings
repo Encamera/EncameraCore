@@ -1178,6 +1178,8 @@
 "CameraCapture.TryAgain" = "Try Again";
 "CameraCapture.DeleteCapture" = "Delete";
 "CameraCapture.MicrophoneAccessDenied" = "Microphone access denied, tap to open Settings";
+"CameraCapture.VideoResolution" = "Resolution";
+"CameraCapture.VideoFrameRate" = "Frame Rate";
 
 /* The save-recovery-key flow */
 "RecoveryKey.Intro.Title" = "Save your recovery key";

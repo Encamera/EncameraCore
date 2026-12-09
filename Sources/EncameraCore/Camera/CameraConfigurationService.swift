@@ -59,9 +59,11 @@ public actor CameraConfigurationService: CameraConfigurationServicable, DebugPri
     nonisolated public var availableResolutions: AnyPublisher<[PhotoResolution], Never> {
         availableResolutionsSubject.eraseToAnyPublisher()
     }
-    nonisolated private let availableVideoQualitiesSubject: CurrentValueSubject<[VideoQualityOption], Never>
-    nonisolated public var availableVideoQualities: AnyPublisher<[VideoQualityOption], Never> {
-        availableVideoQualitiesSubject.eraseToAnyPublisher()
+    nonisolated private let videoPresetSupportSubject: CurrentValueSubject<VideoPresetSupport?, Never>
+    /// Which video presets the active camera supports, republished whenever the
+    /// camera or the session's outputs change.
+    nonisolated public var videoPresetSupport: AnyPublisher<VideoPresetSupport, Never> {
+        videoPresetSupportSubject.compactMap { $0 }.eraseToAnyPublisher()
     }
     nonisolated public let session = AVCaptureSession()
     private let model: CameraConfigurationServiceModel
@@ -126,7 +128,7 @@ public actor CameraConfigurationService: CameraConfigurationServicable, DebugPri
         self.lifecycleNotificationCenter = lifecycleNotificationCenter
         self.canCaptureLivePhotoSubject = CurrentValueSubject(model.canCaptureLivePhoto)
         self.availableResolutionsSubject = CurrentValueSubject([])
-        self.availableVideoQualitiesSubject = CurrentValueSubject([])
+        self.videoPresetSupportSubject = CurrentValueSubject(nil)
         self.zoomService.delegate = self
     }
 
@@ -348,8 +350,9 @@ public actor CameraConfigurationService: CameraConfigurationServicable, DebugPri
         }
     }
     /// Switches between the back and front cameras. In video mode, pass the
-    /// selected `videoQuality` so the new camera changes format once.
-    public func flipCameraDevice(videoQuality: VideoQualityOption? = nil) async {
+    /// saved `videoPreset` so the new camera changes format once; it is
+    /// resolved against what the new camera supports.
+    public func flipCameraDevice(videoPreset: VideoPresetSelection? = nil) async {
         
         guard let currentVideoDevice = self.videoDeviceInput?.device else {
             printDebug("Current video device is nil")
@@ -406,7 +409,7 @@ public actor CameraConfigurationService: CameraConfigurationServicable, DebugPri
         zoomService.loadAvailableZoomFactors()
         zoomService.set(zoom: .x1)
         await configureForMode(targetMode: model.cameraMode,
-                               videoQuality: model.cameraMode == .video ? videoQuality : nil,
+                               videoPreset: model.cameraMode == .video ? videoPreset : nil,
                                force: true)
     }
 
@@ -446,28 +449,25 @@ public actor CameraConfigurationService: CameraConfigurationServicable, DebugPri
     /// A no-op when the mode is already active (unless `force`d, e.g. after a
     /// camera flip, where the outputs must be reconfigured for the new device).
     ///
-    /// For video, pass the desired `videoQuality` so the switch performs a
-    /// single format change: the quality's activeFormat is applied directly
-    /// (with the zoom target restored inside the same device lock) instead of
-    /// first going through a `.high` preset change — each format change resets
-    /// videoZoomFactor to the ultra-wide default and flashes the preview.
-    public func configureForMode(targetMode: CameraMode, videoQuality: VideoQualityOption? = nil, force: Bool = false) async {
+    /// For video, pass the saved `videoPreset` so the switch applies it
+    /// directly (with the zoom target restored inside the same device lock)
+    /// instead of first going through a `.high` preset change: each format
+    /// change resets videoZoomFactor to the ultra-wide default and flashes the
+    /// preview.
+    public func configureForMode(targetMode: CameraMode, videoPreset: VideoPresetSelection? = nil, force: Bool = false) async {
 
         guard force || targetMode != model.cameraMode else {
             printDebug("Already configured for mode \(targetMode)")
             return
         }
         printDebug("Configuring for mode \(targetMode), videoZoomFactor before=\(zoomService.currentVideoZoomFactor())")
-        // A quality the camera has no format for (the other camera's, after a
-        // flip) falls back to the preset; the quality sink then picks one.
-        let videoQuality = videoQuality.flatMap { videoFormat(for: $0) == nil ? nil : $0 }
         session.beginConfiguration()
         do {
             switch targetMode {
             case .photo:
                 try addPhotoOutputToSession()
             case .video:
-                try addVideoOutputToSession(setPreset: videoQuality == nil)
+                try addVideoOutputToSession(setPreset: videoPreset == nil)
             }
             model.cameraMode = targetMode
         } catch {
@@ -475,8 +475,8 @@ public actor CameraConfigurationService: CameraConfigurationServicable, DebugPri
             self.model.setupResult = .configurationFailed
         }
         session.commitConfiguration()
-        if targetMode == .video, let videoQuality {
-            applyVideoQuality(videoQuality)
+        if targetMode == .video, let videoPreset {
+            applyVideoPreset(videoPreset)
         }
         // Final step of the transaction: preset/output changes reset the
         // device's videoZoomFactor to the ultra-wide default on virtual
@@ -619,107 +619,108 @@ private extension CameraConfigurationService {
         availableResolutionsSubject.send(resolutions)
     }
 
-    private func loadAvailableVideoQualities() {
-        guard let device = videoDeviceInput?.device else {
-            availableVideoQualitiesSubject.send([])
+    /// Publishes which video presets the active camera supports. Reads the
+    /// session's preset acceptance too, so it runs after outputs change.
+    private func loadVideoPresetSupport() {
+        guard let support = currentVideoPresetSupport() else {
+            videoPresetSupportSubject.send(VideoPresetSupport(formats: [], sessionPresetSupport: [:]))
             return
         }
-
-        var seen = Set<String>()
-        var options: [VideoQualityOption] = []
-
-        let targetHeights: Set<Int32> = [720, 1080, 2160]
-
-        for format in device.formats {
-            let desc = format.formatDescription
-            let dimensions = CMVideoFormatDescriptionGetDimensions(desc)
-            let mediaSubType = CMFormatDescriptionGetMediaSubType(desc)
-
-            // Only consider video-range formats (420v = video range YCbCr)
-            guard mediaSubType == kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange ||
-                  mediaSubType == kCVPixelFormatType_420YpCbCr8BiPlanarFullRange ||
-                  mediaSubType == kCVPixelFormatType_420YpCbCr10BiPlanarVideoRange else {
-                continue
-            }
-
-            guard targetHeights.contains(dimensions.height) else { continue }
-
-            for range in format.videoSupportedFrameRateRanges {
-                let maxFPS = Int(range.maxFrameRate)
-                for fps in [24, 30, 60, 120, 240] {
-                    if fps <= maxFPS {
-                        let key = "\(dimensions.width)x\(dimensions.height)@\(fps)"
-                        if !seen.contains(key) {
-                            seen.insert(key)
-                            options.append(VideoQualityOption(
-                                width: dimensions.width,
-                                height: dimensions.height,
-                                frameRate: fps
-                            ))
-                        }
-                    }
-                }
-            }
-        }
-
-        options.sort {
-            if $0.pixelCount != $1.pixelCount {
-                return $0.pixelCount < $1.pixelCount
-            }
-            return $0.frameRate < $1.frameRate
-        }
-
-        printDebug("Available video qualities: \(options.map { $0.displayLabel })")
-        availableVideoQualitiesSubject.send(options)
+        printDebug("Video presets: \(support.supportedResolutions.map { "\($0.displayName) \(support.supportedFrameRates(for: $0).map(\.rawValue))" })")
+        videoPresetSupportSubject.send(support)
     }
 
-    /// The active camera's first format of `option`'s size that reaches its
-    /// frame rate, or nil when the camera has none.
-    private func videoFormat(for option: VideoQualityOption) -> AVCaptureDevice.Format? {
-        videoDeviceInput?.device.formats.first { format in
-            let dims = CMVideoFormatDescriptionGetDimensions(format.formatDescription)
-            guard dims.width == option.width && dims.height == option.height else { return false }
-            return format.videoSupportedFrameRateRanges.contains { range in
-                Int(range.maxFrameRate) >= option.frameRate
-            }
+    private func currentVideoPresetSupport() -> VideoPresetSupport? {
+        guard let device = videoDeviceInput?.device else { return nil }
+        let presetSupport = Dictionary(uniqueKeysWithValues: VideoResolutionPreset.allCases.map {
+            ($0, session.canSetSessionPreset(Self.sessionPreset(for: $0)))
+        })
+        return VideoPresetSupport(formats: device.formats.map(Self.captureFormatSnapshot),
+                                  sessionPresetSupport: presetSupport)
+    }
+
+    private static func sessionPreset(for resolution: VideoResolutionPreset) -> AVCaptureSession.Preset {
+        switch resolution {
+        case .hd: return .hd1920x1080
+        case .uhd4K: return .hd4K3840x2160
         }
     }
 
-    public func applyVideoQuality(_ option: VideoQualityOption?) {
-        guard let device = videoDeviceInput?.device, let option else { return }
+    /// Copies the parts of a capture format that preset selection reads into a
+    /// plain value, so the selection logic can be tested without a camera.
+    private static func captureFormatSnapshot(_ format: AVCaptureDevice.Format) -> CaptureFormatSnapshot {
+        let dimensions = CMVideoFormatDescriptionGetDimensions(format.formatDescription)
+        let pixelFormatCode = CMFormatDescriptionGetMediaSubType(format.formatDescription)
+        let frameRateRanges = format.videoSupportedFrameRateRanges.map { $0.minFrameRate...$0.maxFrameRate }
+        return CaptureFormatSnapshot(width: dimensions.width,
+                                     height: dimensions.height,
+                                     pixelFormat: fourCharacterString(from: pixelFormatCode),
+                                     frameRateRanges: frameRateRanges,
+                                     isVideoBinned: format.isVideoBinned)
+    }
 
-        guard let format = videoFormat(for: option) else {
-            printDebug("No matching format found for \(option.displayLabel)")
+    /// Records with `selection`, or with the nearest preset the active camera
+    /// supports. The session preset picks the format; when that format doesn't
+    /// reach the frame rate (60 fps on most phones), the first format of the
+    /// preset's size that does is set directly. A lower rate goes back through
+    /// the preset rather than staying on a format picked for a higher one: a
+    /// 60 fps format locked to 30 delivers uneven frame intervals. Already-active
+    /// presets are a strict no-op: re-applying a format still resets the zoom
+    /// and interrupts the preview, and this runs on every mode switch.
+    public func applyVideoPreset(_ selection: VideoPresetSelection) {
+        guard let device = videoDeviceInput?.device,
+              let support = currentVideoPresetSupport(),
+              let resolved = support.resolvedSelection(for: selection) else {
+            printDebug("No supported video preset for \(selection.displayName)")
+            return
+        }
+        let frameDuration = CMTime(value: 1, timescale: CMTimeScale(resolved.frameRate.rawValue))
+        func activeFormatServes() -> Bool {
+            let active = Self.captureFormatSnapshot(device.activeFormat)
+            return active.width == resolved.resolution.width
+                && active.height == resolved.resolution.height
+                && active.reaches(resolved.frameRate)
+        }
+        // The active format is kept only when it serves the selection and is
+        // either the preset's own format or the one the fallback would pick.
+        let sessionPreset = Self.sessionPreset(for: resolved.resolution)
+        let activeIsFallbackFormat = support.fallbackFormatIndex(for: resolved).map {
+            device.formats[$0] == device.activeFormat
+        } ?? false
+        let needsSessionPreset = !activeFormatServes()
+            || (session.sessionPreset != sessionPreset && !activeIsFallbackFormat)
+        guard needsSessionPreset
+                || device.activeVideoMinFrameDuration != frameDuration
+                || device.activeVideoMaxFrameDuration != frameDuration else {
+            printDebug("Video preset \(resolved.displayName) already active")
             return
         }
 
-        let frameDuration = CMTime(value: 1, timescale: CMTimeScale(option.frameRate))
-        // Re-applying the active format still resets videoZoomFactor and
-        // interrupts the preview; the quality sinks fire on every mode switch,
-        // so an already-active quality must be a strict no-op.
-        guard device.activeFormat != format || device.activeVideoMinFrameDuration != frameDuration else {
-            printDebug("Video quality \(option.displayLabel) already active")
-            return
+        if needsSessionPreset {
+            session.beginConfiguration()
+            session.sessionPreset = sessionPreset
+            session.commitConfiguration()
         }
-
         do {
             try device.lockForConfiguration()
-            device.activeFormat = format
+            if !activeFormatServes(), let index = support.fallbackFormatIndex(for: resolved) {
+                device.activeFormat = device.formats[index]
+            }
             device.activeVideoMinFrameDuration = frameDuration
             device.activeVideoMaxFrameDuration = frameDuration
-            // The activeFormat change resets videoZoomFactor to the device
-            // default (ultra-wide on virtual multi-cam devices); restoring it
-            // inside the same lock keeps the reset off the preview.
+            // A format change resets videoZoomFactor to the device default
+            // (ultra-wide on virtual multi-cam devices); restoring it inside
+            // the same lock keeps the reset off the preview.
             zoomService.applyTargetAssumingLock()
             device.unlockForConfiguration()
-            printDebug("Applied video quality: \(option.displayLabel), videoZoomFactor after activeFormat change=\(device.videoZoomFactor)")
+            printDebug("Applied video preset: \(resolved.displayName), videoZoomFactor=\(device.videoZoomFactor)")
         } catch {
-            printDebug("Failed to apply video quality: \(error)")
+            printDebug("Failed to apply video preset: \(error)")
         }
     }
 
-    /// Pass `setPreset: false` when a specific video quality's activeFormat
-    /// will be applied right after the transaction commits — setting the
+    /// Pass `setPreset: false` when a video preset will be applied right after
+    /// the transaction commits — setting the
     /// `.high` preset first would be a second format change (and a second
     /// zoom reset) for the same mode switch.
     private func addVideoOutputToSession(setPreset: Bool = true) throws {
@@ -747,7 +748,7 @@ private extension CameraConfigurationService {
         }
 
         self.movieOutput = movieOutput
-        loadAvailableVideoQualities()
+        loadVideoPresetSupport()
     }
 
     private func stopCancellables() {
@@ -819,7 +820,7 @@ private extension CameraConfigurationService {
         zoomService.loadAvailableZoomFactors()
         zoomService.set(zoom: .x1)
 
-        loadAvailableVideoQualities()
+        loadVideoPresetSupport()
 
         printDebug("Initial session configuration committed, videoZoomFactor=\(zoomService.currentVideoZoomFactor())")
         printDebug("Starting session from initialSessionConfiguration")

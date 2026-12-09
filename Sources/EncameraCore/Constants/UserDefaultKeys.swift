@@ -50,7 +50,9 @@ public enum UserDefaultKey {
     case promotionalBannerInteractions
     case dismissedBanners
     case selectedPhotoResolution
+    /// Superseded by `selectedVideoPreset`; deleted unread when the camera loads its saved choice.
     case selectedVideoQuality
+    case selectedVideoPreset
     case keyMigration
     case passphraseMigration
     case passwordHashMigration
@@ -166,6 +168,7 @@ public enum UserDefaultKey {
              .dismissedBanners,
              .selectedPhotoResolution,
              .selectedVideoQuality,
+             .selectedVideoPreset,
              .loopVideos,
              .importMediaMetadata,
              .keyMigration,

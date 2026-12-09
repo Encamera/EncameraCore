@@ -781,6 +781,10 @@ public enum L10n {
     public static let photoSaveFailedTitle = L10n.tr("Localizable", "CameraCapture.PhotoSaveFailedTitle", fallback: "Photo Not Saved")
     /// Try Again
     public static let tryAgain = L10n.tr("Localizable", "CameraCapture.TryAgain", fallback: "Try Again")
+    /// Frame Rate
+    public static let videoFrameRate = L10n.tr("Localizable", "CameraCapture.VideoFrameRate", fallback: "Frame Rate")
+    /// Resolution
+    public static let videoResolution = L10n.tr("Localizable", "CameraCapture.VideoResolution", fallback: "Resolution")
     /// Encamera couldn't save this video. The recording is still on this device, unencrypted, until you save it again or delete it.
     public static let videoSaveFailedMessage = L10n.tr("Localizable", "CameraCapture.VideoSaveFailedMessage", fallback: "Encamera couldn't save this video. The recording is still on this device, unencrypted, until you save it again or delete it.")
     /// Video Not Saved
