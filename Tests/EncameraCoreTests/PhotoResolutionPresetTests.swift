@@ -68,6 +68,30 @@ final class PhotoResolutionPresetTests: XCTestCase {
         XCTAssertEqual(back.resolvedPreset(for: .mp48, atOneX: false), .mp12)
     }
 
+    func testIPhone15ProMaxServesFortyEightMegapixelsOnlyAtOneX() {
+        let back = MeasuredPhotoCapabilities.iPhone15ProMaxBackCamera
+        XCTAssertEqual(back.servedPresets(atOneX: true), [.mp12, .mp48])
+        XCTAssertEqual(back.servedPresets(atOneX: false), [.mp12])
+    }
+
+    func testTwelveMegapixelCamerasServeTheSameAtEveryZoom() {
+        for support in [MeasuredPhotoCapabilities.rigBackCamera, MeasuredPhotoCapabilities.frontCamera] {
+            XCTAssertEqual(support.servedPresets(atOneX: true), [.mp12])
+            XCTAssertEqual(support.servedPresets(atOneX: false), [.mp12])
+        }
+    }
+
+    func testResolvedPresetIsAlwaysAmongTheServedPresets() {
+        let back = MeasuredPhotoCapabilities.iPhone15ProMaxBackCamera
+        for atOneX in [true, false] {
+            for saved in [nil] + PhotoResolutionPreset.allCases.map(Optional.some) {
+                let resolved = back.resolvedPreset(for: saved, atOneX: atOneX)
+                XCTAssertTrue(resolved.map(back.servedPresets(atOneX: atOneX).contains) ?? false,
+                              "\(String(describing: saved)) at 1x=\(atOneX) resolved to \(String(describing: resolved))")
+            }
+        }
+    }
+
     func testSavedPresetIsKeptWhenSupported() {
         let back = MeasuredPhotoCapabilities.iPhone15ProMaxBackCamera
         XCTAssertEqual(back.resolvedPreset(for: .mp12, atOneX: true), .mp12)
