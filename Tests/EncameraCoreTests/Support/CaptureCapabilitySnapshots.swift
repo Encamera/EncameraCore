@@ -2,8 +2,9 @@
 //  CaptureCapabilitySnapshots.swift
 //  EncameraCoreTests
 //
-//  Capture capabilities of the cameras the camera screen opens: phones measured
-//  on iOS 27.2.1, and phones we don't have, built from Apple's specs.
+//  Capture capabilities and photo sizes of the cameras the camera screen opens:
+//  phones measured on iOS 27.2.1, and phones we don't have, built from Apple's
+//  specs.
 //
 
 import Foundation
@@ -95,4 +96,44 @@ enum SpecDerivedCaptureCapabilities {
             ],
             sessionPresetSupport: [.hd: true, .uhd4K: true])
     }
+}
+
+/// The photo sizes the `.photo` session preset lists for the cameras the camera
+/// screen opens, as measured on iOS 27.2.1, with the single-lens main camera's
+/// sizes for a multi-lens back camera.
+enum MeasuredPhotoCapabilities {
+    private static let twelve = PhotoSize(width: 4032, height: 3024)
+    private static let twentyFour = PhotoSize(width: 5712, height: 4284)
+    private static let fortyEight = PhotoSize(width: 8064, height: 6048)
+
+    /// iPhone 12 Pro and iPhone 11: both back cameras list 12 MP only.
+    static let rigBackCamera = PhotoResolutionSupport(openCameraSizes: [twelve], singleLensMainSizes: [twelve])
+
+    /// iPhone 15 Pro Max: the triple camera lists 12 and 24 MP, and only the
+    /// single-lens main camera lists 48 MP.
+    static let iPhone15ProMaxBackCamera = PhotoResolutionSupport(openCameraSizes: [twelve, twentyFour],
+                                                                 singleLensMainSizes: [twelve, twentyFour, fortyEight])
+
+    /// The front camera of the iPhone 12 Pro, iPhone 11 and iPhone 15 Pro Max.
+    static let frontCamera = PhotoResolutionSupport(openCameraSizes: [twelve])
+}
+
+/// Photo sizes of phones not on the rig, built from Apple's published specs
+/// rather than measured. Each back camera opens as a multi-lens camera listing
+/// 12 MP, with 48 MP on its single-lens main camera, as measured on the iPhone 15
+/// Pro Max; every front camera lists 12 MP only.
+enum SpecDerivedPhotoCapabilities {
+    private static let twelve = PhotoSize(width: 4032, height: 3024)
+    private static let fortyEight = PhotoSize(width: 8064, height: 6048)
+
+    /// iPhone 15 Pro: 48 MP main camera. https://support.apple.com/en-us/111829
+    static let specDerivedIPhone15ProBack = PhotoResolutionSupport(openCameraSizes: [twelve],
+                                                                   singleLensMainSizes: [twelve, fortyEight])
+    /// iPhone 17: 48 MP main and ultra wide cameras. https://www.apple.com/iphone-17/specs/
+    static let specDerivedIPhone17Back = specDerivedIPhone15ProBack
+    /// iPhone 18 Pro: 48 MP main, ultra wide and telephoto cameras. https://www.apple.com/iphone-18-pro/specs/
+    static let specDerivedIPhone18ProBack = specDerivedIPhone15ProBack
+    /// Front cameras, including the 18 MP front camera of the iPhone 17 and later,
+    /// take 12 MP.
+    static let specDerivedFrontCamera = PhotoResolutionSupport(openCameraSizes: [twelve])
 }
