@@ -41,6 +41,10 @@ public class AsyncPhotoCaptureProcessor: NSObject {
         let photoSettings = AVCapturePhotoSettings()
 
         photoSettings.flashMode = flashMode
+        // Larger sizes are only delivered at quality prioritization. Deferred
+        // photo delivery must never be enabled: deferred photos are finished
+        // through the Photos library, where encrypted photos must never land.
+        photoSettings.photoQualityPrioritization = .quality
 
         if let maxDimensions = maxPhotoDimensions {
             photoSettings.maxPhotoDimensions = maxDimensions
