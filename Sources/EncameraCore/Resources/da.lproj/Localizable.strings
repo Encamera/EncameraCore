@@ -975,3 +975,6 @@
 "CloudKitMigration.PauseUpgrade" = "Sæt opgradering på pause";
 "CloudKitMigration.TaskRowWaitingForOtherAlbumsTitle" = "Opgradering venter på et andet album";
 "HideAlbumTutorial.SubheadingText4" = "For at få adgang til et album skal du oprette et nyt album med præcis samme navn. Når du har indtastet navnet, bliver du ført til dit skjulte album.";
+
+"CameraCapture.VideoFrameRate" = "Billedhastighed";
+"CameraCapture.VideoResolution" = "Opløsning";

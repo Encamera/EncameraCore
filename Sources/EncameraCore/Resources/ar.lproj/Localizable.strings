@@ -975,3 +975,6 @@
 "CloudKitMigration.PauseUpgrade" = "إيقاف الترقية مؤقتًا";
 "CloudKitMigration.TaskRowWaitingForOtherAlbumsTitle" = "الترقية في انتظار ألبوم آخر";
 "HideAlbumTutorial.SubheadingText4" = "للوصول إلى ألبوم، أنشئ ألبومًا جديدًا بالاسم نفسه تمامًا. بعد إدخال الاسم، سيتم نقلك إلى ألبومك المخفي.";
+
+"CameraCapture.VideoFrameRate" = "معدل الإطارات";
+"CameraCapture.VideoResolution" = "الدقة";

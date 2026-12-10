@@ -975,3 +975,6 @@
 "CloudKitMigration.PauseUpgrade" = "Întrerupeți actualizarea";
 "CloudKitMigration.TaskRowWaitingForOtherAlbumsTitle" = "Actualizarea așteaptă un alt album";
 "HideAlbumTutorial.SubheadingText4" = "Pentru a accesa un album, creează un album nou cu exact același nume. După ce introduci numele, vei fi dus la albumul tău ascuns.";
+
+"CameraCapture.VideoFrameRate" = "Rată de cadre";
+"CameraCapture.VideoResolution" = "Rezoluție";

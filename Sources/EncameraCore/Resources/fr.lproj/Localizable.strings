@@ -975,3 +975,6 @@
 "CloudKitMigration.PauseUpgrade" = "Suspendre la mise à niveau";
 "CloudKitMigration.TaskRowWaitingForOtherAlbumsTitle" = "Mise à niveau en attente d'un autre album";
 "HideAlbumTutorial.SubheadingText4" = "Pour accéder à un album, créez un nouvel album portant exactement le même nom. Après avoir saisi le nom, vous serez redirigé vers votre album masqué.";
+
+"CameraCapture.VideoFrameRate" = "Fréquence d'images";
+"CameraCapture.VideoResolution" = "Résolution";

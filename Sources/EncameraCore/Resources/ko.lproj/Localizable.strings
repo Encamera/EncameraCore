@@ -975,3 +975,6 @@
 "CloudKitMigration.PauseUpgrade" = "업그레이드 일시 정지";
 "CloudKitMigration.TaskRowWaitingForOtherAlbumsTitle" = "다른 앨범의 업그레이드를 기다리는 중";
 "HideAlbumTutorial.SubheadingText4" = "앨범에 접근하려면 정확히 같은 이름으로 새 앨범을 만드세요. 이름을 입력하면 숨겨진 앨범으로 이동합니다.";
+
+"CameraCapture.VideoFrameRate" = "프레임 레이트";
+"CameraCapture.VideoResolution" = "해상도";

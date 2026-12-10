@@ -975,3 +975,6 @@
 "CloudKitMigration.PauseUpgrade" = "暂停升级";
 "CloudKitMigration.TaskRowWaitingForOtherAlbumsTitle" = "升级正在等待另一个相簿";
 "HideAlbumTutorial.SubheadingText4" = "要访问相簿，请创建一个名称完全相同的新相簿。输入名称后，你将被带到你的隐藏相簿。";
+
+"CameraCapture.VideoFrameRate" = "帧率";
+"CameraCapture.VideoResolution" = "分辨率";

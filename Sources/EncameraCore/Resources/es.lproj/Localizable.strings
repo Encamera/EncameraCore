@@ -975,3 +975,6 @@
 "CloudKitMigration.PauseUpgrade" = "Pausar actualización";
 "CloudKitMigration.TaskRowWaitingForOtherAlbumsTitle" = "Actualización a la espera de otro álbum";
 "HideAlbumTutorial.SubheadingText4" = "Para acceder a un álbum, crea un álbum nuevo con exactamente el mismo nombre. Después de introducir el nombre, accederás a tu álbum oculto.";
+
+"CameraCapture.VideoFrameRate" = "Velocidad de fotogramas";
+"CameraCapture.VideoResolution" = "Resolución";

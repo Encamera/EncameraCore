@@ -975,3 +975,6 @@
 "CloudKitMigration.PauseUpgrade" = "Keskeytä päivitys";
 "CloudKitMigration.TaskRowWaitingForOtherAlbumsTitle" = "Päivitys odottaa toista albumia";
 "HideAlbumTutorial.SubheadingText4" = "Pääset albumiin luomalla uuden albumin, jolla on täsmälleen sama nimi. Kun olet syöttänyt nimen, sinut ohjataan piilotettuun albumiisi.";
+
+"CameraCapture.VideoFrameRate" = "Kuvataajuus";
+"CameraCapture.VideoResolution" = "Resoluutio";

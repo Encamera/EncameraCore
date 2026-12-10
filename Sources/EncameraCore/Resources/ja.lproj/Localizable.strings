@@ -975,3 +975,6 @@
 "CloudKitMigration.PauseUpgrade" = "アップグレードを一時停止";
 "CloudKitMigration.TaskRowWaitingForOtherAlbumsTitle" = "ほかのアルバムのアップグレード完了を待っています";
 "HideAlbumTutorial.SubheadingText4" = "アルバムにアクセスするには、まったく同じ名前で新しいアルバムを作成してください。名前を入力すると、非表示のアルバムが表示されます。";
+
+"CameraCapture.VideoFrameRate" = "フレームレート";
+"CameraCapture.VideoResolution" = "解像度";
