@@ -969,7 +969,7 @@
 "CloudKitMigration.MigrationBannerWaitingTitle" = "ترقية تخزين iCloud قيد الانتظار";
 "HideAlbumTutorial.HideAlbumButton" = "إخفاء الألبوم";
 "AlbumDetailView.DisableCover" = "إزالة غلاف الألبوم";
-"HideAlbumTutorial.SubheadingText1" = "افتح قائمة الألبوم واضغط على "إخفاء الألبوم". لا تظهر الألبومات المخفية في قائمة ألبوماتك.";
+"HideAlbumTutorial.SubheadingText1" = "افتح قائمة الألبوم واضغط على «إخفاء الألبوم». لا تظهر الألبومات المخفية في قائمة ألبوماتك.";
 "CloudKitMigration.TaskRowAwaitingResumeTitle" = "الترقية متوقفة مؤقتًا: اضغط للاستئناف";
 "CloudKitMigration.MigrationBannerAwaitingResume" = "أغلق هذه الشاشة واضغط على شريط الترقية للاستئناف.";
 "CloudKitMigration.PauseUpgrade" = "إيقاف الترقية مؤقتًا";
