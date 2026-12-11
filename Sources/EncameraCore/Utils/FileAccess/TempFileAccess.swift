@@ -2,6 +2,10 @@ import Foundation
 
 public class TempFileAccess: DebugPrintable {
 
+    /// Import runs in this process, from any `MediaImportHandler`, that may be
+    /// loading into `tempMediaDirectory`. Cleanup leaves it alone while any run.
+    @MainActor static var activeImportRuns = 0
+
     @MainActor public static func cleanupTemporaryFiles() {
         printDebug("TempFileAccess.cleanupTemporaryFiles() called")
         printDebug("BackgroundTaskManager.shared.isProcessing: \(BackgroundTaskManager.shared.isProcessing)")
@@ -12,14 +16,14 @@ public class TempFileAccess: DebugPrintable {
         let sweptScratch = MigrationReencryptScratch.sweepLeftovers()
         printDebug("Removed \(sweptScratch) leftover migration re-encrypt directories")
 
-        if !BackgroundTaskManager.shared.isProcessing {
-            printDebug("isProcessing is false - proceeding with cleanup")
+        if !BackgroundTaskManager.shared.isProcessing, activeImportRuns == 0 {
+            printDebug("no import running - proceeding with cleanup")
             deleteDirectory(at: URL.tempMediaDirectory)
             deleteDirectory(at: URL.tempExportDirectory)
             deleteStaleFiles(in: CKDatabaseAdapter.assetSnapshotDirectory, olderThan: 60)
             createDirectoryIfNeeded(at: URL.tempMediaDirectory)
         } else {
-            printDebug("isProcessing is true - skipping cleanup")
+            printDebug("an import is running (isProcessing: \(BackgroundTaskManager.shared.isProcessing), import runs: \(activeImportRuns)) - skipping cleanup")
         }
     }
 

@@ -83,6 +83,26 @@ public protocol MediaImporting: AnyObject {
     func startImport(media: [CleartextMedia], albumId: String, source: ImportSource, journalJob: ImportJob, plannedSizes: [Int64?]?) async throws -> ImportResultSummary
 }
 
+/// Where a pending item of an unfinished journal job can be read from again.
+public enum ResolvedImportItem {
+    /// A Photos library asset, loaded the way a picked one is.
+    case photo(MediaSelectionResult)
+    /// The journal's staged copy of a file.
+    case stagedFile(URL)
+}
+
+/// Runs the remaining items of an unfinished journal job; `MediaImportHandler`
+/// is the live one.
+@MainActor
+public protocol ImportJobResuming: AnyObject {
+    /// Whether this process is running, or still showing, the import with
+    /// this job id.
+    func isImportRunning(jobId: String) -> Bool
+    /// Imports `items` of `job`, each read from the matching entry of
+    /// `resolved`, under the job's id, batch id and media ids.
+    func resumeImport(job: ImportJob, items: [ImportJobItem], resolved: [ResolvedImportItem]) async throws -> ImportResultSummary
+}
+
 /// Loads one selected item into temporary cleartext files, reporting 0...1
 /// while it does. Progress may arrive on any queue. Not main-actor isolated,
 /// so a nonisolated loader does its work off the main thread.
@@ -109,7 +129,7 @@ public typealias ImportSaveOperation = @Sendable (
 /// Handles all import-specific logic for importing media into encrypted albums.
 /// Uses BackgroundTaskManager for task state management.
 @MainActor
-public class MediaImportHandler: DebugPrintable, MediaImporting {
+public class MediaImportHandler: DebugPrintable, MediaImporting, ImportJobResuming {
     
     public static let shared = MediaImportHandler()
     
@@ -314,7 +334,74 @@ public class MediaImportHandler: DebugPrintable, MediaImporting {
         return try await executeImportTask(task, mediaSource: .preloaded(media), plannedSizes: plannedSizes,
                                            preloadedJournalIndexes: journalIndexes)
     }
-    
+
+    public func isImportRunning(jobId: String) -> Bool {
+        taskManager.hasTask(jobId)
+    }
+
+    /// Imports the remaining `items` of an unfinished journal job, each read
+    /// from the matching entry of `resolved`.
+    ///
+    /// The run's task takes the job's id and `userBatchId`, and each item keeps
+    /// its journal media id. The existing job is updated in place, not
+    /// recorded again: each item is marked by its job index as it ends, and a
+    /// staged copy is deleted once its item imports. The album's import history
+    /// gets one record for the whole job, counting the items earlier runs
+    /// imported. With no items, only that record is written. Every way the run
+    /// ends removes the job.
+    ///
+    /// Photo assets and staged files can't be mixed in one call.
+    @discardableResult
+    public func resumeImport(job: ImportJob, items: [ImportJobItem], resolved: [ResolvedImportItem]) async throws -> ImportResultSummary {
+        printDebug("Resuming journal job \(job.jobId): \(items.count) items to album: \(job.albumId)")
+        guard items.count == resolved.count else {
+            throw BackgroundImportError.configurationError
+        }
+
+        let album: Album
+        do {
+            album = try validateAndGetAlbum(albumId: job.albumId)
+        } catch {
+            await journal.removeLogged(jobId: job.jobId)
+            throw error
+        }
+
+        var results: [MediaSelectionResult] = []
+        var media: [CleartextMedia] = []
+        for (item, source) in zip(items, resolved) {
+            switch source {
+            case .photo(let result):
+                results.append(result)
+            case .stagedFile(let url):
+                var originalFilename: String?
+                if case .stagedFile(_, let name) = item.reference { originalFilename = name }
+                media.append(CleartextMedia(source: url, mediaType: MediaType.from(url: url), id: item.mediaId,
+                                            originalFilename: originalFilename))
+            }
+        }
+        guard results.isEmpty || media.isEmpty else {
+            throw BackgroundImportError.configurationError
+        }
+
+        guard !items.isEmpty else {
+            await recordJobHistory(job, album: album, state: .completed)
+            await journal.removeLogged(jobId: job.jobId)
+            return ImportResultSummary(success: 0, failure: 0, batchId: job.userBatchId)
+        }
+
+        let journalIndexes = items.map(\.index)
+        if !media.isEmpty {
+            let task = createAndRegisterTask(taskId: job.jobId, media: media, albumId: job.albumId, source: job.source,
+                                             userBatchId: job.userBatchId)
+            return try await executeImportTask(task, mediaSource: .preloaded(media),
+                                               preloadedJournalIndexes: journalIndexes, resumedJob: job)
+        }
+        let task = createAndRegisterTask(taskId: job.jobId, totalFiles: results.count, albumId: job.albumId,
+                                         source: job.source, userBatchId: job.userBatchId)
+        return try await executeImportTask(task, mediaSource: .streaming(results, mediaIds: items.map(\.mediaId)),
+                                           streamingJournalIndexes: journalIndexes, resumedJob: job)
+    }
+
     /// Marks the batches these tasks belong to as deleted from the photo library in
     /// each album's import history, after their originals were deleted elsewhere
     /// (the progress pill).
@@ -390,10 +477,17 @@ public class MediaImportHandler: DebugPrintable, MediaImporting {
     ///
     /// `preloadedJournalIndexes`, for a journaled preloaded import, holds the
     /// journal item index of each media group; nil means the preloaded import
-    /// has no journal job.
+    /// has no journal job. `streamingJournalIndexes`, for a streaming run of
+    /// part of a job, holds the journal item index of each result; nil means
+    /// each result's position is its index.
+    ///
+    /// `resumedJob`, for a resumed run, makes the import history record cover
+    /// the whole job rather than this run.
     @discardableResult
     private func executeImportTask(_ task: ImportTask, mediaSource: ImportMediaSource, plannedSizes: [Int64?]? = nil,
-                                   preloadedJournalIndexes: [Int?]? = nil) async throws -> ImportResultSummary {
+                                   preloadedJournalIndexes: [Int?]? = nil,
+                                   streamingJournalIndexes: [Int]? = nil,
+                                   resumedJob: ImportJob? = nil) async throws -> ImportResultSummary {
         printDebug("Executing import task: \(task.id) with source: \(mediaSource.count) items")
 
         let album: Album
@@ -412,8 +506,10 @@ public class MediaImportHandler: DebugPrintable, MediaImporting {
 
         let backgroundTask = beginBackgroundTask(for: task.id)
         runningImportCount += 1
+        TempFileAccess.activeImportRuns += 1
         defer {
             runningImportCount -= 1
+            TempFileAccess.activeImportRuns -= 1
             endBackgroundTask(backgroundTask)
             cleanupTempFilesIfSafe()
         }
@@ -431,7 +527,14 @@ public class MediaImportHandler: DebugPrintable, MediaImporting {
         let taskManager = taskManager
         let journal = journal
         let jobId = task.id
-        let recordItemInJournal: ImportPipeline.ItemFinished = { index, result in
+        let recordItemInJournal: ImportPipeline.ItemFinished = { position, result in
+            let index: Int
+            if let streamingJournalIndexes {
+                guard streamingJournalIndexes.indices.contains(position) else { return }
+                index = streamingJournalIndexes[position]
+            } else {
+                index = position
+            }
             switch result {
             case .imported:
                 await journal.markImportedLogged(jobId: jobId, index: index)
@@ -505,11 +608,17 @@ public class MediaImportHandler: DebugPrintable, MediaImporting {
             let partialIdentifiers = task.assetIdentifiers
             printDebug("Import was cancelled with \(partialIdentifiers.count) asset identifiers")
             taskManager.finalizeTaskCancelled(taskId: task.id, assetIdentifiers: partialIdentifiers)
+            if let resumedJob {
+                await recordJobHistory(resumedJob, album: album, state: .cancelled)
+            }
             await journal.removeLogged(jobId: task.id)
             return ImportResultSummary(success: 0, failure: 0)
         } catch {
             sink.close()
             taskManager.finalizeTaskFailed(taskId: task.id, error: error)
+            if let resumedJob {
+                await recordJobHistory(resumedJob, album: album, state: .completed)
+            }
             await journal.removeLogged(jobId: task.id)
             throw error
         }
@@ -524,7 +633,7 @@ public class MediaImportHandler: DebugPrintable, MediaImporting {
             printDebug("Streaming import was cancelled with \(assetIdentifiers.count) partial imports")
             taskManager.finalizeTaskCancelled(taskId: task.id, assetIdentifiers: assetIdentifiers,
                                               mediaIdsByAssetId: mediaIds)
-            recordHistory(for: task, album: album, state: .cancelled, importedCount: successCount,
+            recordHistory(for: task, resumedJob: resumedJob, album: album, state: .cancelled, importedCount: successCount,
                           requestedCount: totalItems, assetIdentifiers: assetIdentifiers,
                           mediaIdsByAssetId: mediaIds)
         } else if summary.stoppedForSpace {
@@ -533,7 +642,7 @@ public class MediaImportHandler: DebugPrintable, MediaImporting {
                 let identifiers = isPreloaded ? [] : assetIdentifiers
                 taskManager.finalizeTaskCompleted(taskId: task.id, totalItems: successCount, assetIdentifiers: identifiers,
                                                   mediaIdsByAssetId: mediaIds)
-                recordHistory(for: task, album: album, state: .completed, importedCount: successCount,
+                recordHistory(for: task, resumedJob: resumedJob, album: album, state: .completed, importedCount: successCount,
                               requestedCount: totalItems, assetIdentifiers: identifiers,
                               mediaIdsByAssetId: mediaIds)
             } else {
@@ -549,9 +658,12 @@ public class MediaImportHandler: DebugPrintable, MediaImporting {
             // Preloaded identifiers are the caller's, not per item, so once anything
             // failed there is no telling which original did not make it in.
             let deletableIdentifiers = isPreloaded && failureCount > 0 ? [] : assetIdentifiers
-            recordHistory(for: task, album: album, state: .completed, importedCount: successCount,
+            recordHistory(for: task, resumedJob: resumedJob, album: album, state: .completed, importedCount: successCount,
                           requestedCount: totalItems, assetIdentifiers: deletableIdentifiers,
                           mediaIdsByAssetId: mediaIds)
+        }
+        if let resumedJob {
+            await recordJobHistory(resumedJob, album: album, state: outcome.wasCancelled ? .cancelled : .completed)
         }
         // Every finalize path above ends the job. Only a killed process
         // leaves it in the journal.
@@ -563,13 +675,15 @@ public class MediaImportHandler: DebugPrintable, MediaImporting {
     /// Adds the finished batch to the album's import history. An import that
     /// brought nothing in leaves no record: there is nothing to delete.
     private func recordHistory(for task: ImportTask,
+                               resumedJob: ImportJob?,
                                album: Album,
                                state: ImportHistoryRecord.State,
                                importedCount: Int,
                                requestedCount: Int,
                                assetIdentifiers: [String],
                                mediaIdsByAssetId: [String: String]?) {
-        guard importedCount > 0 else { return }
+        // A resumed run records the whole job instead, in `recordJobHistory`.
+        guard resumedJob == nil, importedCount > 0 else { return }
         let record = ImportHistoryRecord(id: task.userBatchId ?? task.id,
                                          createdAt: task.createdAt,
                                          source: task.source,
@@ -582,6 +696,37 @@ public class MediaImportHandler: DebugPrintable, MediaImporting {
             try AlbumImportHistory(album: album).append(record)
         } catch {
             printDebug("Could not record import history for task \(task.id): \(error)")
+        }
+    }
+
+    /// Adds one record for the whole of `job` to the album's import history,
+    /// from the journal's current item states: every item any run imported,
+    /// and the asset ids of those that came from the photo library. Replaces
+    /// the job's earlier record, if any. A job that imported nothing leaves
+    /// no record.
+    private func recordJobHistory(_ job: ImportJob, album: Album, state: ImportHistoryRecord.State) async {
+        let current = await journal.job(id: job.jobId) ?? job
+        let imported = current.items.filter { $0.state == .imported }
+        guard !imported.isEmpty else { return }
+        var assetIdentifiers: [String] = []
+        var mediaIdsByAssetId: [String: String] = [:]
+        for item in imported {
+            guard case .photoAsset(let localIdentifier) = item.reference, !localIdentifier.isEmpty else { continue }
+            assetIdentifiers.append(localIdentifier)
+            mediaIdsByAssetId[localIdentifier] = item.mediaId
+        }
+        let record = ImportHistoryRecord(id: job.userBatchId,
+                                         createdAt: job.createdAt,
+                                         source: job.source,
+                                         importedCount: imported.count,
+                                         requestedCount: job.items.count,
+                                         assetIdentifiers: assetIdentifiers,
+                                         mediaIdsByAssetId: job.source == .photos ? mediaIdsByAssetId : nil,
+                                         state: state)
+        do {
+            try AlbumImportHistory(album: album).append(record)
+        } catch {
+            printDebug("Could not record import history for job \(job.jobId): \(error)")
         }
     }
 
@@ -713,11 +858,11 @@ extension Array {
     }
 }
 
-/// The import handler's journal writes are best effort. A write that fails is
+/// Journal writes made while importing or resuming are best effort. A write that fails is
 /// logged and the import goes ahead; only its resume after a kill is lost. A
 /// failed `remove` keeps the job, so the next resume finds its saved items in
 /// the album and marks them imported.
-private extension ImportJournal {
+extension ImportJournal {
     func recordLogged(_ job: ImportJob) {
         do {
             try record(job)
