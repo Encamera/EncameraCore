@@ -18,14 +18,15 @@ enum ImportMediaSource {
     case preloaded([CleartextMedia])
     
     /// Media selection results that need to be loaded on-demand (e.g., from Photo Picker)
-    /// Enables memory-efficient streaming where items are loaded one at a time
-    case streaming([MediaSelectionResult])
+    /// Enables memory-efficient streaming where items are loaded one at a time.
+    /// `mediaIds`, when given, has one entry per result: the id to import it under.
+    case streaming([MediaSelectionResult], mediaIds: [String?]?)
     
     var count: Int {
         switch self {
         case .preloaded(let media):
             return Set(media.map { $0.id }).count
-        case .streaming(let results):
+        case .streaming(let results, _):
             return results.count
         }
     }
@@ -84,8 +85,11 @@ public protocol MediaImporting: AnyObject {
 /// Loads one selected item into temporary cleartext files, reporting 0...1
 /// while it does. Progress may arrive on any queue. Not main-actor isolated,
 /// so a nonisolated loader does its work off the main thread.
+///
+/// A non-nil `mediaId` is the id every loaded component must carry; nil means
+/// the loader picks a fresh one.
 public protocol ImportMediaLoading: Sendable {
-    func loadSingleMedia(from result: MediaSelectionResult, progress: @escaping @Sendable (Double) -> Void) async throws -> LoadedMediaItem
+    func loadSingleMedia(from result: MediaSelectionResult, mediaId: String?, progress: @escaping @Sendable (Double) -> Void) async throws -> LoadedMediaItem
 }
 
 extension MediaLoaderService: ImportMediaLoading {}
@@ -168,6 +172,13 @@ public class MediaImportHandler: DebugPrintable, MediaImporting {
     /// write fails.
     @discardableResult
     public func startImport(results: [MediaSelectionResult], albumId: String, source: ImportSource, plannedSizes: [Int64?]? = nil) async throws -> ImportResultSummary {
+        try await startImport(results: results, mediaIds: nil, albumId: albumId, source: source, plannedSizes: plannedSizes)
+    }
+
+    /// Streaming import where `mediaIds`, one entry per result, fixes the id
+    /// each item is saved under. A nil array or entry gets a fresh id.
+    @discardableResult
+    func startImport(results: [MediaSelectionResult], mediaIds: [String?]?, albumId: String, source: ImportSource, plannedSizes: [Int64?]? = nil) async throws -> ImportResultSummary {
         printDebug("Starting import from \(results.count) MediaSelectionResults to album: \(albumId)")
         
         _ = try validateAndGetAlbum(albumId: albumId)
@@ -178,7 +189,7 @@ public class MediaImportHandler: DebugPrintable, MediaImporting {
             source: source
         )
         
-        return try await executeImportTask(task, mediaSource: .streaming(results), plannedSizes: plannedSizes)
+        return try await executeImportTask(task, mediaSource: .streaming(results, mediaIds: mediaIds), plannedSizes: plannedSizes)
     }
     
     /// Start import from preloaded media (e.g., from Files app or Share Extension).
@@ -337,8 +348,8 @@ public class MediaImportHandler: DebugPrintable, MediaImporting {
                 return ImportRunOutcome(summary: summary, assetIdentifiers: task.assetIdentifiers,
                                         mediaIdsByAssetId: nil, wasCancelled: false)
 
-            case .streaming(let results):
-                let outcome = await pipeline.runStreaming(task: task, results: results, fileAccess: fileAccess, plannedSizes: plannedSizes)
+            case .streaming(let results, let mediaIds):
+                let outcome = await pipeline.runStreaming(task: task, results: results, mediaIds: mediaIds, fileAccess: fileAccess, plannedSizes: plannedSizes)
                 let summary = outcome.summary
                 return ImportRunOutcome(summary: summary, assetIdentifiers: outcome.assetIdentifiers,
                                         mediaIdsByAssetId: outcome.mediaIdsByAssetId,

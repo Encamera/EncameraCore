@@ -102,6 +102,18 @@ struct ImportPipeline: Sendable, DebugPrintable {
         let mediaIdsByAssetId: [String: String]
     }
 
+    /// How one item of a run ended. A cancelled item, or one never attempted,
+    /// reports nothing.
+    enum ItemResult: Sendable {
+        /// The item's save returned.
+        case imported
+        case failed(ImportItemFailure)
+    }
+
+    /// Called once per item as soon as it ends, with the item's index in the
+    /// run's input. The run waits for it before going on to the next item.
+    typealias ItemFinished = @Sendable (_ index: Int, _ result: ItemResult) async -> Void
+
     let mediaLoader: ImportMediaLoading
     let saveOperation: ImportSaveOperation
     let freeSpace: DeviceFreeSpaceProviding
@@ -173,7 +185,12 @@ struct ImportPipeline: Sendable, DebugPrintable {
     /// per-item catch. Cancellation still propagates so a cancel halts the import.
     /// Stops before a batch that won't fit, and after a batch in which a write
     /// ran out of space.
-    func runBatch(task: ImportTask, media: [CleartextMedia], fileAccess: FileAccess, plannedSizes: [Int64?]?) async throws -> ImportResultSummary {
+    ///
+    /// `onItemFinished` hears each imported or failed group, indexed by the
+    /// group's position among the media's distinct ids in first-seen order.
+    /// Groups in a batch run concurrently, so groups may report out of order.
+    func runBatch(task: ImportTask, media: [CleartextMedia], fileAccess: FileAccess, plannedSizes: [Int64?]?,
+                  onItemFinished: ItemFinished? = nil) async throws -> ImportResultSummary {
         printDebug("Performing batch import for task: \(task.id)")
 
         let mediaGroups = groupMediaById(media)
@@ -197,7 +214,8 @@ struct ImportPipeline: Sendable, DebugPrintable {
             }
 
             printDebug("Processing \(batchName) with \(batch.count) media groups")
-            let outcomes = try await importMediaGroupsConcurrently(batch, startingAt: batchStart, totalGroups: totalGroups, fileAccess: fileAccess)
+            let outcomes = try await importMediaGroupsConcurrently(batch, startingAt: batchStart, totalGroups: totalGroups,
+                                                                   fileAccess: fileAccess, onItemFinished: onItemFinished)
             for outcome in outcomes {
                 switch outcome {
                 case .success:
@@ -224,22 +242,32 @@ struct ImportPipeline: Sendable, DebugPrintable {
     }
 
     /// Imports one batch's media groups at the same time and returns an outcome
-    /// for each. Throws only when the import is cancelled.
+    /// for each. Throws only when the import is cancelled. Each group reports
+    /// to `onItemFinished` as soon as it ends.
     private func importMediaGroupsConcurrently(
         _ batch: [[CleartextMedia]],
         startingAt batchStart: Int,
         totalGroups: Int,
-        fileAccess: FileAccess
+        fileAccess: FileAccess,
+        onItemFinished: ItemFinished?
     ) async throws -> [MediaGroupOutcome] {
         try await withThrowingTaskGroup(of: MediaGroupOutcome.self) { group in
             for (offset, mediaGroup) in batch.enumerated() {
                 group.addTask {
-                    try await self.importMediaGroupCatchingFailure(
+                    let groupIndex = batchStart + offset
+                    let outcome = try await self.importMediaGroupCatchingFailure(
                         mediaGroup,
-                        groupIndex: batchStart + offset,
+                        groupIndex: groupIndex,
                         totalGroups: totalGroups,
                         fileAccess: fileAccess
                     )
+                    switch outcome {
+                    case .success:
+                        await onItemFinished?(groupIndex, .imported)
+                    case .failure(let failure):
+                        await onItemFinished?(groupIndex, .failed(failure))
+                    }
+                    return outcome
                 }
             }
 
@@ -284,7 +312,11 @@ struct ImportPipeline: Sendable, DebugPrintable {
     /// write ran out of space, so nothing more is downloaded onto a full disk.
     /// Never throws: a failed item is recorded in the summary, and a cancel
     /// ends the loop and returns what was imported up to then.
-    func runStreaming(task: ImportTask, results: [MediaSelectionResult], fileAccess: FileAccess, plannedSizes: [Int64?]?) async -> StreamingOutcome {
+    ///
+    /// `mediaIds`, when given, holds the id to import each result under.
+    /// `onItemFinished` hears each imported or failed item.
+    func runStreaming(task: ImportTask, results: [MediaSelectionResult], mediaIds: [String?]? = nil, fileAccess: FileAccess, plannedSizes: [Int64?]?,
+                      onItemFinished: ItemFinished? = nil) async -> StreamingOutcome {
         printDebug("Performing streaming import for task: \(task.id) with \(results.count) results")
 
         var tally = RunTally()
@@ -307,7 +339,8 @@ struct ImportPipeline: Sendable, DebugPrintable {
 
             printDebug("Processing \(itemName)")
             var stopAfterItem = false
-            switch await loadAndImportPickedItem(result, at: index, named: itemName, fileAccess: fileAccess) {
+            let mediaId = mediaIds.flatMap { $0.indices.contains(index) ? $0[index] : nil }
+            switch await loadAndImportPickedItem(result, mediaId: mediaId, at: index, named: itemName, fileAccess: fileAccess) {
             case .imported(let item):
                 tally.recordSuccess()
                 if let assetId = item.assetIdentifier {
@@ -316,8 +349,10 @@ struct ImportPipeline: Sendable, DebugPrintable {
                         mediaIdsByAssetId[assetId] = mediaId
                     }
                 }
+                await onItemFinished?(index, .imported)
             case .failed(let failure):
                 tally.recordFailure(failure)
+                await onItemFinished?(index, .failed(failure))
                 if tally.stoppedForSpace {
                     printDebug("\(itemName) ran out of space - stopping import")
                     stopAfterItem = true
@@ -340,15 +375,17 @@ struct ImportPipeline: Sendable, DebugPrintable {
     /// Loads one picked item out of the photo library and saves it, then
     /// deletes its temp files. A load or save that ran out of space also
     /// deletes them, since the run stops there and nothing will retry it.
+    /// A non-nil `mediaId` is the id the item is saved under.
     private func loadAndImportPickedItem(
         _ result: MediaSelectionResult,
+        mediaId: String?,
         at index: Int,
         named itemName: String,
         fileAccess: FileAccess
     ) async -> PickedItemOutcome {
         var loaded: LoadedMediaItem?
         do {
-            let item = try await mediaLoader.loadSingleMedia(from: result) { [sink] loadFraction in
+            let item = try await mediaLoader.loadSingleMedia(from: result, mediaId: mediaId) { [sink] loadFraction in
                 sink.report(item: index, fraction: loadFraction * Self.streamingLoadShare, mediaId: nil)
             }
             loaded = item

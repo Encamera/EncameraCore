@@ -40,13 +40,20 @@ public final class MediaLoaderService: DebugPrintable, @unchecked Sendable {
     /// Loads media from a single MediaSelectionResult
     /// Returns the loaded media, metadata, and optional asset ID. `progress`
     /// reports 0...1 while iCloud downloads the original, on any queue.
+    ///
+    /// `mediaId` becomes the id of every component (both halves of a Live
+    /// Photo share it) and names the temp files, so loading the same item
+    /// again under the same id replaces its earlier temp files. When nil, a
+    /// fresh UUID is used.
     public func loadSingleMedia(from result: MediaSelectionResult,
+                                mediaId: String? = nil,
                                 progress: @escaping @Sendable (Double) -> Void = { _ in }) async throws -> LoadedMediaItem {
         try await ensureTempDirectoryExists()
-        
+        let id = mediaId ?? UUID().uuidString
+
         switch result {
         case .phAsset(let asset):
-            let (media, slowMotion) = try await loadMediaFromAsset(asset, progress: progress)
+            let (media, slowMotion) = try await loadMediaFromAsset(asset, id: id, progress: progress)
             guard MediaMetadataExtractor.isImportMetadataEnabled else {
                 // The slow-motion ramp is playback data, not capture metadata:
                 // without it the video plays back at the wrong speed.
@@ -65,7 +72,7 @@ public final class MediaLoaderService: DebugPrintable, @unchecked Sendable {
             return LoadedMediaItem(media: media, metadata: metadata, assetIdentifier: asset.localIdentifier)
             
         case .phPickerResult(let pickerResult):
-            let media = try await loadMediaAsync(result: pickerResult, progress: progress)
+            let media = try await loadMediaAsync(result: pickerResult, id: id, progress: progress)
             guard MediaMetadataExtractor.isImportMetadataEnabled else {
                 return LoadedMediaItem(media: media, metadata: nil, assetIdentifier: pickerResult.assetIdentifier)
             }
@@ -99,16 +106,16 @@ public final class MediaLoaderService: DebugPrintable, @unchecked Sendable {
     
     // MARK: - PHPickerResult Loading
     
-    private func loadMediaAsync(result: PHPickerResult, progress: @escaping @Sendable (Double) -> Void) async throws -> [CleartextMedia] {
+    private func loadMediaAsync(result: PHPickerResult, id: String, progress: @escaping @Sendable (Double) -> Void) async throws -> [CleartextMedia] {
         let isLivePhoto = result.itemProvider.canLoadObject(ofClass: PHLivePhoto.self)
         if isLivePhoto {
-            return try await loadLivePhoto(result: result, progress: progress)
+            return try await loadLivePhoto(result: result, id: id, progress: progress)
         } else {
-            return [try await loadMedia(result: result, progress: progress)]
+            return [try await loadMedia(result: result, id: id, progress: progress)]
         }
     }
     
-    private func loadMedia(result: PHPickerResult, progress: @escaping @Sendable (Double) -> Void) async throws -> CleartextMedia {
+    private func loadMedia(result: PHPickerResult, id: String, progress: @escaping @Sendable (Double) -> Void) async throws -> CleartextMedia {
         let isVideo = result.itemProvider.hasItemConformingToTypeIdentifier(UTType.movie.identifier)
         let preferredType = isVideo ? UTType.movie.identifier : UTType.image.identifier
         let suggestedName = result.itemProvider.suggestedName
@@ -124,10 +131,9 @@ public final class MediaLoaderService: DebugPrintable, @unchecked Sendable {
                 }
 
                 let originalFilename = url.lastPathComponent
-                let fileName = NSUUID().uuidString + (isVideo ? ".mov" : ".jpeg")
-                let destinationURL = URL.tempMediaDirectory.appendingPathComponent(fileName)
 
                 do {
+                    let destinationURL = try Self.tempFileURL(named: id + (isVideo ? ".mov" : ".jpeg"))
                     try FileManager.default.copyItem(at: url, to: destinationURL)
                     debugPrint("File copied to: \(destinationURL)")
                     continuation.resume(returning: (destinationURL, originalFilename))
@@ -148,14 +154,14 @@ public final class MediaLoaderService: DebugPrintable, @unchecked Sendable {
         return CleartextMedia(
             source: loaded.url,
             mediaType: isVideo ? .video : .photo,
-            id: UUID().uuidString,
+            id: id,
             originalFilename: originalFilename
         )
     }
     
     /// The picker hands over a Live Photo in two steps, fetching the object and
     /// then writing its resources; each takes half of the item's progress.
-    private func loadLivePhoto(result: PHPickerResult, progress: @escaping @Sendable (Double) -> Void) async throws -> [CleartextMedia] {
+    private func loadLivePhoto(result: PHPickerResult, id: String, progress: @escaping @Sendable (Double) -> Void) async throws -> [CleartextMedia] {
         var observation: NSKeyValueObservation?
         defer { observation?.invalidate() }
         let assetResources = try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<[PHAssetResource], Error>) in
@@ -176,25 +182,24 @@ public final class MediaLoaderService: DebugPrintable, @unchecked Sendable {
         }
         observation?.invalidate()
 
-        return try await processAssetResources(assetResources) { progress(0.5 + $0 * 0.5) }
+        return try await processAssetResources(assetResources, id: id) { progress(0.5 + $0 * 0.5) }
     }
     
     // MARK: - PHAsset Loading
     
-    private func loadMediaFromAsset(_ asset: PHAsset, progress: @escaping @Sendable (Double) -> Void) async throws -> (media: [CleartextMedia], slowMotion: SlowMotionRamp?) {
+    private func loadMediaFromAsset(_ asset: PHAsset, id: String, progress: @escaping @Sendable (Double) -> Void) async throws -> (media: [CleartextMedia], slowMotion: SlowMotionRamp?) {
         if asset.mediaSubtypes.contains(.photoLive) {
-            return (try await loadLivePhotoFromAsset(asset, progress: progress), nil)
+            return (try await loadLivePhotoFromAsset(asset, id: id, progress: progress), nil)
         } else if asset.mediaType == .video {
-            let (media, slowMotion) = try await loadVideoFromAsset(asset, progress: progress)
+            let (media, slowMotion) = try await loadVideoFromAsset(asset, id: id, progress: progress)
             return ([media], slowMotion)
         } else {
-            return ([try await loadRegularMediaFromAsset(asset, progress: progress)], nil)
+            return ([try await loadRegularMediaFromAsset(asset, id: id, progress: progress)], nil)
         }
     }
 
-    private func loadVideoFromAsset(_ asset: PHAsset, progress: @escaping @Sendable (Double) -> Void) async throws -> (media: CleartextMedia, slowMotion: SlowMotionRamp?) {
-        let id = UUID().uuidString
-        let destinationURL = URL.tempMediaDirectory.appendingPathComponent(id + ".mov")
+    private func loadVideoFromAsset(_ asset: PHAsset, id: String, progress: @escaping @Sendable (Double) -> Void) async throws -> (media: CleartextMedia, slowMotion: SlowMotionRamp?) {
+        let destinationURL = try Self.tempFileURL(named: id + ".mov")
         let slowMotion = try await PhotoKitVideoLoader.load(asset, to: destinationURL, progress: progress)
         if let slowMotion {
             printDebug("Kept slow-motion original with \(slowMotion.segments.count) ramp segment(s)")
@@ -206,8 +211,7 @@ public final class MediaLoaderService: DebugPrintable, @unchecked Sendable {
         return (media, slowMotion)
     }
     
-    private func loadRegularMediaFromAsset(_ asset: PHAsset, progress: @escaping @Sendable (Double) -> Void) async throws -> CleartextMedia {
-        let id = UUID().uuidString
+    private func loadRegularMediaFromAsset(_ asset: PHAsset, id: String, progress: @escaping @Sendable (Double) -> Void) async throws -> CleartextMedia {
         let originalFilename = MediaMetadataExtractor.primaryResourceFilename(for: asset)
         
         // PhotoKit calls this handler on the main queue, so it only hands the
@@ -228,7 +232,7 @@ public final class MediaLoaderService: DebugPrintable, @unchecked Sendable {
             }
         }
 
-        let destinationURL = URL.tempMediaDirectory.appendingPathComponent(id + ".jpeg")
+        let destinationURL = try Self.tempFileURL(named: id + ".jpeg")
         try await Self.persistImageData(data, to: destinationURL)
         return CleartextMedia(source: destinationURL, mediaType: .photo, id: id, originalFilename: originalFilename)
     }
@@ -249,19 +253,20 @@ public final class MediaLoaderService: DebugPrintable, @unchecked Sendable {
         }
     }
     
-    private func loadLivePhotoFromAsset(_ asset: PHAsset, progress: @escaping @Sendable (Double) -> Void) async throws -> [CleartextMedia] {
+    private func loadLivePhotoFromAsset(_ asset: PHAsset, id: String, progress: @escaping @Sendable (Double) -> Void) async throws -> [CleartextMedia] {
         let resources = PHAssetResource.assetResources(for: asset)
-        return try await processAssetResources(resources, progress: progress)
+        return try await processAssetResources(resources, id: id, progress: progress)
     }
     
     // MARK: - Helper Methods
     
     /// Writes a Live Photo's photo and paired video out, each taking an equal
     /// share of `progress` — their sizes are not known until they download.
+    /// Both components carry `id`.
     private func processAssetResources(_ resources: [PHAssetResource],
+                                       id: String,
                                        progress: @escaping @Sendable (Double) -> Void) async throws -> [CleartextMedia] {
         var cleartextMediaArray: [CleartextMedia] = []
-        let id = UUID().uuidString
         let resources = resources.filter { $0.type == .photo || $0.type == .pairedVideo }
         let weights = ComponentProgressWeights(byteCounts: resources.map { _ in nil })
 
@@ -269,11 +274,6 @@ public final class MediaLoaderService: DebugPrintable, @unchecked Sendable {
             let options = PHAssetResourceRequestOptions()
             options.isNetworkAccessAllowed = true
             options.progressHandler = { fraction in progress(weights.overall(component: index, fraction: fraction)) }
-            
-            let documentsDirectory = URL.tempMediaDirectory
-            let fileExtension = (resource.originalFilename as NSString).pathExtension
-            let uniqueFileName = "\(UUID().uuidString).\(fileExtension.isEmpty ? "data" : fileExtension)"
-            let fileURL = documentsDirectory.appendingPathComponent(uniqueFileName)
             
             var mediaType: MediaType
             switch resource.type {
@@ -285,7 +285,13 @@ public final class MediaLoaderService: DebugPrintable, @unchecked Sendable {
                 printDebug("Error, could not handle media type \(resource.type)")
                 continue
             }
-            
+
+            // The two components share `id`, so the file name also carries
+            // which component it is.
+            let fileExtension = (resource.originalFilename as NSString).pathExtension
+            let component = mediaType == .video ? "video" : "photo"
+            let fileURL = try Self.tempFileURL(named: "\(id)-\(component).\(fileExtension.isEmpty ? "data" : fileExtension)")
+
             try await PHAssetResourceManager.default().writeData(for: resource, toFile: fileURL, options: options)
             // Only the still-photo component carries the name — it drives the
             // group's metadata, and the paired video must not overwrite it.
@@ -301,6 +307,16 @@ public final class MediaLoaderService: DebugPrintable, @unchecked Sendable {
         return cleartextMediaArray
     }
     
+    /// A temp media file URL named `fileName`. Any file already there, left by
+    /// an earlier load of the same item, is removed so the new load can write.
+    private static func tempFileURL(named fileName: String) throws -> URL {
+        let url = URL.tempMediaDirectory.appendingPathComponent(fileName)
+        if FileManager.default.fileExists(atPath: url.path) {
+            try FileManager.default.removeItem(at: url)
+        }
+        return url
+    }
+
     /// Forwards a `Progress`'s fraction until the returned observation is invalidated.
     private static func forward(_ loadProgress: Progress, to progress: @escaping @Sendable (Double) -> Void) -> NSKeyValueObservation {
         loadProgress.observe(\.fractionCompleted, options: [.new]) { observed, _ in
