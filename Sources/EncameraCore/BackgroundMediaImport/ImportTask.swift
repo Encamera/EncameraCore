@@ -8,7 +8,7 @@ import Foundation
 import BackgroundTasks
 import Combine
 
-public enum ImportSource: String, Codable, CaseIterable {
+public enum ImportSource: String, Codable, CaseIterable, Sendable {
     case photos = "photos"              // Media from photo library (can delete temp files)
     case files = "files"                // Media from file system (should not delete originals)
     case shareExtension = "shareExtension"  // Media from Share Extension (files in app group container)

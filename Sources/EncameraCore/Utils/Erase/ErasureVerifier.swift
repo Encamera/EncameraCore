@@ -327,6 +327,7 @@ public struct DefaultLocalDataVerifier: LocalDataVerifying, DebugPrintable {
         var names = Self.files(under: CloudKitBlobCache.defaultBaseDir).map { "cache/\($0)" }
         names += Self.files(under: CloudKitAlbumMarker.rootDirectoryURL).map { "markers/\($0)" }
         names += Self.files(under: CloudKitUploadQueue.defaultBaseDir).map { "uploads/\($0)" }
+        names += Self.files(under: ImportJournal.defaultBaseDir).map { "imports/\($0)" }
         return .residue("cached or queued files", names: names, hint: .files)
     }
 

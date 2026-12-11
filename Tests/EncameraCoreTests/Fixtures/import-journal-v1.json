@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "jobs": [
+    {
+      "jobId": "6F1C2A40-0B5E-4C1A-9C3D-1A2B3C4D5E01",
+      "userBatchId": "B7D0E9F1-2C3A-4B5C-8D6E-7F8091A2B302",
+      "albumId": "album-photos_local",
+      "source": "photos",
+      "createdAt": 786000000,
+      "items": [
+        {
+          "index": 0,
+          "reference": { "kind": "photoAsset", "localIdentifier": "AAAA1111-0000-0000-0000-000000000001/L0/001" },
+          "mediaId": "media-p0",
+          "state": "imported"
+        },
+        {
+          "index": 1,
+          "reference": { "kind": "photoAsset", "localIdentifier": "AAAA1111-0000-0000-0000-000000000002/L0/001" },
+          "mediaId": "media-p1",
+          "state": "failed",
+          "reason": "asset unavailable"
+        },
+        {
+          "index": 2,
+          "reference": { "kind": "photoAsset", "localIdentifier": "AAAA1111-0000-0000-0000-000000000003/L0/001" },
+          "mediaId": "media-p2",
+          "state": "pending"
+        }
+      ]
+    },
+    {
+      "jobId": "9A8B7C6D-5E4F-4A3B-8C2D-1E0F9A8B7C03",
+      "userBatchId": "C1D2E3F4-A5B6-4C7D-9E8F-0A1B2C3D4E04",
+      "albumId": "album-files_local",
+      "source": "files",
+      "createdAt": 786000060.5,
+      "items": [
+        {
+          "index": 0,
+          "reference": {
+            "kind": "stagedFile",
+            "relativePath": "staged/9A8B7C6D-5E4F-4A3B-8C2D-1E0F9A8B7C03/0000.mov",
+            "originalFilename": "Holiday.mov"
+          },
+          "mediaId": "media-f0",
+          "state": "pending"
+        },
+        {
+          "index": 1,
+          "reference": {
+            "kind": "stagedFile",
+            "relativePath": "staged/9A8B7C6D-5E4F-4A3B-8C2D-1E0F9A8B7C03/0001.jpg"
+          },
+          "mediaId": "media-f1",
+          "state": "imported"
+        }
+      ]
+    }
+  ]
+}

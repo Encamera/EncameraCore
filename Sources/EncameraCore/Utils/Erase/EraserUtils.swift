@@ -206,6 +206,11 @@ struct DefaultLocalDataEraser: LocalDataErasing, DebugPrintable {
         } catch {
             printDebug("EraserUtils: could not clear the pending upload queue: \(error)")
         }
+        do {
+            try await ImportJournal.shared.clearAll()
+        } catch {
+            printDebug("EraserUtils: could not clear the import journal: \(error)")
+        }
     }
 
     func eraseThumbnails() {
