@@ -365,6 +365,18 @@ public enum L10n {
     public static let importReasonTranscodeFailed = L10n.tr("Localizable", "AlbumDetailView.ImportReasonTranscodeFailed", fallback: "could not be converted")
     /// unsupported format
     public static let importReasonUnsupportedFormat = L10n.tr("Localizable", "AlbumDetailView.ImportReasonUnsupportedFormat", fallback: "unsupported format")
+    /// Choose Again
+    public static let importsNotResumedChooseAgain = L10n.tr("Localizable", "AlbumDetailView.ImportsNotResumedChooseAgain", fallback: "Choose Again")
+    /// %@ items from an earlier import couldn't be found again, so they weren't imported.
+    public static func importsNotResumedMessage(_ p1: Any) -> String {
+      return L10n.tr("Localizable", "AlbumDetailView.ImportsNotResumedMessage", String(describing: p1), fallback: "%@ items from an earlier import couldn't be found again, so they weren't imported.")
+    }
+    /// %@ items from an earlier import couldn't be found again, so they weren't imported. Choose the photos again to import them.
+    public static func importsNotResumedRepickMessage(_ p1: Any) -> String {
+      return L10n.tr("Localizable", "AlbumDetailView.ImportsNotResumedRepickMessage", String(describing: p1), fallback: "%@ items from an earlier import couldn't be found again, so they weren't imported. Choose the photos again to import them.")
+    }
+    /// Some Items Weren't Imported
+    public static let importsNotResumedTitle = L10n.tr("Localizable", "AlbumDetailView.ImportsNotResumedTitle", fallback: "Some Items Weren't Imported")
     /// Imported %@ of %@. This device is full.
     public static func importStoppedForSpaceToast(_ p1: Any, _ p2: Any) -> String {
       return L10n.tr("Localizable", "AlbumDetailView.ImportStoppedForSpaceToast", String(describing: p1), String(describing: p2), fallback: "Imported %@ of %@. This device is full.")

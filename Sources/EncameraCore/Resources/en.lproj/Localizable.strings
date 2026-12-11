@@ -185,6 +185,10 @@
 "AlbumDetailView.InsufficientSpaceContinue" = "Continue Until Full";
 "AlbumDetailView.InsufficientSpaceChangeSelection" = "Change Selection";
 "AlbumDetailView.ImportStoppedForSpaceToast" = "Imported %@ of %@. This device is full.";
+"AlbumDetailView.ImportsNotResumedTitle" = "Some Items Weren't Imported";
+"AlbumDetailView.ImportsNotResumedMessage" = "%@ items from an earlier import couldn't be found again, so they weren't imported.";
+"AlbumDetailView.ImportsNotResumedRepickMessage" = "%@ items from an earlier import couldn't be found again, so they weren't imported. Choose the photos again to import them.";
+"AlbumDetailView.ImportsNotResumedChooseAgain" = "Choose Again";
 "AlbumDetailView.MoveFailedAlertTitle" = "Couldn’t Move Album";
 "AlbumDetailView.MoveLeftItemsInICloudDriveAlertTitle" = "Some Items Stayed in iCloud Drive";
 "AlbumDetailView.MoveLeftItemsInICloudDriveAlertMessage" = "%@ items stayed in iCloud Drive because they couldn't be downloaded. Everything else was moved to this device, so the album now shows in both places. Try the move again when you're online to move the rest.";
