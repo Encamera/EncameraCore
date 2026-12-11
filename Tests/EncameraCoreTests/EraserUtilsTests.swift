@@ -272,6 +272,31 @@ final class EraserUtilsTests: XCTestCase {
         }
     }
 
+    /// A killed Files import leaves the picked files staged in cleartext under
+    /// the import journal. A reset promises to remove every cleartext artifact,
+    /// so it removes them too, not only Erase All Data.
+    @MainActor
+    func testResetRemovesStagedImportFiles() async throws {
+        addTeardownBlock { try? await ImportJournal.shared.clearAll() }
+        let source = FileManager.default.temporaryDirectory
+            .appendingPathComponent("EraserUtilsTests-\(UUID().uuidString).jpg")
+        try Data("picked".utf8).write(to: source)
+        let jobId = UUID().uuidString
+        _ = try await ImportJournal.shared.stage(fileAt: source, jobId: jobId, as: "picked.jpg")
+        let stagedFolder = ImportJournal.defaultBaseDir.appendingPathComponent("staged/\(jobId)", isDirectory: true)
+        let finalCheck = DefaultErasureVerifier(keyManager: DemoKeyManager())
+        XCTAssertTrue(finalCheck.survivingFilesForTesting(scope: .reset, containerPathLimit: 0).contains("importJournal"),
+                      "precondition: the reset's final check sees the staged file")
+
+        let report = await makeUtils(scope: .reset, cloud: MockCloudDataEraser(), local: RealSharedImportsEraser(),
+                                     verifier: RealSharedImportsVerifier())
+            .erase(progress: { _ in })
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: stagedFolder.path), "a reset left a staged cleartext import on disk")
+        XCTAssertEqual(report.report(for: "media.sharedImports")?.outcome, .pass)
+        XCTAssertFalse(finalCheck.survivingFilesForTesting(scope: .reset, containerPathLimit: 0).contains("importJournal"))
+    }
+
     // MARK: - Progress reporting
 
     func testEveryCatalogStepIsReportedRunningThenTerminalInOrder() async {
@@ -415,6 +440,22 @@ final class EraserUtilsTests: XCTestCase {
 
         override func verifyMigrationState() async -> ErasureVerdict { await real.verifyMigrationState() }
         override func verifyICloudDriveMedia() -> ErasureVerdict { real.verifyICloudDriveMedia() }
+    }
+
+    /// Runs the real shared-imports erase, which owns the import journal.
+    private final class RealSharedImportsEraser: RecordingLocalEraser, @unchecked Sendable {
+        private let real = DefaultLocalDataEraser(keyManager: DemoKeyManager(), fileAccess: InteractableMediaFileAccess())
+
+        override func eraseSharedContainerImports() async {
+            steps.append("sharedContainerImports")
+            await real.eraseSharedContainerImports()
+        }
+    }
+
+    private final class RealSharedImportsVerifier: ScriptedVerifier {
+        private let real = DefaultLocalDataVerifier(keyManager: DemoKeyManager(), fileAccess: InteractableMediaFileAccess())
+
+        override func verifySharedContainerImports() -> ErasureVerdict { real.verifySharedContainerImports() }
     }
 
     private struct LinkedFolders {

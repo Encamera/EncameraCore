@@ -89,7 +89,9 @@ public protocol LocalDataErasing {
     func eraseThumbnails()
     /// Temp directories that can hold decrypted cleartext.
     func eraseTempDirectories()
-    /// The App Group container's import directory, plus any pending-import state.
+    /// Cleartext waiting to be imported: the App Group container's import
+    /// directory, any pending-import state, and the import journal with its
+    /// staged copies of picked files.
     func eraseSharedContainerImports() async
     /// Everything left in the app's own container trees, whatever put it there.
     ///
@@ -206,11 +208,6 @@ struct DefaultLocalDataEraser: LocalDataErasing, DebugPrintable {
         } catch {
             printDebug("EraserUtils: could not clear the pending upload queue: \(error)")
         }
-        do {
-            try await ImportJournal.shared.clearAll()
-        } catch {
-            printDebug("EraserUtils: could not clear the import journal: \(error)")
-        }
     }
 
     func eraseThumbnails() {
@@ -244,6 +241,11 @@ struct DefaultLocalDataEraser: LocalDataErasing, DebugPrintable {
             try AppGroupFileAccess.shared.clearImportDirectory()
         } catch {
             printDebug("EraserUtils: could not clear the App Group import directory: \(error)")
+        }
+        do {
+            try await ImportJournal.shared.clearAll()
+        } catch {
+            printDebug("EraserUtils: could not clear the import journal: \(error)")
         }
     }
 

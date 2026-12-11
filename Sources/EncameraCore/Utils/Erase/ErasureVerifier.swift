@@ -108,7 +108,8 @@ public struct DefaultErasureVerifier: ErasureVerifying, DebugPrintable {
             ("tempMedia", URL.tempMediaDirectory),
             ("tempRecording", URL.tempRecordingDirectory),
             ("tempExport", URL.tempExportDirectory),
-            ("sharedImports", AppGroupFileAccess.shared.importDirectoryURL)
+            ("sharedImports", AppGroupFileAccess.shared.importDirectoryURL),
+            ("importJournal", ImportJournal.defaultBaseDir)
         ]
 
         if scope.includes(.ciphertext) {
@@ -327,7 +328,6 @@ public struct DefaultLocalDataVerifier: LocalDataVerifying, DebugPrintable {
         var names = Self.files(under: CloudKitBlobCache.defaultBaseDir).map { "cache/\($0)" }
         names += Self.files(under: CloudKitAlbumMarker.rootDirectoryURL).map { "markers/\($0)" }
         names += Self.files(under: CloudKitUploadQueue.defaultBaseDir).map { "uploads/\($0)" }
-        names += Self.files(under: ImportJournal.defaultBaseDir).map { "imports/\($0)" }
         return .residue("cached or queued files", names: names, hint: .files)
     }
 
@@ -347,10 +347,11 @@ public struct DefaultLocalDataVerifier: LocalDataVerifying, DebugPrintable {
     }
 
     public func verifySharedContainerImports() -> ErasureVerdict {
-        guard let importDirectory = AppGroupFileAccess.shared.importDirectoryURL else {
-            return .pass("no App Group container")
+        var names = Self.files(under: ImportJournal.defaultBaseDir).map { "imports/\($0)" }
+        if let importDirectory = AppGroupFileAccess.shared.importDirectoryURL {
+            names += Self.files(under: importDirectory)
         }
-        return .residue("shared import files", names: Self.files(under: importDirectory), hint: .files)
+        return .residue("shared import files", names: names, hint: .files)
     }
 
     public func verifyResidualContainerFiles() -> ErasureVerdict {
