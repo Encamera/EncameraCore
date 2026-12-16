@@ -15,6 +15,7 @@ public enum URLType: Equatable {
     case featureToggle(feature: Feature)
     case cameraFromWidget
     case pendingImport  // Deep link from Share Extension to trigger import flow
+    case createAlbum  // encamera://createAlbum, the App Store in-app event's link
 
     public init?(url: URL) {
         if let media = URLType.extractMediaSource(url: url) {
@@ -25,6 +26,8 @@ public enum URLType: Equatable {
             self = .cameraFromWidget
         } else if url.absoluteString.starts(with: "\(AppConstants.deeplinkSchema)://pendingImport") {
             self = .pendingImport
+        } else if url.scheme == AppConstants.deeplinkSchema, url.host == "createAlbum" {
+            self = .createAlbum
         } else {
             return nil
         }
@@ -43,7 +46,16 @@ public enum URLType: Equatable {
             return cameraURL()
         case .pendingImport:
             return pendingImportURL()
+        case .createAlbum:
+            return createAlbumURL()
         }
+    }
+
+    private func createAlbumURL() -> URL? {
+        var components = URLComponents()
+        components.scheme = AppConstants.deeplinkSchema
+        components.host = "createAlbum"
+        return components.url
     }
     
     private func pendingImportURL() -> URL? {
