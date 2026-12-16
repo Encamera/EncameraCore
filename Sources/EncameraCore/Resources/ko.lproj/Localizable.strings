@@ -978,3 +978,7 @@
 
 "CameraCapture.VideoFrameRate" = "프레임 레이트";
 "CameraCapture.VideoResolution" = "해상도";
+"AlbumDetailView.ImportsNotResumedTitle" = "일부 항목을 가져오지 못함";
+"AlbumDetailView.ImportsNotResumedRepickMessage" = "이전 가져오기의 항목 %@개를 다시 찾을 수 없어 가져오지 못했습니다. 가져오려면 사진을 다시 선택하십시오.";
+"AlbumDetailView.ImportsNotResumedChooseAgain" = "다시 선택";
+"AlbumDetailView.ImportsNotResumedMessage" = "이전 가져오기의 항목 %@개를 다시 찾을 수 없어 가져오지 못했습니다.";

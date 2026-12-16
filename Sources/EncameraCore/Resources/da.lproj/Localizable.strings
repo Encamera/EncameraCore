@@ -978,3 +978,7 @@
 
 "CameraCapture.VideoFrameRate" = "Billedhastighed";
 "CameraCapture.VideoResolution" = "Opløsning";
+"AlbumDetailView.ImportsNotResumedTitle" = "Nogle emner blev ikke importeret";
+"AlbumDetailView.ImportsNotResumedRepickMessage" = "%@ emner fra en tidligere import kunne ikke findes igen, så de blev ikke importeret. Vælg billederne igen for at importere dem.";
+"AlbumDetailView.ImportsNotResumedChooseAgain" = "Vælg igen";
+"AlbumDetailView.ImportsNotResumedMessage" = "%@ emner fra en tidligere import kunne ikke findes igen, så de blev ikke importeret.";

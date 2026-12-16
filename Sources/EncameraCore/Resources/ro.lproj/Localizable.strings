@@ -978,3 +978,7 @@
 
 "CameraCapture.VideoFrameRate" = "Rată de cadre";
 "CameraCapture.VideoResolution" = "Rezoluție";
+"AlbumDetailView.ImportsNotResumedTitle" = "Unele elemente nu au fost importate";
+"AlbumDetailView.ImportsNotResumedRepickMessage" = "%@ elemente dintr-un import anterior nu au mai putut fi găsite, așa că nu au fost importate. Alegeți din nou pozele pentru a le importa.";
+"AlbumDetailView.ImportsNotResumedChooseAgain" = "Alegeți din nou";
+"AlbumDetailView.ImportsNotResumedMessage" = "%@ elemente dintr-un import anterior nu au mai putut fi găsite, așa că nu au fost importate.";

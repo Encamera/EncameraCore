@@ -978,3 +978,7 @@
 
 "CameraCapture.VideoFrameRate" = "معدل الإطارات";
 "CameraCapture.VideoResolution" = "الدقة";
+"AlbumDetailView.ImportsNotResumedTitle" = "لم يتم استيراد بعض العناصر";
+"AlbumDetailView.ImportsNotResumedRepickMessage" = "تعذّر العثور مجددًا على %@ من العناصر من عملية استيراد سابقة، لذا لم يتم استيرادها. اختر الصور مرة أخرى لاستيرادها.";
+"AlbumDetailView.ImportsNotResumedChooseAgain" = "الاختيار مرة أخرى";
+"AlbumDetailView.ImportsNotResumedMessage" = "تعذّر العثور مجددًا على %@ من العناصر من عملية استيراد سابقة، لذا لم يتم استيرادها.";

@@ -978,3 +978,7 @@
 
 "CameraCapture.VideoFrameRate" = "Kuvataajuus";
 "CameraCapture.VideoResolution" = "Resoluutio";
+"AlbumDetailView.ImportsNotResumedTitle" = "Joitakin kohteita ei tuotu";
+"AlbumDetailView.ImportsNotResumedRepickMessage" = "%@ kohdetta aiemmasta tuonnista ei löytynyt uudelleen, joten niitä ei tuotu. Valitse kuvat uudelleen tuodaksesi ne.";
+"AlbumDetailView.ImportsNotResumedChooseAgain" = "Valitse uudelleen";
+"AlbumDetailView.ImportsNotResumedMessage" = "%@ kohdetta aiemmasta tuonnista ei löytynyt uudelleen, joten niitä ei tuotu.";

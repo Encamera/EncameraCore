@@ -978,3 +978,7 @@
 
 "CameraCapture.VideoFrameRate" = "Velocidad de fotogramas";
 "CameraCapture.VideoResolution" = "Resolución";
+"AlbumDetailView.ImportsNotResumedTitle" = "Algunos elementos no se importaron";
+"AlbumDetailView.ImportsNotResumedRepickMessage" = "No se han podido volver a encontrar %@ elementos de una importación anterior, por lo que no se importaron. Vuelve a seleccionar las fotos para importarlas.";
+"AlbumDetailView.ImportsNotResumedChooseAgain" = "Volver a seleccionar";
+"AlbumDetailView.ImportsNotResumedMessage" = "No se han podido volver a encontrar %@ elementos de una importación anterior, por lo que no se importaron.";

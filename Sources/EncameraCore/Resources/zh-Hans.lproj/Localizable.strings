@@ -978,3 +978,7 @@
 
 "CameraCapture.VideoFrameRate" = "帧率";
 "CameraCapture.VideoResolution" = "分辨率";
+"AlbumDetailView.ImportsNotResumedTitle" = "部分项目未能导入";
+"AlbumDetailView.ImportsNotResumedRepickMessage" = "之前导入中的 %@ 个项目无法再次找到，因此未能导入。请重新选择这些照片以导入。";
+"AlbumDetailView.ImportsNotResumedChooseAgain" = "重新选择";
+"AlbumDetailView.ImportsNotResumedMessage" = "之前导入中的 %@ 个项目无法再次找到，因此未能导入。";

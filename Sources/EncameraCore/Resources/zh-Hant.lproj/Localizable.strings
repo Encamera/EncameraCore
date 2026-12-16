@@ -978,3 +978,7 @@
 
 "CameraCapture.VideoFrameRate" = "影格速率";
 "CameraCapture.VideoResolution" = "解析度";
+"AlbumDetailView.ImportsNotResumedTitle" = "部分項目未匯入";
+"AlbumDetailView.ImportsNotResumedRepickMessage" = "先前匯入中有 %@ 個項目無法再次找到，因此未匯入。請重新選擇照片以匯入。";
+"AlbumDetailView.ImportsNotResumedChooseAgain" = "重新選擇";
+"AlbumDetailView.ImportsNotResumedMessage" = "先前匯入中有 %@ 個項目無法再次找到，因此未匯入。";
