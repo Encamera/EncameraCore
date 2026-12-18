@@ -43,11 +43,6 @@ public class MediaEditHandler: DebugPrintable {
     // MARK: - Public Edit API
 
     /// Start editing (rotating) a media item.
-    /// - Parameters:
-    ///   - media: The encrypted media to edit
-    ///   - rotationAngle: Rotation in degrees (90, 180, 270)
-    ///   - album: The album the media belongs to
-    ///   - progressHandler: Optional callback for progress updates suitable for OperationProgressView
     @discardableResult
     public func startEdit(
         media: InteractableMedia<EncryptedMedia>,
@@ -61,6 +56,86 @@ public class MediaEditHandler: DebugPrintable {
 
         let task = createAndRegisterTask(media: media, rotationAngle: rotationAngle)
         return try await executeEditTask(task, album: album, albumManager: albumManager, progressHandler: progressHandler)
+    }
+
+    /// Replace a still photo's bytes with edited in-memory data.
+    @discardableResult
+    public func saveEditedPhoto(
+        media: InteractableMedia<EncryptedMedia>,
+        encodedImageData: Data,
+        album: Album,
+        progressHandler: ((EditProgressPhase) -> Void)? = nil
+    ) async throws -> String {
+        guard let albumManager = albumManager else {
+            throw BackgroundImportError.configurationError
+        }
+
+        guard media.mediaType == .stillPhoto,
+              media.underlyingMedia.count == 1,
+              media.underlyingMedia.first?.mediaType == .photo else {
+            throw MediaEditError.unsupportedMediaType
+        }
+
+        let task = createAndRegisterTask(media: media, rotationAngle: 0)
+        return try await runEditTask(task) {
+            let fileAccess = await InteractableMediaFileAccess(for: album, albumManager: albumManager)
+            let startTime = Date()
+
+            var preservedMetadata = try await fileAccess.loadMetadata(for: media) ?? EncryptedFileMetadata()
+            preservedMetadata.modificationDate = Date()
+
+            progressHandler?(.encrypting(progress: 0))
+            await MainActor.run {
+                self.reportProgress(taskId: task.id, overall: 0, startTime: startTime)
+            }
+
+            let componentId = media.underlyingMedia.first!.id
+            let cleartext = CleartextMedia(source: .data(encodedImageData), mediaType: .photo, id: componentId)
+            let editedInteractable = try InteractableMedia(underlyingMedia: [cleartext])
+
+            // Back up the original encrypted file so it can be restored if
+            // encryption fails.  The writer truncates the destination before it
+            // finishes, so without this guard a mid-write error would leave the
+            // photo partially written or missing.
+            let originalURL = await fileAccess.sourceURL(id: componentId, type: .photo)
+            let backupDir = URL.tempMediaDirectory
+            try? FileManager.default.createDirectory(at: backupDir, withIntermediateDirectories: true)
+            let backupURL = backupDir
+                .appendingPathComponent("backup-\(UUID().uuidString)")
+                .appendingPathExtension(originalURL.pathExtension)
+
+            let hadOriginal = FileManager.default.fileExists(atPath: originalURL.path)
+            if hadOriginal {
+                try FileManager.default.moveItem(at: originalURL, to: backupURL)
+            }
+
+            do {
+                _ = try await fileAccess.save(media: editedInteractable, metadata: preservedMetadata, progress: { [weak self] p in
+                    guard let self = self else { return }
+                    progressHandler?(.encrypting(progress: p))
+                    Task { @MainActor in
+                        self.reportProgress(taskId: task.id, overall: p * 0.95, startTime: startTime)
+                    }
+                })
+
+                // Encryption succeeded — the backup is no longer needed.
+                if hadOriginal {
+                    try? FileManager.default.removeItem(at: backupURL)
+                }
+            } catch {
+                // Encryption failed — restore the original from the backup.
+                if hadOriginal {
+                    try? FileManager.default.removeItem(at: originalURL)
+                    try? FileManager.default.moveItem(at: backupURL, to: originalURL)
+                }
+                throw error
+            }
+
+            progressHandler?(.completed)
+            await MainActor.run {
+                self.reportProgress(taskId: task.id, overall: 1.0, startTime: startTime)
+            }
+        }
     }
 
     // MARK: - Task Creation
@@ -91,20 +166,12 @@ public class MediaEditHandler: DebugPrintable {
 
     // MARK: - Edit Execution
 
-    private func executeEditTask(
-        _ task: EditTask,
-        album: Album,
-        albumManager: AlbumManaging,
-        progressHandler: ((EditProgressPhase) -> Void)?
-    ) async throws -> String {
+    private func runEditTask(_ task: EditTask, work: @escaping @Sendable () async throws -> Void) async throws -> String {
         taskManager.markTaskRunning(taskId: task.id)
         startBackgroundTask()
         taskManager.resetTimeEstimationState()
 
-        currentEditTask = Task {
-            let fileAccess = await InteractableMediaFileAccess(for: album, albumManager: albumManager)
-            try await performEdit(task: task, fileAccess: fileAccess, album: album, progressHandler: progressHandler)
-        }
+        currentEditTask = Task { try await work() }
 
         do {
             try await currentEditTask!.value
@@ -130,6 +197,18 @@ public class MediaEditHandler: DebugPrintable {
         return task.id
     }
 
+    private func executeEditTask(
+        _ task: EditTask,
+        album: Album,
+        albumManager: AlbumManaging,
+        progressHandler: ((EditProgressPhase) -> Void)?
+    ) async throws -> String {
+        try await runEditTask(task) {
+            let fileAccess = await InteractableMediaFileAccess(for: album, albumManager: albumManager)
+            try await self.performEdit(task: task, fileAccess: fileAccess, album: album, progressHandler: progressHandler)
+        }
+    }
+
     private func performEdit(
         task: EditTask,
         fileAccess: InteractableMediaFileAccess,
@@ -140,17 +219,19 @@ public class MediaEditHandler: DebugPrintable {
         let rotationAngle = task.rotationAngle
         let startTime = Date()
 
+        var tempURLsToClean: [URL] = []
+        defer {
+            for url in tempURLsToClean {
+                try? FileManager.default.removeItem(at: url)
+            }
+        }
+
         // Read the original's embedded metadata up front (best-effort) so the
         // rotated replacement keeps its capture date — and, crucially, so the
         // save below runs the metadata-bearing V2 writer: with a nil metadata
         // `DiskFileAccess.save` falls back to the legacy V1 handler, which
         // writes no magic bytes at all, silently downgrading the file format.
-        var preservedMetadata = EncryptedFileMetadata()
-        if let sourceURL = media.underlyingMedia.first?.url,
-           let original = try? await EncryptedMetadataHandler().readMetadata(from: sourceURL,
-                                                                             keyBytes: album.key.keyBytes) {
-            preservedMetadata = original
-        }
+        var preservedMetadata = try await fileAccess.loadMetadata(for: media) ?? EncryptedFileMetadata()
 
         progressHandler?(.decrypting(progress: 0))
         reportProgress(taskId: task.id, overall: 0, startTime: startTime)
@@ -167,6 +248,7 @@ public class MediaEditHandler: DebugPrintable {
                 }
             }
         }
+        tempURLsToClean.append(contentsOf: decryptedURLs)
 
         try Task.checkCancellation()
         progressHandler?(.decrypting(progress: 1.0))
@@ -201,6 +283,7 @@ public class MediaEditHandler: DebugPrintable {
                 }.value
                 componentProgress(1.0)
             }
+            tempURLsToClean.append(rotatedURL)
 
             let cleartext = CleartextMedia(source: rotatedURL, mediaType: component.mediaType, id: component.id)
             rotatedCleartextMedia.append(cleartext)
@@ -225,22 +308,13 @@ public class MediaEditHandler: DebugPrintable {
 
         try Task.checkCancellation()
 
-        for url in decryptedURLs {
-            try? FileManager.default.removeItem(at: url)
-        }
-        for cleartext in rotatedCleartextMedia {
-            if let url = cleartext.url {
-                try? FileManager.default.removeItem(at: url)
-            }
-        }
-
         progressHandler?(.completed)
         reportProgress(taskId: task.id, overall: 1.0, startTime: startTime)
     }
 
     // MARK: - Rotation
 
-    private nonisolated static func rotateImage(at url: URL, byDegrees degrees: Int) throws -> URL {
+    nonisolated static func rotateImage(at url: URL, byDegrees degrees: Int) throws -> URL {
         guard let image = PlatformImage(contentsOfFile: url.path) else {
             throw MediaEditError.couldNotLoadImage
         }
@@ -279,7 +353,9 @@ public class MediaEditHandler: DebugPrintable {
             outputExtension = "jpg"
         }
 
-        let tempURL = FileManager.default.temporaryDirectory
+        let dir = URL.tempMediaDirectory
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let tempURL = dir
             .appendingPathComponent(UUID().uuidString)
             .appendingPathExtension(outputExtension)
 
@@ -362,7 +438,9 @@ public class MediaEditHandler: DebugPrintable {
         videoComposition.frameDuration = CMTime(value: 1, timescale: frameRateTimescale)
         videoComposition.renderSize = newSize
 
-        let outputURL = FileManager.default.temporaryDirectory
+        let dir = URL.tempMediaDirectory
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let outputURL = dir
             .appendingPathComponent(UUID().uuidString)
             .appendingPathExtension("mov")
 
@@ -451,6 +529,7 @@ public enum MediaEditError: Error, LocalizedError {
     case couldNotLoadVideoTrack
     case couldNotCreateExportSession
     case exportFailed
+    case unsupportedMediaType
 
     public var errorDescription: String? {
         switch self {
@@ -459,6 +538,7 @@ public enum MediaEditError: Error, LocalizedError {
         case .couldNotLoadVideoTrack: return "Could not load video track"
         case .couldNotCreateExportSession: return "Could not create video export session"
         case .exportFailed: return "Video export failed"
+        case .unsupportedMediaType: return "Only still photos can be edited"
         }
     }
 }

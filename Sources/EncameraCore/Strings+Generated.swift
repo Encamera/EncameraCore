@@ -1978,6 +1978,98 @@ public enum L10n {
       return L10n.tr("Localizable", "PhotoDeletion.PartialMessage", String(describing: p1), String(describing: p2), fallback: "Deleted %@ from your Photos library. %@ could not be found — they may no longer be shared with Encamera.")
     }
   }
+  public enum PhotoEditor {
+    /// Adjustments
+    public static let adjustmentsMode = L10n.tr("Localizable", "PhotoEditor.AdjustmentsMode", fallback: "Adjustments")
+    /// Adjust
+    public static let adjustMode = L10n.tr("Localizable", "PhotoEditor.AdjustMode", fallback: "Adjust")
+    /// Aspect Ratio
+    public static let aspectRatioButton = L10n.tr("Localizable", "PhotoEditor.AspectRatioButton", fallback: "Aspect Ratio")
+    /// Balance
+    public static let balance = L10n.tr("Localizable", "PhotoEditor.Balance", fallback: "Balance")
+    /// Blending
+    public static let blending = L10n.tr("Localizable", "PhotoEditor.Blending", fallback: "Blending")
+    /// Blur
+    public static let blurAdjustment = L10n.tr("Localizable", "PhotoEditor.BlurAdjustment", fallback: "Blur")
+    /// Blur Masking
+    public static let blurMasking = L10n.tr("Localizable", "PhotoEditor.BlurMasking", fallback: "Blur Masking")
+    /// Blur
+    public static let blurMode = L10n.tr("Localizable", "PhotoEditor.BlurMode", fallback: "Blur")
+    /// Brightness
+    public static let brightness = L10n.tr("Localizable", "PhotoEditor.Brightness", fallback: "Brightness")
+    /// Brush Size
+    public static let brushSize = L10n.tr("Localizable", "PhotoEditor.BrushSize", fallback: "Brush Size")
+    /// Cancel
+    public static let cancel = L10n.tr("Localizable", "PhotoEditor.Cancel", fallback: "Cancel")
+    /// Clear Blur Mask
+    public static let clearBlurMask = L10n.tr("Localizable", "PhotoEditor.ClearBlurMask", fallback: "Clear Blur Mask")
+    /// Color Grading
+    public static let colorGrading = L10n.tr("Localizable", "PhotoEditor.ColorGrading", fallback: "Color Grading")
+    /// Contrast
+    public static let contrast = L10n.tr("Localizable", "PhotoEditor.Contrast", fallback: "Contrast")
+    /// Crop
+    public static let cropMode = L10n.tr("Localizable", "PhotoEditor.CropMode", fallback: "Crop")
+    /// PhotoEditor
+    public static let done = L10n.tr("Localizable", "PhotoEditor.Done", fallback: "Done")
+    /// Exposure
+    public static let exposure = L10n.tr("Localizable", "PhotoEditor.Exposure", fallback: "Exposure")
+    /// Filters
+    public static let filtersMode = L10n.tr("Localizable", "PhotoEditor.FiltersMode", fallback: "Filters")
+    /// FREEFORM
+    public static let freeformAspectRatio = L10n.tr("Localizable", "PhotoEditor.FreeformAspectRatio", fallback: "FREEFORM")
+    /// Saturation
+    public static let gradingSaturation = L10n.tr("Localizable", "PhotoEditor.GradingSaturation", fallback: "Saturation")
+    /// Grain
+    public static let grain = L10n.tr("Localizable", "PhotoEditor.Grain", fallback: "Grain")
+    /// Amount
+    public static let grainAmount = L10n.tr("Localizable", "PhotoEditor.GrainAmount", fallback: "Amount")
+    /// Roughness
+    public static let grainRoughness = L10n.tr("Localizable", "PhotoEditor.GrainRoughness", fallback: "Roughness")
+    /// Size
+    public static let grainSize = L10n.tr("Localizable", "PhotoEditor.GrainSize", fallback: "Size")
+    /// Highlights
+    public static let highlights = L10n.tr("Localizable", "PhotoEditor.Highlights", fallback: "Highlights")
+    /// Horizontal
+    public static let horizontalOrientation = L10n.tr("Localizable", "PhotoEditor.HorizontalOrientation", fallback: "Horizontal")
+    /// Hue
+    public static let hue = L10n.tr("Localizable", "PhotoEditor.Hue", fallback: "Hue")
+    /// The image could not be loaded
+    public static let imageCouldNotBeLoaded = L10n.tr("Localizable", "PhotoEditor.ImageCouldNotBeLoaded", fallback: "The image could not be loaded")
+    /// Luminance
+    public static let luminance = L10n.tr("Localizable", "PhotoEditor.Luminance", fallback: "Luminance")
+    /// ORIGINAL
+    public static let originalAspectRatio = L10n.tr("Localizable", "PhotoEditor.OriginalAspectRatio", fallback: "ORIGINAL")
+    /// ORIGINAL
+    public static let originalFilter = L10n.tr("Localizable", "PhotoEditor.OriginalFilter", fallback: "ORIGINAL")
+    /// Reset
+    public static let reset = L10n.tr("Localizable", "PhotoEditor.Reset", fallback: "Reset")
+    /// Reset Grading
+    public static let resetGrading = L10n.tr("Localizable", "PhotoEditor.ResetGrading", fallback: "Reset Grading")
+    /// Reset Grain
+    public static let resetGrain = L10n.tr("Localizable", "PhotoEditor.ResetGrain", fallback: "Reset Grain")
+    /// Reset Range
+    public static let resetRange = L10n.tr("Localizable", "PhotoEditor.ResetRange", fallback: "Reset Range")
+    /// Rotate
+    public static let rotate = L10n.tr("Localizable", "PhotoEditor.Rotate", fallback: "Rotate")
+    /// Rotation
+    public static let rotation = L10n.tr("Localizable", "PhotoEditor.Rotation", fallback: "Rotation")
+    /// Saturation
+    public static let saturation = L10n.tr("Localizable", "PhotoEditor.Saturation", fallback: "Saturation")
+    /// Shadows
+    public static let shadows = L10n.tr("Localizable", "PhotoEditor.Shadows", fallback: "Shadows")
+    /// SQUARE
+    public static let squareAspectRatio = L10n.tr("Localizable", "PhotoEditor.SquareAspectRatio", fallback: "SQUARE")
+    /// Tonal Range
+    public static let tonalRange = L10n.tr("Localizable", "PhotoEditor.TonalRange", fallback: "Tonal Range")
+    /// Vertical
+    public static let verticalOrientation = L10n.tr("Localizable", "PhotoEditor.VerticalOrientation", fallback: "Vertical")
+    /// Vibrance
+    public static let vibrance = L10n.tr("Localizable", "PhotoEditor.Vibrance", fallback: "Vibrance")
+    /// Vignette
+    public static let vignette = L10n.tr("Localizable", "PhotoEditor.Vignette", fallback: "Vignette")
+    /// Warmth
+    public static let warmth = L10n.tr("Localizable", "PhotoEditor.Warmth", fallback: "Warmth")
+  }
   public enum PostPurchaseView {
     /// Maybe Later
     public static let maybeLater = L10n.tr("Localizable", "PostPurchaseView.MaybeLater", fallback: "Maybe Later")
