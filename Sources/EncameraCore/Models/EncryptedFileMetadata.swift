@@ -448,19 +448,15 @@ public enum EncryptedMetadataError: Error, LocalizedError {
 /// To update the mapping, run: python3 Scripts/generate_device_mapping.py
 public enum DeviceInfo {
     
-    /// Returns the machine identifier (e.g., "iPhone16,1")
+    /// Returns the machine identifier: "iPhone16,1" on iOS, the `hw.model`
+    /// ("Mac16,8") on a Mac.
     public static var machineIdentifier: String {
-        var systemInfo = utsname()
-        uname(&systemInfo)
-        let machineMirror = Mirror(reflecting: systemInfo.machine)
-        return machineMirror.children.reduce("") { identifier, element in
-            guard let value = element.value as? Int8, value != 0 else { return identifier }
-            return identifier + String(UnicodeScalar(UInt8(value)))
-        }
+        DeviceIdentitySource.live.machineIdentifier
     }
     
     /// Returns the human-readable device model name (e.g., "iPhone 15 Pro")
-    /// Falls back to the machine identifier if no mapping exists
+    /// Falls back to the machine identifier if no mapping exists, which is
+    /// always the case for a Mac ("Mac16,8")
     public static var modelName: String {
         return DeviceModelMapping.modelName(for: machineIdentifier) ?? machineIdentifier
     }

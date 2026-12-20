@@ -13,12 +13,14 @@ public enum AppLifecycleNotification {
     public static let didEnterBackground = UIApplication.didEnterBackgroundNotification
     public static let willResignActive = UIApplication.willResignActiveNotification
     public static let protectedDataWillBecomeUnavailable = UIApplication.protectedDataWillBecomeUnavailableNotification
+    public static let sceneDidDisconnect = UIScene.didDisconnectNotification
     #else
     public static let didBecomeActive = Notification.Name("EncameraCore.AppLifecycle.didBecomeActive")
     public static let willEnterForeground = Notification.Name("EncameraCore.AppLifecycle.willEnterForeground")
     public static let didEnterBackground = Notification.Name("EncameraCore.AppLifecycle.didEnterBackground")
     public static let willResignActive = Notification.Name("EncameraCore.AppLifecycle.willResignActive")
     public static let protectedDataWillBecomeUnavailable = Notification.Name("EncameraCore.AppLifecycle.protectedDataWillBecomeUnavailable")
+    public static let sceneDidDisconnect = Notification.Name("EncameraCore.AppLifecycle.sceneDidDisconnect")
     #endif
 }
 

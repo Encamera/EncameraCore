@@ -13,9 +13,10 @@
 import Foundation
 
 public extension Notification.Name {
-    /// Posted (from the app delegate's silent-push handler, and on scene-active as
-    /// the backstop) when the CloudKit zone may have changed. Observers trigger a
-    /// `syncAll` of every CloudKit album.
+    /// Posted (from the app delegate's silent-push handler, on scene-active on
+    /// iOS as the backstop, and by `SyncKickScheduler` on the Mac) when the
+    /// CloudKit zone may have changed. Observers trigger a `syncAll` of every
+    /// CloudKit album.
     static let cloudKitZoneChanged = Notification.Name("EncameraCloudKitZoneChanged")
 }
 

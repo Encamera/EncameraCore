@@ -71,8 +71,10 @@ public struct iCloudFileStatus {
 /// Utility for checking iCloud file status
 public struct iCloudFileStatusUtil {
     
-    /// Resource keys needed for comprehensive iCloud status check
-    private static let resourceKeys: Set<URLResourceKey> = [
+    /// Resource keys needed for comprehensive iCloud status check. A listing that
+    /// prefetches them lets `getStatus` answer from the URL's cached values
+    /// without another `stat`.
+    static let resourceKeys: Set<URLResourceKey> = [
         .isUbiquitousItemKey,
         .ubiquitousItemDownloadingStatusKey,
         .ubiquitousItemDownloadRequestedKey,

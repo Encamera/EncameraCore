@@ -28,6 +28,13 @@ public actor InteractableMediaFileAccess: FileAccess {
         await configure(for: album, albumManager: albumManager)
     }
 
+    /// A facade for the viewer showing files opened from outside the app
+    /// (`OpenedMediaStager`). It belongs to no album; reads resolve each file's
+    /// key by proof. Never `configure` it.
+    public init(readingOpenedFilesWith keyManager: KeyManager) {
+        self.backend = DiskMediaBackend(readingOpenedFilesWith: keyManager)
+    }
+
     public func configure(for album: Album, albumManager: AlbumManaging) async {
         let albumChanged = self.album?.id != album.id
         self.album = album
@@ -352,17 +359,17 @@ public actor InteractableMediaFileAccess: FileAccess {
     /// Media file URLs currently on disk, grouped by media id, from a cheap
     /// directory listing. The modification date is prefetched so the reconcile's
     /// in-place-edit check reads it from cache rather than issuing a fresh
-    /// `stat` per file.
+    /// `stat` per file, and so is the iCloud download status, which
+    /// `undownloadedMediaCount` reads.
     ///
     /// iCloud placeholder stubs (`.<id>.<encext>.icloud`) ARE included here
     /// even though their last path extension is `icloud`: the enumerator
     /// matches on the middle extension (see
-    /// `DataStorageModel.enumeratorForStorageDirectory`) precisely so
-    /// `undownloadedMediaCount` can detect them via `pathExtension == "icloud"`.
+    /// `DataStorageModel.enumeratorForStorageDirectory`).
     private func currentMediaURLsByID() -> [String: [URL]] {
         guard let directoryModel else { return [:] }
         let urls = directoryModel.enumeratorForStorageDirectory(
-            resourceKeys: [.contentModificationDateKey],
+            resourceKeys: iCloudFileStatusUtil.resourceKeys.union([.contentModificationDateKey]),
             fileExtensionFilter: [
                 MediaType.photo.encryptedFileExtension,
                 MediaType.video.encryptedFileExtension
@@ -376,13 +383,19 @@ public actor InteractableMediaFileAccess: FileAccess {
         return grouped
     }
 
-    /// Number of media items in the album not yet downloaded from iCloud, from
-    /// a cheap name-only directory scan — iCloud placeholders carry a `.icloud`
-    /// path extension. Counts unique media ids across the whole album,
-    /// independent of which pages the gallery has loaded.
+    /// Number of media items in the album whose bytes are not all on this
+    /// device, counting unique media ids across the whole album, independent of
+    /// which pages the gallery has loaded.
+    ///
+    /// Judged by each file's iCloud download status (`UndownloadedFiles`), read
+    /// from the values the listing prefetched: an evicted file on macOS 14+ and
+    /// iOS 27 keeps its real name, so its name says nothing. A `.icloud` brick,
+    /// the form older systems give an evicted file, is a file whose bytes are
+    /// elsewhere by definition and is counted too.
     public func undownloadedMediaCount() -> Int {
-        currentMediaURLsByID().values.reduce(into: 0) { count, urls in
-            if urls.contains(where: { $0.pathExtension == "icloud" }) {
+        let needsDownload = UndownloadedFiles.needsDownload
+        return currentMediaURLsByID().values.reduce(into: 0) { count, urls in
+            if urls.contains(where: { $0.pathExtension == "icloud" || needsDownload($0) }) {
                 count += 1
             }
         }

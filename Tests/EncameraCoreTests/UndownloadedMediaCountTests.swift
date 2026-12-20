@@ -99,6 +99,39 @@ final class UndownloadedMediaCountTests: XCTestCase {
         XCTAssertEqual(undownloaded, 1)
     }
 
+    /// On macOS 14+ and iOS 27 an evicted file keeps its real name, so the count
+    /// asks each file's download status: three real-named files, two of them
+    /// reported as needing download, count 2.
+    func testUndownloadedCountUsesStatusNotExtension() async throws {
+        let key = PrivateKey(keyBytes: Array(repeating: 0x42, count: 32), creationDate: Date(timeIntervalSince1970: 0))
+        let album = Album(name: "UndownloadedMediaCountTests-\(UUID().uuidString)", storageOption: .local,
+                          creationDate: Date(), key: key)
+        let model = LocalStorageModel(album: album)
+        try FileManager.default.createDirectory(at: model.baseURL, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: model.baseURL) }
+
+        let evictedIDs = [UUID().uuidString, UUID().uuidString]
+        let downloadedID = UUID().uuidString
+        for id in evictedIDs + [downloadedID] {
+            let url = model.baseURL.appendingPathComponent("\(id).\(MediaType.photo.encryptedFileExtension)")
+            XCTAssertTrue(FileManager.default.createFile(atPath: url.path, contents: Data([0x01])))
+        }
+
+        let access = InteractableMediaFileAccess()
+        await access.configure(for: album, albumManager: DemoAlbumManager())
+        let byStatus = await UndownloadedFiles.$needsDownload.withValue({ url in
+            evictedIDs.contains { url.lastPathComponent.hasPrefix($0) }
+        }) {
+            await access.undownloadedMediaCount()
+        }
+        XCTAssertEqual(byStatus, 2)
+
+        let allDownloaded = await UndownloadedFiles.$needsDownload.withValue({ _ in false }) {
+            await access.undownloadedMediaCount()
+        }
+        XCTAssertEqual(allDownloaded, 0, "real names alone never count")
+    }
+
     /// `EncryptedMedia(source:.url(...), generateID: false)` must derive the
     /// real media id from a placeholder URL the same way it does for a
     /// downloaded file, so `currentMediaURLsByID()` groups both sides under

@@ -9,20 +9,37 @@ import Foundation
 
 extension URL {
     
-    public static var tempMediaDirectory: URL {
-        URL(fileURLWithPath: NSTemporaryDirectory().appending("decrypted"),
-                                    isDirectory: true)
+    /// `tmp/Encamera.noindex`: the one parent of every directory that holds
+    /// decrypted bytes. Spotlight indexes app containers on a Mac, tmp included,
+    /// and skips a folder whose name ends in `.noindex`.
+    public static var plaintextScratchRoot: URL {
+        URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+            .appendingPathComponent("Encamera.noindex", isDirectory: true)
     }
 
+    public static var tempMediaDirectory: URL {
+        plaintextScratchRoot.appendingPathComponent("decrypted", isDirectory: true)
+    }
 
     public static var tempRecordingDirectory: URL {
-        URL(fileURLWithPath: NSTemporaryDirectory().appending("recordings"),
-                                    isDirectory: true)
+        plaintextScratchRoot.appendingPathComponent("recordings", isDirectory: true)
     }
 
     public static var tempExportDirectory: URL {
-        URL(fileURLWithPath: NSTemporaryDirectory().appending("exports"),
-                                    isDirectory: true)
+        plaintextScratchRoot.appendingPathComponent("exports", isDirectory: true)
+    }
+
+    /// Copies of encrypted files opened from outside the app (Finder, Files,
+    /// "Open in"), held while the viewer shows them. See `OpenedMediaStager`.
+    public static var tempOpenedFileDirectory: URL {
+        plaintextScratchRoot.appendingPathComponent("opened", isDirectory: true)
+    }
+
+    /// Copies of photos and videos dropped onto an album, held until their
+    /// import's outcome is final. Only Encamera writes here, so anything in it
+    /// may be deleted.
+    public static var tempDropImportDirectory: URL {
+        plaintextScratchRoot.appendingPathComponent("dropped", isDirectory: true)
     }
 
     public func fileSizeBytes() -> Int64? {

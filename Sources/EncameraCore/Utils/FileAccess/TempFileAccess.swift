@@ -6,8 +6,18 @@ public class TempFileAccess: DebugPrintable {
     /// loading into `tempMediaDirectory`. Cleanup leaves it alone while any run.
     @MainActor static var activeImportRuns = 0
 
-    @MainActor public static func cleanupTemporaryFiles() {
+    /// Deletes decrypted scratch no running work needs. `includingPickerInboxes`
+    /// also removes the Files picker's copies (`removePickerInboxes(in:)`) and
+    /// the copies of dropped items (`URL.tempDropImportDirectory`); only the
+    /// launch call passes it, since later an error drawer may hold copies for
+    /// Retry. Neither is removed while an import runs, since a running Files
+    /// or drop import may still be reading them.
+    @MainActor public static func cleanupTemporaryFiles(includingPickerInboxes: Bool = false) {
         printDebug("TempFileAccess.cleanupTemporaryFiles() called")
+        if includingPickerInboxes, activeImportRuns == 0 {
+            removePickerInboxes()
+            deleteDirectory(at: URL.tempDropImportDirectory)
+        }
         printDebug("BackgroundTaskManager.shared.isProcessing: \(BackgroundTaskManager.shared.isProcessing)")
 
         // Decrypted video a move to iCloud left behind when the app was killed
@@ -25,6 +35,76 @@ public class TempFileAccess: DebugPrintable {
         } else {
             printDebug("an import is running (isProcessing: \(BackgroundTaskManager.shared.isProcessing), import runs: \(activeImportRuns)) - skipping cleanup")
         }
+    }
+
+    /// The directories that held decrypted bytes directly under `tmp` before
+    /// they moved under `URL.plaintextScratchRoot`.
+    static let legacyPlaintextDirectoryNames = ["decrypted", "recordings", "exports"]
+
+    /// Deletes what earlier versions left in `tmp` outside
+    /// `URL.plaintextScratchRoot`: the old decrypted, recording and export
+    /// directories, re-encrypt scratch directories, and edited photos and videos
+    /// written under a bare UUID name. Run once at launch, before anything
+    /// writes plaintext. Returns how many items it removed.
+    @discardableResult
+    public static func removeLegacyPlaintextLocations(
+        in tempRoot: URL = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+    ) -> Int {
+        let fileManager = FileManager.default
+        guard let entries = try? fileManager.contentsOfDirectory(at: tempRoot, includingPropertiesForKeys: nil) else {
+            return 0
+        }
+        var removed = 0
+        for entry in entries where isLegacyPlaintextEntry(entry.lastPathComponent) {
+            do {
+                try fileManager.removeItem(at: entry)
+                removed += 1
+            } catch {
+                printDebug("ERROR: Could not remove legacy plaintext location \(entry.lastPathComponent): \(error)")
+            }
+        }
+        printDebug("Removed \(removed) legacy plaintext locations from tmp")
+        return removed
+    }
+
+    /// The Files picker, opened as a copy, puts its copies in
+    /// `tmp/<bundle-id>-Inbox` on iOS. Any directory directly in tmp whose name
+    /// ends in this is treated as one.
+    static let pickerInboxSuffix = "-Inbox"
+
+    /// Deletes the Files picker's copy directories directly in `tempRoot`, left
+    /// behind by an import the app didn't finish. Returns how many it removed.
+    @discardableResult
+    public static func removePickerInboxes(
+        in tempRoot: URL = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+    ) -> Int {
+        let fileManager = FileManager.default
+        guard let entries = try? fileManager.contentsOfDirectory(at: tempRoot, includingPropertiesForKeys: [.isDirectoryKey]) else {
+            return 0
+        }
+        var removed = 0
+        for entry in entries where entry.lastPathComponent.hasSuffix(pickerInboxSuffix) {
+            guard (try? entry.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true else { continue }
+            do {
+                try fileManager.removeItem(at: entry)
+                removed += 1
+            } catch {
+                printDebug("ERROR: Could not remove picker inbox \(entry.lastPathComponent): \(error)")
+            }
+        }
+        printDebug("Removed \(removed) picker inboxes from tmp")
+        return removed
+    }
+
+    private static let legacyEditExtensions: Set<String> = ["jpg", "jpeg", "heic", "png", "mov"]
+
+    private static func isLegacyPlaintextEntry(_ name: String) -> Bool {
+        if legacyPlaintextDirectoryNames.contains(name) { return true }
+        if name.hasPrefix(MigrationReencryptScratch.directoryPrefix) { return true }
+        // Rotated photos and videos were written as `tmp/<uuid>.<ext>`.
+        let stem = (name as NSString).deletingPathExtension
+        let ext = (name as NSString).pathExtension.lowercased()
+        return legacyEditExtensions.contains(ext) && UUID(uuidString: stem) != nil
     }
 
     public static func cleanupRecordings() {

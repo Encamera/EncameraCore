@@ -304,7 +304,7 @@ public final class UserDefaultUtils: DebugPrintable {
         "AddingEmojiKeybord", "shouldShowRSVPDataDetectors"
     ]
 
-    private static let syncableKeys: [UserDefaultKey] = [
+    static let syncableKeys: [UserDefaultKey] = [
         .onboardingState, .savedSettings, .currentAlbumID,
         .keyTutorialClosed, .defaultStorageLocation, .livePhotosActivated,
         .gridZoomLevel, .gridSortOption, .currentKey,

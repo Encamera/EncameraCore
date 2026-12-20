@@ -19,49 +19,129 @@ public class AppGroupFileAccess: DebugPrintable {
     
     // MARK: - Properties
     
-    /// Set by tests to stage media in a scratch directory instead of the App Group.
-    private let directoryOverride: URL?
+    /// The staging directory's name in the App Group container. The share
+    /// extension writes there and the app reads from there, both through this
+    /// constant. The `.noindex` suffix keeps Spotlight from indexing the
+    /// unencrypted media on a Mac.
+    public static let importDirectoryName = "ImportImages.noindex"
 
-    /// The root URL for the shared container's import directory
-    public var importDirectoryURL: URL? {
-        if let directoryOverride {
-            return directoryOverride
+    /// Where earlier versions staged shared media. Anything still there is a
+    /// pending import and is moved into `importDirectoryName`.
+    static let legacyImportDirectoryName = "ImportImages"
+
+    /// Set by tests to use a scratch directory instead of the App Group container.
+    private let groupContainerOverride: URL?
+
+    private var groupContainerURL: URL? {
+        if let groupContainerOverride {
+            return groupContainerOverride
         }
         guard let containerURL = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: UserDefaultUtils.appGroup) else {
             printDebug("ERROR: Could not get App Group container URL for identifier: \(UserDefaultUtils.appGroup)")
             return nil
         }
-        return containerURL.appendingPathComponent("ImportImages")
-    }
-    
-    // MARK: - Initialization
-    
-    public init() {
-        directoryOverride = nil
-        initializeDirectoryIfNeeded()
+        return containerURL
     }
 
-    init(importDirectoryURL: URL) {
-        directoryOverride = importDirectoryURL
-        initializeDirectoryIfNeeded()
+    /// The root URL for the shared container's import directory
+    public var importDirectoryURL: URL? {
+        groupContainerURL.map(Self.importDirectoryURL(inGroupContainer:))
     }
-    
+
+    public static func importDirectoryURL(inGroupContainer containerURL: URL) -> URL {
+        containerURL.appendingPathComponent(importDirectoryName, isDirectory: true)
+    }
+
+    var legacyImportDirectoryURL: URL? {
+        groupContainerURL?.appendingPathComponent(Self.legacyImportDirectoryName, isDirectory: true)
+    }
+
+    // MARK: - Initialization
+
+    public convenience init() {
+        self.init(groupContainerOverride: nil)
+    }
+
+    /// Uses `groupContainerURL` in place of the App Group container.
+    convenience init(groupContainerURL: URL) {
+        self.init(groupContainerOverride: groupContainerURL)
+    }
+
+    private init(groupContainerOverride: URL?) {
+        self.groupContainerOverride = groupContainerOverride
+        initializeDirectoryIfNeeded()
+        moveLegacyStagedMedia()
+    }
+
     // MARK: - Directory Management
-    
-    /// Ensures the import directory exists
+
+    /// Ensures the import directory exists and is left out of backups.
     private func initializeDirectoryIfNeeded() {
-        guard let url = importDirectoryURL else { return }
-        
+        guard var url = importDirectoryURL else { return }
+
         if !FileManager.default.fileExists(atPath: url.path) {
             do {
                 try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true, attributes: nil)
                 printDebug("Created import directory at: \(url.path)")
             } catch {
                 printDebug("ERROR: Failed to create import directory: \(error)")
+                return
             }
         }
+
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        do {
+            try url.setResourceValues(values)
+        } catch {
+            printDebug("ERROR: Could not exclude the import directory from backup: \(error)")
+        }
     }
-    
+
+    /// Moves media an earlier version staged in `ImportImages` into the import
+    /// directory, keeping each file's dates so its 24-hour expiry still counts
+    /// from when it was shared. The old directory is removed once it is empty;
+    /// if a move fails it stays, and the next launch tries again.
+    /// - Returns: How many items were moved.
+    @discardableResult
+    func moveLegacyStagedMedia() -> Int {
+        guard let legacy = legacyImportDirectoryURL,
+              let destination = importDirectoryURL else { return 0 }
+        let fileManager = FileManager.default
+        guard let items = try? fileManager.contentsOfDirectory(at: legacy, includingPropertiesForKeys: nil) else {
+            return 0
+        }
+
+        var moved = 0
+        var failed = 0
+        for item in items {
+            var target = destination.appendingPathComponent(item.lastPathComponent)
+            if fileManager.fileExists(atPath: target.path) {
+                let ext = item.pathExtension
+                target = destination.appendingPathComponent(ext.isEmpty ? UUID().uuidString : "\(UUID().uuidString).\(ext)")
+            }
+            do {
+                try fileManager.moveItem(at: item, to: target)
+                moved += 1
+            } catch {
+                failed += 1
+                printDebug("ERROR: Could not move legacy staged media \(item.lastPathComponent): \(error)")
+            }
+        }
+
+        if failed == 0 {
+            do {
+                try fileManager.removeItem(at: legacy)
+            } catch {
+                printDebug("ERROR: Could not remove the legacy import directory: \(error)")
+            }
+        }
+        if moved > 0 {
+            printDebug("Moved \(moved) staged media files from \(Self.legacyImportDirectoryName) to \(Self.importDirectoryName)")
+        }
+        return moved
+    }
+
     // MARK: - Saving Media
     
     /// Saves cleartext media to the App Group container
@@ -106,6 +186,30 @@ public class AppGroupFileAccess: DebugPrintable {
         }
     }
     
+    /// A new hidden file name in the import directory, for copying shared bytes
+    /// into before their type is known. Hidden files are never pending media, so
+    /// the app does not offer it until `finishIncomingFile` names it.
+    func reserveIncomingFileURL() throws -> URL {
+        guard let containerURL = importDirectoryURL else {
+            throw AppGroupFileAccessError.containerNotAvailable
+        }
+        initializeDirectoryIfNeeded()
+        return containerURL.appendingPathComponent(".incoming-\(UUID().uuidString)")
+    }
+
+    /// Renames a file reserved with `reserveIncomingFileURL()` to
+    /// `<id>.<fileExtension>` and stamps it as staged now.
+    func finishIncomingFile(_ incomingURL: URL, id: String, fileExtension: String) throws -> URL {
+        let destinationURL = incomingURL.deletingLastPathComponent()
+            .appendingPathComponent("\(id).\(normalizeFileExtension(fileExtension))")
+        if FileManager.default.fileExists(atPath: destinationURL.path) {
+            try FileManager.default.removeItem(at: destinationURL)
+        }
+        try FileManager.default.moveItem(at: incomingURL, to: destinationURL)
+        try markStaged(destinationURL)
+        return destinationURL
+    }
+
     /// Stamps a just-saved file with the time it was staged and, on iOS, keeps it
     /// encrypted while the device is locked. The modification date is the staged
     /// time because a copy keeps the source's dates; the creation date is left as
@@ -251,7 +355,21 @@ public class AppGroupFileAccess: DebugPrintable {
         if deleted > 0 {
             printDebug("Deleted \(deleted) pending media files staged before \(cutoff)")
         }
+        deleteIncomingFiles(createdBefore: cutoff)
         return deleted
+    }
+
+    /// Removes copies the share extension never finished, such as when it was
+    /// killed mid-copy. They are not pending media, so they are not counted.
+    private func deleteIncomingFiles(createdBefore cutoff: Date) {
+        guard let containerURL = importDirectoryURL,
+              let urls = try? FileManager.default.contentsOfDirectory(
+                at: containerURL, includingPropertiesForKeys: [.contentModificationDateKey]) else { return }
+        for url in urls where url.lastPathComponent.hasPrefix(".incoming-") {
+            guard let modified = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
+                  modified < cutoff else { continue }
+            try? FileManager.default.removeItem(at: url)
+        }
     }
 
     /// Deletes all media files in the import directory
@@ -278,6 +396,10 @@ public class AppGroupFileAccess: DebugPrintable {
         if FileManager.default.fileExists(atPath: containerURL.path) {
             try FileManager.default.removeItem(at: containerURL)
             printDebug("Cleared import directory")
+        }
+        if let legacy = legacyImportDirectoryURL, FileManager.default.fileExists(atPath: legacy.path) {
+            try FileManager.default.removeItem(at: legacy)
+            printDebug("Cleared legacy import directory")
         }
         
         initializeDirectoryIfNeeded()

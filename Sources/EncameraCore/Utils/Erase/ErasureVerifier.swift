@@ -143,20 +143,22 @@ public struct DefaultErasureVerifier: ErasureVerifying, DebugPrintable {
         var offenders: [String] = []
         let fileManager = FileManager.default
 
+        let skippedNames = EraserUtils.residualSweepSkippedNames()
         for root in EraserUtils.containerRoots {
             guard let walker = fileManager.enumerator(at: root,
-                                                      includingPropertiesForKeys: [.isRegularFileKey, .isDirectoryKey],
+                                                      includingPropertiesForKeys: EraserUtils.containerWalkKeys,
                                                       options: []) else { continue }
             for case let url as URL in walker {
                 let name = url.lastPathComponent
-                if EraserUtils.preservedNames.contains(name) || Self.isRelaunchArtifact(name) {
+                if EraserUtils.isSymbolicLink(url) { continue }
+                if skippedNames.contains(name) || Self.isRelaunchArtifact(name) {
                     if (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
                         walker.skipDescendants()
                     }
                     continue
                 }
                 guard (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true,
-                      name != ".DS_Store" else {
+                      !ICloudDriveFolderIgnorableNames.contains(name) else {
                     continue
                 }
                 if !fileManager.isDeletableFile(atPath: url.path) { continue }
@@ -173,7 +175,7 @@ public struct DefaultErasureVerifier: ErasureVerifying, DebugPrintable {
     /// their URL, so "exists" is not evidence of residue.
     private func directoryHasContents(_ url: URL) -> Bool {
         let contents = (try? FileManager.default.contentsOfDirectory(atPath: url.path)) ?? []
-        return !contents.filter { $0 != ".DS_Store" }.isEmpty
+        return !contents.filter { !ICloudDriveFolderIgnorableNames.contains($0) }.isEmpty
     }
 
     // MARK: - Defaults
@@ -362,20 +364,22 @@ public struct DefaultLocalDataVerifier: LocalDataVerifying, DebugPrintable {
     public func verifyResidualContainerFiles(roots: [URL]) -> ErasureVerdict {
         var names: [String] = []
         let fileManager = FileManager.default
+        let skippedNames = EraserUtils.residualSweepSkippedNames()
         for root in roots {
             guard let walker = fileManager.enumerator(at: root,
-                                                      includingPropertiesForKeys: [.isRegularFileKey, .isDirectoryKey],
+                                                      includingPropertiesForKeys: EraserUtils.containerWalkKeys,
                                                       options: []) else { continue }
             for case let url as URL in walker {
                 let name = url.lastPathComponent
-                if EraserUtils.preservedNames.contains(name) || Self.systemOwnedDirectories.contains(name) {
+                if EraserUtils.isSymbolicLink(url) { continue }
+                if skippedNames.contains(name) || Self.systemOwnedDirectories.contains(name) {
                     if (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true {
                         walker.skipDescendants()
                     }
                     continue
                 }
                 guard (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true,
-                      name != ".DS_Store",
+                      !ICloudDriveFolderIgnorableNames.contains(name),
                       fileManager.isDeletableFile(atPath: url.path) else { continue }
                 let relative = url.path.replacingOccurrences(of: root.path + "/", with: "")
                 names.append("\(root.lastPathComponent)/\(relative)")
@@ -473,7 +477,7 @@ public struct DefaultLocalDataVerifier: LocalDataVerifying, DebugPrintable {
         var names: [String] = []
         for case let url as URL in walker {
             guard (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true,
-                  url.lastPathComponent != ".DS_Store" else { continue }
+                  !ICloudDriveFolderIgnorableNames.contains(url.lastPathComponent) else { continue }
             names.append(url.path.replacingOccurrences(of: directory.path + "/", with: ""))
         }
         return names

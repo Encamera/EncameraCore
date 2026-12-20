@@ -41,6 +41,11 @@ protocol CaptureSessionRunning: AnyObject {
 
 extension AVCaptureSession: CaptureSessionRunning {}
 
+/// Finds the camera the screen opens at a position: device discovery in the
+/// app, a stand-in in tests, where the simulator's answer isn't what a test
+/// needs on a device.
+typealias CaptureDeviceProviding = (AVCaptureDevice.Position) -> AVCaptureDevice?
+
 public actor CameraConfigurationService: CameraConfigurationServicable, DebugPrintable {
 
     public var currentCameraDeviceType: AVCaptureDevice.DeviceType?
@@ -54,6 +59,12 @@ public actor CameraConfigurationService: CameraConfigurationServicable, DebugPri
     nonisolated private let canCaptureLivePhotoSubject: CurrentValueSubject<Bool, Never>
     nonisolated public var canCaptureLivePhoto: AnyPublisher<Bool, Never> {
         canCaptureLivePhotoSubject.eraseToAnyPublisher()
+    }
+    nonisolated private let supportedFlashModesSubject = CurrentValueSubject<[AVCaptureDevice.FlashMode]?, Never>(nil)
+    /// The flash modes the photo output supports with the active camera,
+    /// published whenever the photo output is configured.
+    nonisolated public var supportedFlashModes: AnyPublisher<[AVCaptureDevice.FlashMode], Never> {
+        supportedFlashModesSubject.compactMap { $0 }.removeDuplicates().eraseToAnyPublisher()
     }
     nonisolated private let photoResolutionSupportSubject: CurrentValueSubject<PhotoResolutionSupport?, Never>
     /// Which photo presets the camera position supports, published when the
@@ -123,6 +134,7 @@ public actor CameraConfigurationService: CameraConfigurationServicable, DebugPri
     ]
     private var cancellables = Set<AnyCancellable>()
     private let sessionRunnerOverride: CaptureSessionRunning?
+    private let deviceProviderOverride: CaptureDeviceProviding?
     private var sessionRunner: CaptureSessionRunning { sessionRunnerOverride ?? session }
     private let lifecycleNotificationCenter: NotificationCenter
 
@@ -142,9 +154,11 @@ public actor CameraConfigurationService: CameraConfigurationServicable, DebugPri
 
     init(model: CameraConfigurationServiceModel,
          sessionRunner: CaptureSessionRunning?,
-         lifecycleNotificationCenter: NotificationCenter) {
+         lifecycleNotificationCenter: NotificationCenter,
+         deviceProvider: CaptureDeviceProviding? = nil) {
         self.model = model
         self.sessionRunnerOverride = sessionRunner
+        self.deviceProviderOverride = deviceProvider
         self.lifecycleNotificationCenter = lifecycleNotificationCenter
         self.canCaptureLivePhotoSubject = CurrentValueSubject(model.canCaptureLivePhoto)
         self.photoResolutionSupportSubject = CurrentValueSubject(nil)
@@ -596,6 +610,9 @@ extension CameraConfigurationService {
     /// it, and the photo presets' `.open` camera all go through here, so they
     /// name the same device.
     private func openCamera(position: AVCaptureDevice.Position) -> AVCaptureDevice? {
+        if let deviceProviderOverride {
+            return deviceProviderOverride(position)
+        }
         let devices = AVCaptureDevice.DiscoverySession(deviceTypes: Self.openCameraPreference,
                                                        mediaType: .video,
                                                        position: position).devices
@@ -710,6 +727,9 @@ private extension CameraConfigurationService {
         model.canCaptureLivePhoto = canCaptureLivePhoto
         canCaptureLivePhotoSubject.send(canCaptureLivePhoto)
         photoOutput.isLivePhotoCaptureEnabled = canCaptureLivePhoto
+        let supportedFlashModes = photoOutput.supportedFlashModes
+        printDebug("supportedFlashModes \(supportedFlashModes.map(\.rawValue))")
+        supportedFlashModesSubject.send(supportedFlashModes)
         loadPhotoResolutionSupport()
     }
 
@@ -797,7 +817,7 @@ private extension CameraConfigurationService {
             printDebug("No supported video preset for \(selection.displayName)")
             return
         }
-        let frameDuration = CMTime(value: 1, timescale: CMTimeScale(resolved.frameRate.rawValue))
+        let nominalFrameDuration = CMTime(value: 1, timescale: CMTimeScale(resolved.frameRate.rawValue))
         func activeFormatServes() -> Bool {
             let active = Self.captureFormatSnapshot(device.activeFormat)
             return active.width == resolved.resolution.width
@@ -812,9 +832,12 @@ private extension CameraConfigurationService {
         } ?? false
         let needsSessionPreset = !activeFormatServes()
             || (session.sessionPreset != sessionPreset && !activeIsFallbackFormat)
+        let expectedFrameDuration = needsSessionPreset
+            ? nominalFrameDuration
+            : Self.frameDuration(for: resolved.frameRate, on: device.activeFormat) ?? nominalFrameDuration
         guard needsSessionPreset
-                || device.activeVideoMinFrameDuration != frameDuration
-                || device.activeVideoMaxFrameDuration != frameDuration else {
+                || device.activeVideoMinFrameDuration != expectedFrameDuration
+                || device.activeVideoMaxFrameDuration != expectedFrameDuration else {
             printDebug("Video preset \(resolved.displayName) already active")
             return
         }
@@ -829,8 +852,14 @@ private extension CameraConfigurationService {
             if !activeFormatServes(), let index = support.fallbackFormatIndex(for: resolved) {
                 device.activeFormat = device.formats[index]
             }
-            device.activeVideoMinFrameDuration = frameDuration
-            device.activeVideoMaxFrameDuration = frameDuration
+            // A duration outside the active format's ranges raises an
+            // exception, so it is taken from a range that reaches the rate.
+            if let frameDuration = Self.frameDuration(for: resolved.frameRate, on: device.activeFormat) {
+                device.activeVideoMinFrameDuration = frameDuration
+                device.activeVideoMaxFrameDuration = frameDuration
+            } else {
+                printDebug("The active format reaches no rate near \(resolved.frameRate.rawValue) fps; keeping its frame duration")
+            }
             // A format change resets videoZoomFactor to the device default
             // (ultra-wide on virtual multi-cam devices); restoring it inside
             // the same lock keeps the reset off the preview.
@@ -839,6 +868,21 @@ private extension CameraConfigurationService {
             printDebug("Applied video preset: \(resolved.displayName), videoZoomFactor=\(device.videoZoomFactor)")
         } catch {
             printDebug("Failed to apply video preset: \(error)")
+        }
+    }
+
+    /// The frame duration for `frameRate` on `format`, within one of its
+    /// ranges. Nil when no range reaches the rate.
+    private static func frameDuration(for frameRate: VideoFrameRatePreset, on format: AVCaptureDevice.Format) -> CMTime? {
+        switch captureFormatSnapshot(format).frameDurationChoice(for: frameRate) {
+        case .nominal:
+            return CMTime(value: 1, timescale: CMTimeScale(frameRate.rawValue))
+        case .rangeMaximum(let index):
+            return format.videoSupportedFrameRateRanges[index].minFrameDuration
+        case .rangeMinimum(let index):
+            return format.videoSupportedFrameRateRanges[index].maxFrameDuration
+        case nil:
+            return nil
         }
     }
 
@@ -921,6 +965,9 @@ private extension CameraConfigurationService {
             try addPhotoOutputToSession()
         } catch {
             printDebug(error)
+            // Reported so the camera screen says there is no camera, rather
+            // than showing a preview that never starts.
+            model.setupResult = .configurationFailed
             return
         }
         model.setupResult = .setupComplete

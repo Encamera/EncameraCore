@@ -300,6 +300,10 @@ public enum L10n {
     /// album
     public static let renameAlbumTitle = L10n.tr("Localizable", "AddAlbumModal.RenameAlbumTitle", fallback: "Let's rename your\nalbum")
   }
+  public enum AlbumCardMenu {
+    /// Open
+    public static let `open` = L10n.tr("Localizable", "AlbumCardMenu.Open", fallback: "Open")
+  }
   public enum AlbumDetailView {
     /// Add your first photo or video
     public static let addFirstMedia = L10n.tr("Localizable", "AlbumDetailView.AddFirstMedia", fallback: "Add your first photo or video")
@@ -307,6 +311,8 @@ public enum L10n {
     public static let addFirstMediaSubtitle = L10n.tr("Localizable", "AlbumDetailView.AddFirstMediaSubtitle", fallback: "Photos and videos you add here are automatically encrypted")
     /// Album is now hidden
     public static let albumHiddenToast = L10n.tr("Localizable", "AlbumDetailView.AlbumHiddenToast", fallback: "Album is now hidden")
+    /// Album Options
+    public static let albumOptions = L10n.tr("Localizable", "AlbumDetailView.AlbumOptions", fallback: "Album Options")
     /// Album unhidden
     public static let albumUnhiddenToast = L10n.tr("Localizable", "AlbumDetailView.AlbumUnhiddenToast", fallback: "Album unhidden")
     /// Capture
@@ -327,6 +333,10 @@ public enum L10n {
     }
     /// Remove Album Cover
     public static let disableCover = L10n.tr("Localizable", "AlbumDetailView.DisableCover", fallback: "Remove Album Cover")
+    /// %@ dropped %@ couldn't be imported. Only photos and videos can be added to an album.
+    public static func dropRejectedToast(_ p1: Any, _ p2: Any) -> String {
+      return L10n.tr("Localizable", "AlbumDetailView.DropRejectedToast", String(describing: p1), String(describing: p2), fallback: "%@ dropped %@ couldn't be imported. Only photos and videos can be added to an album.")
+    }
     /// Show Album Cover
     public static let enableCover = L10n.tr("Localizable", "AlbumDetailView.EnableCover", fallback: "Show Album Cover")
     /// Plural format key: "%#@file_count@ on %2$@"
@@ -491,6 +501,8 @@ public enum L10n {
     public static let deleteOriginalsNoAccessTitle = L10n.tr("Localizable", "AlbumErrorDrawer.DeleteOriginalsNoAccessTitle", fallback: "No Access to Photos")
     /// Couldn’t Delete Originals
     public static let deleteOriginalsTitle = L10n.tr("Localizable", "AlbumErrorDrawer.DeleteOriginalsTitle", fallback: "Couldn’t Delete Originals")
+    /// Couldn’t Export
+    public static let exportTitle = L10n.tr("Localizable", "AlbumErrorDrawer.ExportTitle", fallback: "Couldn’t Export")
     /// Some files weren’t added to the album (%@).
     public static func fileImportMessage(_ p1: Any) -> String {
       return L10n.tr("Localizable", "AlbumErrorDrawer.FileImportMessage", String(describing: p1), fallback: "Some files weren’t added to the album (%@).")
@@ -722,6 +734,10 @@ public enum L10n {
     /// Shown when biometrics is the only way into the app and it cannot run.
     public static let genericName = L10n.tr("Localizable", "BiometricAvailability.GenericName", fallback: "Face ID or Touch ID")
     public enum CannotUnlock {
+      /// Connect your Magic Keyboard with Touch ID, or open your MacBook, to use Touch ID.
+      public static let accessoryDisconnected = L10n.tr("Localizable", "BiometricAvailability.CannotUnlock.AccessoryDisconnected", fallback: "Connect your Magic Keyboard with Touch ID, or open your MacBook, to use Touch ID.")
+      /// Pair a Magic Keyboard with Touch ID with this Mac to use Touch ID.
+      public static let accessoryNotPaired = L10n.tr("Localizable", "BiometricAvailability.CannotUnlock.AccessoryNotPaired", fallback: "Pair a Magic Keyboard with Touch ID with this Mac to use Touch ID.")
       /// %@ is turned off for Encamera. Turn it back on in Settings > Encamera, then try again.
       public static func deniedBySystemSettings(_ p1: Any) -> String {
         return L10n.tr("Localizable", "BiometricAvailability.CannotUnlock.DeniedBySystemSettings", String(describing: p1), fallback: "%@ is turned off for Encamera. Turn it back on in Settings > Encamera, then try again.")
@@ -785,6 +801,10 @@ public enum L10n {
     public static let deleteCapture = L10n.tr("Localizable", "CameraCapture.DeleteCapture", fallback: "Delete")
     /// Microphone access denied, tap to open Settings
     public static let microphoneAccessDenied = L10n.tr("Localizable", "CameraCapture.MicrophoneAccessDenied", fallback: "Microphone access denied, tap to open Settings")
+    /// No camera available
+    public static let noCameraAvailable = L10n.tr("Localizable", "CameraCapture.NoCameraAvailable", fallback: "No camera available")
+    /// Encamera couldn't start a camera on this device.
+    public static let noCameraAvailableMessage = L10n.tr("Localizable", "CameraCapture.NoCameraAvailableMessage", fallback: "Encamera couldn't start a camera on this device.")
     /// Open Albums
     public static let openAlbums = L10n.tr("Localizable", "CameraCapture.OpenAlbums", fallback: "Open Albums")
     /// Encamera couldn't save this photo. Try saving it again, or delete it.
@@ -1110,6 +1130,18 @@ public enum L10n {
     /// ./Encamera/Components/CustomPhotoPicker.swift
     public static let swipeInstruction = L10n.tr("Localizable", "CustomPhotoPicker.SwipeInstruction", fallback: "Long press & swipe to select multiple photos")
   }
+  public enum DeviceName {
+    /// iMac
+    public static let iMac = L10n.tr("Localizable", "DeviceName.IMac", fallback: "iMac")
+    /// Name this Mac gives itself in the device list other devices show
+    public static let mac = L10n.tr("Localizable", "DeviceName.Mac", fallback: "Mac")
+    /// MacBook Air
+    public static let macBookAir = L10n.tr("Localizable", "DeviceName.MacBookAir", fallback: "MacBook Air")
+    /// MacBook Pro
+    public static let macBookPro = L10n.tr("Localizable", "DeviceName.MacBookPro", fallback: "MacBook Pro")
+    /// Mac mini
+    public static let macMini = L10n.tr("Localizable", "DeviceName.MacMini", fallback: "Mac mini")
+  }
   public enum EncameraDrawerFactory {
     /// ./Encamera/ViewModifiers/EncameraDrawerFactoryModifier.swift
     public static let goBack = L10n.tr("Localizable", "EncameraDrawerFactory.GoBack", fallback: "Go Back")
@@ -1431,6 +1463,8 @@ public enum L10n {
     }
   }
   public enum FooterView {
+    /// Info
+    public static let info = L10n.tr("Localizable", "FooterView.Info", fallback: "Info")
     public enum Slideshow {
       /// 15 Seconds
       public static let fifteenSeconds = L10n.tr("Localizable", "FooterView.Slideshow.FifteenSeconds", fallback: "15 Seconds")
@@ -1660,11 +1694,151 @@ public enum L10n {
       public static let rotating = L10n.tr("Localizable", "Lightbox.Edit.Rotating", fallback: "Rotating…")
     }
   }
+  public enum MacCopy {
+    /// Touch ID didn't work
+    public static let biometricsFailed = L10n.tr("Localizable", "MacCopy.BiometricsFailed", fallback: "Touch ID didn't work")
+    /// Touch ID isn't available
+    public static let biometricsUnavailable = L10n.tr("Localizable", "MacCopy.BiometricsUnavailable", fallback: "Touch ID isn't available")
+    /// Open System Settings
+    public static let openSettings = L10n.tr("Localizable", "MacCopy.OpenSettings", fallback: "Open System Settings")
+    public enum AlbumDetailView {
+      /// Leave Encamera open and connected to Wi-Fi or Ethernet for best results.
+      public static let largeImportWarningMessage = L10n.tr("Localizable", "MacCopy.AlbumDetailView.LargeImportWarningMessage", fallback: "Leave Encamera open and connected to Wi-Fi or Ethernet for best results.")
+    }
+    public enum AlbumErrorDrawer {
+      /// Give Encamera full access to Photos in System Settings to delete the originals.
+      public static let deleteOriginalsNoAccessMessage = L10n.tr("Localizable", "MacCopy.AlbumErrorDrawer.DeleteOriginalsNoAccessMessage", fallback: "Give Encamera full access to Photos in System Settings to delete the originals.")
+    }
+    public enum BiometricAvailability {
+      /// Touch ID
+      public static let faceIDOrTouchID = L10n.tr("Localizable", "MacCopy.BiometricAvailability.FaceIDOrTouchID", fallback: "Touch ID")
+      /// Touch ID
+      public static let genericName = L10n.tr("Localizable", "MacCopy.BiometricAvailability.GenericName", fallback: "Touch ID")
+      public enum CannotUnlock {
+        /// This Mac has no Touch ID, and no passcode is set. To proceed, add a passcode on your other device.
+        public static let noHardware = L10n.tr("Localizable", "MacCopy.BiometricAvailability.CannotUnlock.NoHardware", fallback: "This Mac has no Touch ID, and no passcode is set. To proceed, add a passcode on your other device.")
+        /// This Mac has no Touch ID, and no passcode is set. Reset Encamera to start over.
+        public static let noHardwareSyncOff = L10n.tr("Localizable", "MacCopy.BiometricAvailability.CannotUnlock.NoHardwareSyncOff", fallback: "This Mac has no Touch ID, and no passcode is set. Reset Encamera to start over.")
+        /// %@ isn't set up on this Mac. Set it up in System Settings, or add a passcode on your other device.
+        public static func notEnrolled(_ p1: Any) -> String {
+          return L10n.tr("Localizable", "MacCopy.BiometricAvailability.CannotUnlock.NotEnrolled", String(describing: p1), fallback: "%@ isn't set up on this Mac. Set it up in System Settings, or add a passcode on your other device.")
+        }
+        /// %@ isn't set up on this Mac. Set it up in System Settings, then try again.
+        public static func notEnrolledSyncOff(_ p1: Any) -> String {
+          return L10n.tr("Localizable", "MacCopy.BiometricAvailability.CannotUnlock.NotEnrolledSyncOff", String(describing: p1), fallback: "%@ isn't set up on this Mac. Set it up in System Settings, then try again.")
+        }
+        /// Touch ID isn't available right now, and no passcode is set. Try again later, or add a passcode on your other device.
+        public static let unavailable = L10n.tr("Localizable", "MacCopy.BiometricAvailability.CannotUnlock.Unavailable", fallback: "Touch ID isn't available right now, and no passcode is set. Try again later, or add a passcode on your other device.")
+        /// Touch ID isn't available right now, and no passcode is set.
+        public static let unavailableSyncOff = L10n.tr("Localizable", "MacCopy.BiometricAvailability.CannotUnlock.UnavailableSyncOff", fallback: "Touch ID isn't available right now, and no passcode is set.")
+      }
+    }
+    public enum BiometricMethod {
+      /// %1$@ isn't available right now. Open your MacBook or connect your Magic Keyboard with Touch ID, and make sure %1$@ is set up in System Settings.
+      public static func disabledOpenSettings(_ p1: Any) -> String {
+        return L10n.tr("Localizable", "MacCopy.BiometricMethod.DisabledOpenSettings", String(describing: p1), fallback: "%1$@ isn't available right now. Open your MacBook or connect your Magic Keyboard with Touch ID, and make sure %1$@ is set up in System Settings.")
+      }
+      /// Mac variants of copy that assumes an iPhone: "click" for "tap", System Settings for Settings, Touch ID for Face ID, and Wi-Fi or Ethernet for Wi-Fi. Each key is "MacCopy." followed by the key it replaces on a Mac.
+      public static let generic = L10n.tr("Localizable", "MacCopy.BiometricMethod.Generic", fallback: "Touch ID")
+    }
+    public enum BiometricPrompt {
+      /// The macOS Touch ID sheet shows this after "“Encamera” is trying to", so it starts in lowercase.
+      public static let reason = L10n.tr("Localizable", "MacCopy.BiometricPrompt.Reason", fallback: "unlock your encrypted photos and videos")
+    }
+    public enum CloudKitMigration {
+      /// Sign in to iCloud in System Settings, then resume the move.
+      public static let accountUnavailableMessage = L10n.tr("Localizable", "MacCopy.CloudKitMigration.AccountUnavailableMessage", fallback: "Sign in to iCloud in System Settings, then resume the move.")
+      /// This uploads %@ items (%@) to iCloud and can take about %@. Stay on Wi-Fi or Ethernet and keep Encamera open — you can switch apps, but don't quit Encamera. Your files stay end-to-end encrypted.
+      public static func alertMessage(_ p1: Any, _ p2: Any, _ p3: Any) -> String {
+        return L10n.tr("Localizable", "MacCopy.CloudKitMigration.AlertMessage", String(describing: p1), String(describing: p2), String(describing: p3), fallback: "This uploads %@ items (%@) to iCloud and can take about %@. Stay on Wi-Fi or Ethernet and keep Encamera open — you can switch apps, but don't quit Encamera. Your files stay end-to-end encrypted.")
+      }
+      /// Everything is still on this Mac. Click to continue or cancel.
+      public static let bannerMessage = L10n.tr("Localizable", "MacCopy.CloudKitMigration.BannerMessage", fallback: "Everything is still on this Mac. Click to continue or cancel.")
+      /// Moving %@ items (%@) off iCloud Drive downloads them to this Mac and then uploads them to iCloud, so every file travels twice — about %@ on a good connection. The move runs only on Wi-Fi or Ethernet and waits while you're on a Personal Hotspot. Keep Encamera open; you can switch apps, but don't quit Encamera. Your files stay end-to-end encrypted.
+      public static func driveAlertMessage(_ p1: Any, _ p2: Any, _ p3: Any) -> String {
+        return L10n.tr("Localizable", "MacCopy.CloudKitMigration.DriveAlertMessage", String(describing: p1), String(describing: p2), String(describing: p3), fallback: "Moving %@ items (%@) off iCloud Drive downloads them to this Mac and then uploads them to iCloud, so every file travels twice — about %@ on a good connection. The move runs only on Wi-Fi or Ethernet and waits while you're on a Personal Hotspot. Keep Encamera open; you can switch apps, but don't quit Encamera. Your files stay end-to-end encrypted.")
+      }
+      /// Something went wrong: %@. You may need to be connected to Wi-Fi or Ethernet to continue. You can resume the move.
+      public static func failedMessage(_ p1: Any) -> String {
+        return L10n.tr("Localizable", "MacCopy.CloudKitMigration.FailedMessage", String(describing: p1), fallback: "Something went wrong: %@. You may need to be connected to Wi-Fi or Ethernet to continue. You can resume the move.")
+      }
+      /// The move hasn't completely finished. Click to continue or cancel.
+      public static let finishingICloudCleanupMessage = L10n.tr("Localizable", "MacCopy.CloudKitMigration.FinishingICloudCleanupMessage", fallback: "The move hasn't completely finished. Click to continue or cancel.")
+      /// Close this screen and click the upgrade banner to resume.
+      public static let migrationBannerAwaitingResume = L10n.tr("Localizable", "MacCopy.CloudKitMigration.MigrationBannerAwaitingResume", fallback: "Close this screen and click the upgrade banner to resume.")
+      /// Paused until you sign in to iCloud in System Settings.
+      public static let migrationBannerPausedAccountUnavailable = L10n.tr("Localizable", "MacCopy.CloudKitMigration.MigrationBannerPausedAccountUnavailable", fallback: "Paused until you sign in to iCloud in System Settings.")
+      /// Paused until your Mac is on Wi-Fi or Ethernet. A Personal Hotspot doesn't count.
+      public static let migrationBannerPausedWaitingForWiFi = L10n.tr("Localizable", "MacCopy.CloudKitMigration.MigrationBannerPausedWaitingForWiFi", fallback: "Paused until your Mac is on Wi-Fi or Ethernet. A Personal Hotspot doesn't count.")
+      /// Open System Settings
+      public static let migrationBannerQuotaOpenSettings = L10n.tr("Localizable", "MacCopy.CloudKitMigration.MigrationBannerQuotaOpenSettings", fallback: "Open System Settings")
+      /// Use Any Network
+      public static let migrationScreenUseCellular = L10n.tr("Localizable", "MacCopy.CloudKitMigration.MigrationScreenUseCellular", fallback: "Use Any Network")
+      /// Use Wi-Fi or Ethernet Only
+      public static let migrationScreenUseWifiOnly = L10n.tr("Localizable", "MacCopy.CloudKitMigration.MigrationScreenUseWifiOnly", fallback: "Use Wi-Fi or Ethernet Only")
+      /// Keep Encamera open. You can switch apps, but don't quit Encamera. You may need to be connected to Wi-Fi or Ethernet for this to complete.
+      public static let overlayKeepOpen = L10n.tr("Localizable", "MacCopy.CloudKitMigration.OverlayKeepOpen", fallback: "Keep Encamera open. You can switch apps, but don't quit Encamera. You may need to be connected to Wi-Fi or Ethernet for this to complete.")
+      /// The album is still in iCloud. Click to continue or cancel.
+      public static let partialMoveToLocalMessage = L10n.tr("Localizable", "MacCopy.CloudKitMigration.PartialMoveToLocalMessage", fallback: "The album is still in iCloud. Click to continue or cancel.")
+      /// Upgrade paused: click to resume
+      public static let taskRowAwaitingResumeTitle = L10n.tr("Localizable", "MacCopy.CloudKitMigration.TaskRowAwaitingResumeTitle", fallback: "Upgrade paused: click to resume")
+      /// Upgrade paused: need Wi-Fi or Ethernet
+      public static let taskRowPausedWiFiTitle = L10n.tr("Localizable", "MacCopy.CloudKitMigration.TaskRowPausedWiFiTitle", fallback: "Upgrade paused: need Wi-Fi or Ethernet")
+    }
+    public enum CustomPhotoPicker {
+      /// Open System Settings
+      public static let emptyDeniedButton = L10n.tr("Localizable", "MacCopy.CustomPhotoPicker.EmptyDeniedButton", fallback: "Open System Settings")
+      /// Encamera needs access to your Photos library to import photos. You can turn it on in System Settings.
+      public static let emptyDeniedMessage = L10n.tr("Localizable", "MacCopy.CustomPhotoPicker.EmptyDeniedMessage", fallback: "Encamera needs access to your Photos library to import photos. You can turn it on in System Settings.")
+      /// Please grant full access to your Photos library to select photos here. You can change this in System Settings.
+      public static let grantAccessMessage = L10n.tr("Localizable", "MacCopy.CustomPhotoPicker.GrantAccessMessage", fallback: "Please grant full access to your Photos library to select photos here. You can change this in System Settings.")
+      /// Click Select, then click or drag across photos to select several
+      public static let swipeInstruction = L10n.tr("Localizable", "MacCopy.CustomPhotoPicker.SwipeInstruction", fallback: "Click Select, then click or drag across photos to select several")
+    }
+    public enum EncameraDrawerFactory {
+      public enum FirstImportExplainerDrawer {
+        /// Delete from Photos Library
+        public static let deleteFromCameraRoll = L10n.tr("Localizable", "MacCopy.EncameraDrawerFactory.FirstImportExplainerDrawer.DeleteFromCameraRoll", fallback: "Delete from Photos Library")
+      }
+    }
+    public enum EraseProgress {
+      /// Everything was deleted and verified. Click Finish to restart Encamera.
+      public static let completeMessage = L10n.tr("Localizable", "MacCopy.EraseProgress.CompleteMessage", fallback: "Everything was deleted and verified. Click Finish to restart Encamera.")
+      /// Some steps could not be verified. Follow the hints below, then click Finish to restart Encamera.
+      public static let problemsMessage = L10n.tr("Localizable", "MacCopy.EraseProgress.ProblemsMessage", fallback: "Some steps could not be verified. Follow the hints below, then click Finish to restart Encamera.")
+      public enum Reset {
+        /// Your passcode, keys and settings were removed and verified. Your encrypted photos and videos were kept. Click Finish to restart Encamera.
+        public static let completeMessage = L10n.tr("Localizable", "MacCopy.EraseProgress.Reset.CompleteMessage", fallback: "Your passcode, keys and settings were removed and verified. Your encrypted photos and videos were kept. Click Finish to restart Encamera.")
+      }
+    }
+    public enum GuidedSync {
+      /// Your key hasn't arrived yet. Make sure iCloud Keychain is turned on on both devices: on a Mac, open System Settings, click your name, then iCloud → Passwords & Keychain; on an iPhone or iPad, open Settings → iCloud → Passwords & Keychain. Then try again.
+      public static let timeoutBody = L10n.tr("Localizable", "MacCopy.GuidedSync.TimeoutBody", fallback: "Your key hasn't arrived yet. Make sure iCloud Keychain is turned on on both devices: on a Mac, open System Settings, click your name, then iCloud → Passwords & Keychain; on an iPhone or iPad, open Settings → iCloud → Passwords & Keychain. Then try again.")
+    }
+    public enum HideAlbumTutorial {
+      /// Open the album's menu and click Hide Album. Hidden albums don't appear in your album list.
+      public static let subheadingText1 = L10n.tr("Localizable", "MacCopy.HideAlbumTutorial.SubheadingText1", fallback: "Open the album's menu and click Hide Album. Hidden albums don't appear in your album list.")
+    }
+    public enum MissingKey {
+      /// Click to add the key
+      public static let albumBannerSubtitle = L10n.tr("Localizable", "MacCopy.MissingKey.AlbumBannerSubtitle", fallback: "Click to add the key")
+    }
+    public enum TaskDetailCard {
+      /// Please grant access to your Photos library in System Settings to delete imported photos.
+      public static let grantAccessMessage = L10n.tr("Localizable", "MacCopy.TaskDetailCard.GrantAccessMessage", fallback: "Please grant access to your Photos library in System Settings to delete imported photos.")
+      /// With limited photo access, only photos you've selected can be deleted. To delete all imported photos, please grant full Photos library access in System Settings.
+      public static let limitedAccessMessage = L10n.tr("Localizable", "MacCopy.TaskDetailCard.LimitedAccessMessage", fallback: "With limited photo access, only photos you've selected can be deleted. To delete all imported photos, please grant full Photos library access in System Settings.")
+    }
+  }
   public enum MainHomeView {
     public enum TabBar {
       /// ./Encamera/MainHomeView/MainHomeView.swift
       public static let camera = L10n.tr("Localizable", "MainHomeView.TabBar.Camera", fallback: "Camera")
     }
+  }
+  public enum MediaExport {
+    /// MediaExport - Save decrypted copies through a save panel (Mac)
+    public static let export = L10n.tr("Localizable", "MediaExport.Export", fallback: "Export…")
   }
   public enum MediaInfo {
     /// Additional Details
@@ -1723,6 +1897,20 @@ public enum L10n {
     public static let moveToAlbum = L10n.tr("Localizable", "MediaSelectionTray.MoveToAlbum", fallback: "Move to Album")
     /// Select
     public static let selectMedia = L10n.tr("Localizable", "MediaSelectionTray.SelectMedia", fallback: "Select")
+  }
+  public enum MenuCommands {
+    /// Import Files…
+    public static let importFiles = L10n.tr("Localizable", "MenuCommands.ImportFiles", fallback: "Import Files…")
+    /// Import from Photos…
+    public static let importFromPhotos = L10n.tr("Localizable", "MenuCommands.ImportFromPhotos", fallback: "Import from Photos…")
+    /// Larger
+    public static let larger = L10n.tr("Localizable", "MenuCommands.Larger", fallback: "Larger")
+    /// Lock Encamera
+    public static let lockEncamera = L10n.tr("Localizable", "MenuCommands.LockEncamera", fallback: "Lock Encamera")
+    /// MenuCommands - Titles in the menu bar (Mac and iPad with a keyboard)
+    public static let settings = L10n.tr("Localizable", "MenuCommands.Settings", fallback: "Settings…")
+    /// Smaller
+    public static let smaller = L10n.tr("Localizable", "MenuCommands.Smaller", fallback: "Smaller")
   }
   public enum MissingKey {
     /// Enter Recovery Key
@@ -1901,6 +2089,20 @@ public enum L10n {
     public static let subheadingText2 = L10n.tr("Localizable", "OnboardingCarousel.SubheadingText2", fallback: "Your albums are locked with your unique key and stored safely on your device or iCloud.")
     /// Encamera never collects your data. Your private moments stay completely yours.
     public static let subheadingText3 = L10n.tr("Localizable", "OnboardingCarousel.SubheadingText3", fallback: "Encamera never collects your data. Your private moments stay completely yours.")
+  }
+  public enum OpenedFile {
+    /// Encamera couldn't read this file.
+    public static let couldNotRead = L10n.tr("Localizable", "OpenedFile.CouldNotRead", fallback: "Encamera couldn't read this file.")
+    /// OpenedFile - An .encimage or .encvideo opened from Finder, Files or another app
+    public static let errorTitle = L10n.tr("Localizable", "OpenedFile.ErrorTitle", fallback: "Can't Open This File")
+    /// None of the keys on this device can decrypt this file. It was encrypted with a key this device doesn't have.
+    public static let noKnownKey = L10n.tr("Localizable", "OpenedFile.NoKnownKey", fallback: "None of the keys on this device can decrypt this file. It was encrypted with a key this device doesn't have.")
+    /// This file is still in iCloud. Wait for it to download, then open it again.
+    public static let notDownloaded = L10n.tr("Localizable", "OpenedFile.NotDownloaded", fallback: "This file is still in iCloud. Wait for it to download, then open it again.")
+    /// Encamera can only open .encimage and .encvideo files.
+    public static let notEncryptedMedia = L10n.tr("Localizable", "OpenedFile.NotEncryptedMedia", fallback: "Encamera can only open .encimage and .encvideo files.")
+    /// This file isn't a readable Encamera photo or video. It may be damaged.
+    public static let unreadable = L10n.tr("Localizable", "OpenedFile.Unreadable", fallback: "This file isn't a readable Encamera photo or video. It may be damaged.")
   }
   public enum PasswordManager {
     /// Encamera
@@ -2251,6 +2453,8 @@ public enum L10n {
     public static let purchasesRestoreFailedMessage = L10n.tr("Localizable", "Settings.PurchasesRestoreFailedMessage", fallback: "Could not restore your purchases. Please try again or contact support.")
     /// RevenueCat Customer ID
     public static let revenueCatCustomerId = L10n.tr("Localizable", "Settings.RevenueCatCustomerId", fallback: "RevenueCat Customer ID")
+    /// Show Hidden Albums
+    public static let showHiddenAlbums = L10n.tr("Localizable", "Settings.ShowHiddenAlbums", fallback: "Show Hidden Albums")
     /// Version
     public static let version = L10n.tr("Localizable", "Settings.Version", fallback: "Version")
     public enum HiddenAlbumsModal {
@@ -2301,6 +2505,20 @@ public enum L10n {
       /// Move your albums to iCloud?
       public static let migrateAlbumsTitle = L10n.tr("Localizable", "Settings.ICloudBackupAndSync.MigrateAlbumsTitle", fallback: "Move your albums to iCloud?")
     }
+    public enum MacAutoLock {
+      /// 15 minutes
+      public static let fifteenMinutes = L10n.tr("Localizable", "Settings.MacAutoLock.FifteenMinutes", fallback: "15 minutes")
+      /// 5 minutes
+      public static let fiveMinutes = L10n.tr("Localizable", "Settings.MacAutoLock.FiveMinutes", fallback: "5 minutes")
+      /// Never
+      public static let never = L10n.tr("Localizable", "Settings.MacAutoLock.Never", fallback: "Never")
+      /// 1 hour
+      public static let oneHour = L10n.tr("Localizable", "Settings.MacAutoLock.OneHour", fallback: "1 hour")
+      /// 1 minute
+      public static let oneMinute = L10n.tr("Localizable", "Settings.MacAutoLock.OneMinute", fallback: "1 minute")
+      /// Lock After Inactivity
+      public static let title = L10n.tr("Localizable", "Settings.MacAutoLock.Title", fallback: "Lock After Inactivity")
+    }
   }
   public enum SettingsView {
     /// ./Encamera/Settings/SettingsView.swift
@@ -2337,6 +2555,8 @@ public enum L10n {
     public static let savedSubtitle = L10n.tr("Localizable", "ShareExtension.SavedSubtitle", fallback: "Return to Encamera to finish saving.")
     /// ShareViewController.swift
     public static let savedTitle = L10n.tr("Localizable", "ShareExtension.SavedTitle", fallback: "Share successful")
+    /// Switch to Encamera to choose an album.
+    public static let switchToEncamera = L10n.tr("Localizable", "ShareExtension.SwitchToEncamera", fallback: "Switch to Encamera to choose an album.")
   }
   public enum SplashScreen {
     /// Secure Your Memories
@@ -2455,6 +2675,26 @@ public enum L10n {
     }
     /// iCloud synced
     public static let upToDate = L10n.tr("Localizable", "SyncStatusBar.UpToDate", fallback: "iCloud synced")
+  }
+  public enum SystemSettings {
+    /// System Settings links on a Mac: shown when a pane can't be opened, or has no per-app switch
+    public static let couldNotOpenTitle = L10n.tr("Localizable", "SystemSettings.CouldNotOpenTitle", fallback: "Couldn’t Open System Settings")
+    /// Touch ID
+    public static let touchIDTitle = L10n.tr("Localizable", "SystemSettings.TouchIDTitle", fallback: "Touch ID")
+    public enum Instructions {
+      /// Open System Settings, choose Privacy & Security, and check the settings for Encamera.
+      public static let app = L10n.tr("Localizable", "SystemSettings.Instructions.App", fallback: "Open System Settings, choose Privacy & Security, and check the settings for Encamera.")
+      /// A Mac has no per-app Touch ID switch. To unlock Encamera with Touch ID, open System Settings, choose Touch ID & Password, and add a fingerprint.
+      public static let biometrics = L10n.tr("Localizable", "SystemSettings.Instructions.Biometrics", fallback: "A Mac has no per-app Touch ID switch. To unlock Encamera with Touch ID, open System Settings, choose Touch ID & Password, and add a fingerprint.")
+      /// Open System Settings, choose Privacy & Security, then Camera, and allow Encamera.
+      public static let camera = L10n.tr("Localizable", "SystemSettings.Instructions.Camera", fallback: "Open System Settings, choose Privacy & Security, then Camera, and allow Encamera.")
+      /// Open System Settings, click your name at the top of the sidebar, then choose iCloud.
+      public static let iCloud = L10n.tr("Localizable", "SystemSettings.Instructions.ICloud", fallback: "Open System Settings, click your name at the top of the sidebar, then choose iCloud.")
+      /// Open System Settings, choose Privacy & Security, then Microphone, and allow Encamera.
+      public static let microphone = L10n.tr("Localizable", "SystemSettings.Instructions.Microphone", fallback: "Open System Settings, choose Privacy & Security, then Microphone, and allow Encamera.")
+      /// Open System Settings, choose Privacy & Security, then Photos, and allow Encamera.
+      public static let photos = L10n.tr("Localizable", "SystemSettings.Instructions.Photos", fallback: "Open System Settings, choose Privacy & Security, then Photos, and allow Encamera.")
+    }
   }
   public enum TaskDetailCard {
     /// Please grant access to your Photos library in Settings to delete imported photos.

@@ -15,13 +15,16 @@
 //  until a later pass moves it, so the folder stays.
 //
 //  The folder must be empty in every form. Its listing on disk counts every
-//  entry but the marker, hidden files and `.icloud` placeholders included, and
-//  `NSMetadataQuery` must report nothing either, which covers a file iCloud knows
-//  of that has not reached this device's listing. A listing that cannot be read
-//  keeps the folder. The removal is a coordinated delete of the folder that
-//  lists it once more inside the coordinated block and removes nothing if
-//  anything new is there. That narrows, but does not close, the window in which
-//  an older build on another device adds a file this device has not heard of yet.
+//  entry but the marker and the Finder's own files
+//  (`ICloudDriveFolderIgnorableNames`: `.DS_Store`, `Icon\r`, `.localized`),
+//  other hidden files and `.icloud` placeholders included, and `NSMetadataQuery`
+//  must report nothing else either, which covers a file iCloud knows of that has
+//  not reached this device's listing. A listing that cannot be read keeps the
+//  folder. The removal is a coordinated delete of the folder that lists it once
+//  more inside the coordinated block and removes nothing if anything new is
+//  there; otherwise it removes the Finder's files, then the folder. That
+//  narrows, but does not close, the window in which an older build on another
+//  device adds a file this device has not heard of yet.
 //
 //  The order is: remove the folder, stop its watch, delete the plan, drop the
 //  link. A process that dies after the folder is removed leaves a link to a
@@ -61,7 +64,8 @@ public protocol ICloudDriveAlbumFolderContents: Sendable {
 
     /// Removes `folder` under a coordinated delete. Inside the coordinated block
     /// the folder is listed again and removed only if `holdsNothingElse` accepts
-    /// that listing. Returns whether the folder is gone.
+    /// that listing; the Finder's files (`ICloudDriveFolderIgnorableNames`) are
+    /// then removed before the folder. Returns whether the folder is gone.
     func removeFolder(_ folder: URL, ifStillHolding holdsNothingElse: ([String]) -> Bool) throws -> Bool
 }
 
@@ -99,6 +103,7 @@ public struct ICloudDriveAlbumFolderDiskContents: ICloudDriveAlbumFolderContents
                 return
             }
             guard holdsNothingElse(names) else { return }
+            removeICloudDriveFolderIgnorableFiles(under: coordinatedURL)
             do {
                 try FileManager.default.removeItem(at: coordinatedURL)
                 removed = true
@@ -414,9 +419,12 @@ public final class ICloudDriveAlbumFinish: DebugPrintable {
         return .removed
     }
 
-    /// The entries of a listing that are not the marker, in either form.
+    /// The entries of a listing that are neither the marker, in either form, nor
+    /// a file the Finder writes (`ICloudDriveFolderIgnorableNames`).
     private static func contents(_ names: [String]) -> [String] {
-        names.filter { !ICloudDriveAlbumMarkerFile.isMarkerFileName($0) }
+        names.filter {
+            !ICloudDriveAlbumMarkerFile.isMarkerFileName($0) && !ICloudDriveFolderIgnorableNames.contains($0)
+        }
     }
 
     private static func iCloudDriveComponentCount(_ entries: [MediaIndexEntry]) -> Int {

@@ -81,7 +81,8 @@ public enum LockScreenState: Equatable {
         /// The app's Face ID permission is off; only Settings can undo it.
         case openSettings
         /// The fix happens outside the app (enrol a face or fingerprint, unlock
-        /// the device); re-probe when the user comes back.
+        /// the device, reconnect or pair a Magic Keyboard with Touch ID, open
+        /// the MacBook); re-probe when the user comes back.
         case retry
         /// Nothing on this device can ever unlock the account and no passcode
         /// can sync in, so the reset is the only thing to offer.
@@ -109,7 +110,7 @@ public enum LockScreenState: Equatable {
             return .openSettings
         case .noHardware:
             return .resetOnly
-        case .notEnrolled, .unavailable:
+        case .notEnrolled, .accessoryNotPaired, .accessoryDisconnected, .unavailable:
             return .retry
         }
     }

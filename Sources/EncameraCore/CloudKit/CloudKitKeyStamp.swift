@@ -96,9 +96,17 @@ public enum CloudKitKeyStamp: DebugPrintable {
     ///
     /// `storedKeysSnapshot` lets a caller migrating a whole album read the key library
     /// once instead of once per item; the keychain query is the expensive part of this.
+    ///
+    /// A file whose bytes are not on this device throws
+    /// `FileAccessError.iCloudFileNotDownloaded` without being read. It is not a
+    /// `Failure`: the file is neither missing a key nor unreadable, only not here yet.
     public static func proveKey(forCiphertextAt url: URL,
                                 keyManager: KeyManager,
                                 storedKeysSnapshot: [PrivateKey]? = nil) async throws -> ProvenKey {
+        guard !UndownloadedFiles.needsDownload(url) else {
+            printDebug("proveKey NOT DOWNLOADED file=\(url.lastPathComponent)")
+            throw FileAccessError.iCloudFileNotDownloaded(status: iCloudFileStatusUtil.getStatus(for: url))
+        }
         switch await KeyDiscovery.discoverKeyOutcome(for: url,
                                                      keyManager: keyManager,
                                                      storedKeysSnapshot: storedKeysSnapshot) {

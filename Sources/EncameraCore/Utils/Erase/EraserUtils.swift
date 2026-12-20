@@ -261,7 +261,13 @@ struct DefaultLocalDataEraser: LocalDataErasing, DebugPrintable {
         }
     }
 
-    /// Removes every child of `directory` except the preserved names.
+    /// Removes every child of `directory` except the names in
+    /// `EraserUtils.residualSweepSkippedNames` and symbolic links, at every depth.
+    ///
+    /// A symbolic link is never deleted or followed. In a Mac container,
+    /// `Desktop`, `Downloads`, `Pictures`, `Library/Keychains` and others are
+    /// links the container manager puts there into the user's real home folder;
+    /// the link is not the app's to remove, and its target is not Encamera data.
     ///
     /// Directories are emptied and then removed, rather than removed outright.
     /// Deleting a parent wholesale is faster but takes anything preserved inside
@@ -272,14 +278,19 @@ struct DefaultLocalDataEraser: LocalDataErasing, DebugPrintable {
     /// delete has still had every file it owns taken out of it.
     private func removeContents(of directory: URL) {
         let fileManager = FileManager.default
+        let keys: Set<URLResourceKey> = [.isDirectoryKey, .isSymbolicLinkKey]
         guard let children = try? fileManager.contentsOfDirectory(at: directory,
-                                                                  includingPropertiesForKeys: [.isDirectoryKey],
+                                                                  includingPropertiesForKeys: Array(keys),
                                                                   options: []) else {
             return
         }
-        for child in children where !EraserUtils.preservedNames.contains(child.lastPathComponent) {
-            let isDirectory = (try? child.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? false
-            if isDirectory {
+        let skippedNames = EraserUtils.residualSweepSkippedNames()
+        for child in children where !skippedNames.contains(child.lastPathComponent) {
+            // Resource values describe the link itself, never its target.
+            // `removeItem` on a link also removes only the link.
+            let values = try? child.resourceValues(forKeys: keys)
+            if values?.isSymbolicLink == true { continue }
+            if values?.isDirectory == true {
                 removeContents(of: child)
                 if (try? fileManager.contentsOfDirectory(atPath: child.path))?.isEmpty == true {
                     try? fileManager.removeItem(at: child)
@@ -361,6 +372,44 @@ public struct EraserUtils {
         "SystemData",
         ".com.apple.mobile_container_manager.metadata.plist"
     ]
+
+    /// Folders the system creates and maintains inside a Mac app container:
+    /// `Library/Application Scripts`, `Library/HTTPStorages`, `Library/WebKit`
+    /// and `Library/Saved Application State`. Not Encamera data. Skipped, with
+    /// everything under them, by the residual sweep and its verifier on a Mac
+    /// only; on iOS the sweep's behaviour is unchanged.
+    public static let macSystemOwnedNames: Set<String> = [
+        "Application Scripts",
+        "HTTPStorages",
+        "WebKit",
+        "Saved Application State"
+    ]
+
+    /// Whether this process runs on a Mac (natively or as Mac Catalyst).
+    static var runsOnMac: Bool {
+        #if os(macOS) || targetEnvironment(macCatalyst)
+        return true
+        #else
+        return false
+        #endif
+    }
+
+    /// Keys a container walk prefetches.
+    static let containerWalkKeys: [URLResourceKey] = [.isRegularFileKey, .isDirectoryKey, .isSymbolicLinkKey]
+
+    /// Whether `url` itself is a symbolic link (the link is not resolved). The
+    /// residual sweep never deletes or follows one, so the verifiers never count
+    /// one as residue; `FileManager`'s enumerator does not descend into a linked
+    /// directory either.
+    static func isSymbolicLink(_ url: URL) -> Bool {
+        (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]))?.isSymbolicLink == true
+    }
+
+    /// Names the residual sweep and its verifier leave alone, at any depth:
+    /// `preservedNames`, plus `macSystemOwnedNames` on a Mac.
+    static func residualSweepSkippedNames(onMac: Bool = runsOnMac) -> Set<String> {
+        onMac ? preservedNames.union(macSystemOwnedNames) : preservedNames
+    }
 
 
     public var keyManager: KeyManager

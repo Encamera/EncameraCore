@@ -37,11 +37,11 @@ public enum MultiDeviceDisableWarning {
             .map { $0.name.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
 
-        // Deduplicated because `DeviceIDProvider.deviceName()` is
-        // `UIDevice.current.name`, which on iOS 16+ without the
-        // user-assigned-device-name entitlement is the generic model string —
-        // every entry can literally be "iPhone". Listing "iPhone, iPhone" reads
-        // like a bug; one "iPhone" under an "including …" phrasing stays true.
+        // Deduplicated because `DeviceIDProvider.deviceName()` is generic
+        // without the user-assigned-device-name entitlement: the model string
+        // on iOS 16+ and the model family on a Mac. Every entry can literally
+        // be "iPhone" (or "Mac"). Listing "iPhone, iPhone" reads like a bug;
+        // one "iPhone" under an "including …" phrasing stays true.
         var seen: Set<String> = []
         return names.filter { seen.insert($0).inserted }
     }

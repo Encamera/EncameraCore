@@ -185,6 +185,7 @@
 "AlbumDetailView.InsufficientSpaceContinue" = "Continue Until Full";
 "AlbumDetailView.InsufficientSpaceChangeSelection" = "Change Selection";
 "AlbumDetailView.ImportStoppedForSpaceToast" = "Imported %@ of %@. This device is full.";
+"AlbumDetailView.DropRejectedToast" = "%@ dropped %@ couldn't be imported. Only photos and videos can be added to an album.";
 "AlbumDetailView.ImportsNotResumedTitle" = "Some Items Weren't Imported";
 "AlbumDetailView.ImportsNotResumedMessage" = "%@ items from an earlier import couldn't be found again, so they weren't imported.";
 "AlbumDetailView.ImportsNotResumedRepickMessage" = "%@ items from an earlier import couldn't be found again, so they weren't imported. Choose the photos again to import them.";
@@ -211,6 +212,8 @@
 "AlbumDetailView.DisableCover" = "Remove Album Cover";
 "AlbumDetailView.HideAlbumRowTitle" = "Hide Album";
 "AlbumDetailView.UnhideAlbumRowTitle" = "Unhide";
+"AlbumDetailView.AlbumOptions" = "Album Options";
+"AlbumCardMenu.Open" = "Open";
 "AlbumDetailView.StorageMenuSubtitle" = "Saved on %@";
 "AlbumDetailView.StorageLocationThisDevice" = "this device";
 /* ./Encamera/KeyManagement/AlbumCell.swift */
@@ -308,6 +311,7 @@
 "ShareExtension.SavedTitle" = "Share successful";
 "ShareExtension.SavedSubtitle" = "Return to Encamera to finish saving.";
 "ShareExtension.OpenEncamera" = "Open Encamera";
+"ShareExtension.SwitchToEncamera" = "Switch to Encamera to choose an album.";
 "ShareExtension.FailedTitle" = "Couldn't share to Encamera";
 "ShareExtension.FailedSubtitle" = "Nothing you shared could be saved. Try sharing it again.";
 
@@ -412,11 +416,18 @@
 "Settings.BannersCleared" = "Banners Cleared";
 "Settings.BannersClearedMessage" = "All dismissed banners have been reset and will appear again.";
 "Settings.HiddenAlbums" = "Hidden Albums";
+"Settings.ShowHiddenAlbums" = "Show Hidden Albums";
 "Settings.HiddenAlbumsModal.Title" = "Your hidden albums";
 "Settings.HiddenAlbumsModal.Subtitle" = "Access them by creating a new album with the exact same name";
 "Settings.HiddenAlbumsModal.AlbumsCount" = "%@ ALBUMS";
 "Settings.LoopVideos" = "Loop Videos";
 "Settings.ImportMediaMetadata" = "Import Photo Metadata";
+"Settings.MacAutoLock.Title" = "Lock After Inactivity";
+"Settings.MacAutoLock.OneMinute" = "1 minute";
+"Settings.MacAutoLock.FiveMinutes" = "5 minutes";
+"Settings.MacAutoLock.FifteenMinutes" = "15 minutes";
+"Settings.MacAutoLock.OneHour" = "1 hour";
+"Settings.MacAutoLock.Never" = "Never";
 "MediaSelectionTray.SelectMedia" = "Select";
 "MediaSelectionTray.ItemSelected" = "Selected";
 
@@ -432,6 +443,7 @@
 "FooterView.Slideshow.ThreeSeconds" = "3 Seconds";
 "FooterView.Slideshow.FiveSeconds" = "5 Seconds";
 "FooterView.Slideshow.FifteenSeconds" = "15 Seconds";
+"FooterView.Info" = "Info";
 
 "ProgressView.FileLoadedSuccessfully" = "File loaded successfully";
 
@@ -777,6 +789,7 @@
 "AlbumErrorDrawer.StorageChangeNeedsKeyMessage" = "The key for some items in this album isn’t on this device. Add the key, then try again.";
 "AlbumErrorDrawer.CancelMoveTitle" = "Couldn’t Cancel Move";
 "AlbumErrorDrawer.ShareTitle" = "Couldn’t Share";
+"AlbumErrorDrawer.ExportTitle" = "Couldn’t Export";
 "AlbumErrorDrawer.SelectAllTitle" = "Couldn’t Select All";
 "AlbumErrorDrawer.SelectAllMessage" = "Not every item in the album could be loaded. Try again.";
 "AlbumErrorDrawer.DeleteOriginalsTitle" = "Couldn’t Delete Originals";
@@ -796,6 +809,8 @@
 "BiometricAvailability.CannotUnlock.NoHardwareSyncOff" = "This device has no Face ID or Touch ID, and no passcode is set. Reset Encamera to start over.";
 "BiometricAvailability.CannotUnlock.Unavailable" = "Face ID or Touch ID isn't available right now, and no passcode is set. Try again later, or add a passcode on your other device.";
 "BiometricAvailability.CannotUnlock.UnavailableSyncOff" = "Face ID or Touch ID isn't available right now, and no passcode is set.";
+"BiometricAvailability.CannotUnlock.AccessoryNotPaired" = "Pair a Magic Keyboard with Touch ID with this Mac to use Touch ID.";
+"BiometricAvailability.CannotUnlock.AccessoryDisconnected" = "Connect your Magic Keyboard with Touch ID, or open your MacBook, to use Touch ID.";
 
 /* ./Encamera/Settings/SettingsView.swift */
 "SettingsView.UnknownError" = "Unknown error";
@@ -932,6 +947,25 @@
 "ZipExport.Cancel" = "Cancel";
 "ZipExport.Close" = "Close";
 "ZipExport.Error" = "Error creating zip: %@";
+
+/* MediaExport - Save decrypted copies through a save panel (Mac) */
+"MediaExport.Export" = "Export…";
+
+/* MenuCommands - Titles in the menu bar (Mac and iPad with a keyboard) */
+"MenuCommands.Settings" = "Settings…";
+"MenuCommands.LockEncamera" = "Lock Encamera";
+"MenuCommands.ImportFromPhotos" = "Import from Photos…";
+"MenuCommands.ImportFiles" = "Import Files…";
+"MenuCommands.Larger" = "Larger";
+"MenuCommands.Smaller" = "Smaller";
+
+/* OpenedFile - An .encimage or .encvideo opened from Finder, Files or another app */
+"OpenedFile.ErrorTitle" = "Can't Open This File";
+"OpenedFile.NoKnownKey" = "None of the keys on this device can decrypt this file. It was encrypted with a key this device doesn't have.";
+"OpenedFile.Unreadable" = "This file isn't a readable Encamera photo or video. It may be damaged.";
+"OpenedFile.NotDownloaded" = "This file is still in iCloud. Wait for it to download, then open it again.";
+"OpenedFile.CouldNotRead" = "Encamera couldn't read this file.";
+"OpenedFile.NotEncryptedMedia" = "Encamera can only open .encimage and .encvideo files.";
 
 /* ZipExport Error Messages */
 "ZipExportError.NoMediaToExport" = "No media selected for export.";
@@ -1181,6 +1215,8 @@
 "CameraCapture.VideoSaveFailedMessage" = "Encamera couldn't save this video. The recording is still on this device, unencrypted, until you save it again or delete it.";
 "CameraCapture.TryAgain" = "Try Again";
 "CameraCapture.DeleteCapture" = "Delete";
+"CameraCapture.NoCameraAvailable" = "No camera available";
+"CameraCapture.NoCameraAvailableMessage" = "Encamera couldn't start a camera on this device.";
 "CameraCapture.MicrophoneAccessDenied" = "Microphone access denied, tap to open Settings";
 "CameraCapture.VideoResolution" = "Resolution";
 "CameraCapture.VideoFrameRate" = "Frame Rate";
@@ -1190,6 +1226,71 @@
 "RecoveryKey.Intro.Row1" = "Your recovery key is needed to recover your media on a new device";
 "RecoveryKey.Intro.Row2" = "Keep it somewhere safe, like a password manager";
 "RecoveryKey.Intro.Row3" = "If you lose it, we can't recover your media for you";
+
+/* System Settings links on a Mac: shown when a pane can't be opened, or has no per-app switch */
+"SystemSettings.CouldNotOpenTitle" = "Couldn’t Open System Settings";
+"SystemSettings.TouchIDTitle" = "Touch ID";
+"SystemSettings.Instructions.Photos" = "Open System Settings, choose Privacy & Security, then Photos, and allow Encamera.";
+"SystemSettings.Instructions.Camera" = "Open System Settings, choose Privacy & Security, then Camera, and allow Encamera.";
+"SystemSettings.Instructions.Microphone" = "Open System Settings, choose Privacy & Security, then Microphone, and allow Encamera.";
+"SystemSettings.Instructions.ICloud" = "Open System Settings, click your name at the top of the sidebar, then choose iCloud.";
+"SystemSettings.Instructions.App" = "Open System Settings, choose Privacy & Security, and check the settings for Encamera.";
+"SystemSettings.Instructions.Biometrics" = "A Mac has no per-app Touch ID switch. To unlock Encamera with Touch ID, open System Settings, choose Touch ID & Password, and add a fingerprint.";
+
+/* Name this Mac gives itself in the device list other devices show */
+"DeviceName.Mac" = "Mac";
+"DeviceName.MacBookPro" = "MacBook Pro";
+"DeviceName.MacBookAir" = "MacBook Air";
+"DeviceName.IMac" = "iMac";
+"DeviceName.MacMini" = "Mac mini";
+
+/* Mac variants of copy that assumes an iPhone: "click" for "tap", System Settings for Settings, Touch ID for Face ID, and Wi-Fi or Ethernet for Wi-Fi. Each key is "MacCopy." followed by the key it replaces on a Mac. */
+"MacCopy.BiometricMethod.Generic" = "Touch ID";
+"MacCopy.BiometricMethod.DisabledOpenSettings" = "%1$@ isn't available right now. Open your MacBook or connect your Magic Keyboard with Touch ID, and make sure %1$@ is set up in System Settings.";
+/* The macOS Touch ID sheet shows this after "“Encamera” is trying to", so it starts in lowercase. */
+"MacCopy.BiometricPrompt.Reason" = "unlock your encrypted photos and videos";
+"MacCopy.BiometricsFailed" = "Touch ID didn't work";
+"MacCopy.BiometricsUnavailable" = "Touch ID isn't available";
+"MacCopy.BiometricAvailability.GenericName" = "Touch ID";
+"MacCopy.BiometricAvailability.FaceIDOrTouchID" = "Touch ID";
+"MacCopy.BiometricAvailability.CannotUnlock.NotEnrolled" = "%@ isn't set up on this Mac. Set it up in System Settings, or add a passcode on your other device.";
+"MacCopy.BiometricAvailability.CannotUnlock.NoHardware" = "This Mac has no Touch ID, and no passcode is set. To proceed, add a passcode on your other device.";
+"MacCopy.BiometricAvailability.CannotUnlock.NotEnrolledSyncOff" = "%@ isn't set up on this Mac. Set it up in System Settings, then try again.";
+"MacCopy.BiometricAvailability.CannotUnlock.NoHardwareSyncOff" = "This Mac has no Touch ID, and no passcode is set. Reset Encamera to start over.";
+"MacCopy.BiometricAvailability.CannotUnlock.Unavailable" = "Touch ID isn't available right now, and no passcode is set. Try again later, or add a passcode on your other device.";
+"MacCopy.BiometricAvailability.CannotUnlock.UnavailableSyncOff" = "Touch ID isn't available right now, and no passcode is set.";
+"MacCopy.OpenSettings" = "Open System Settings";
+"MacCopy.EraseProgress.CompleteMessage" = "Everything was deleted and verified. Click Finish to restart Encamera.";
+"MacCopy.EraseProgress.ProblemsMessage" = "Some steps could not be verified. Follow the hints below, then click Finish to restart Encamera.";
+"MacCopy.EraseProgress.Reset.CompleteMessage" = "Your passcode, keys and settings were removed and verified. Your encrypted photos and videos were kept. Click Finish to restart Encamera.";
+"MacCopy.AlbumDetailView.LargeImportWarningMessage" = "Leave Encamera open and connected to Wi-Fi or Ethernet for best results.";
+"MacCopy.HideAlbumTutorial.SubheadingText1" = "Open the album's menu and click Hide Album. Hidden albums don't appear in your album list.";
+"MacCopy.CloudKitMigration.AlertMessage" = "This uploads %@ items (%@) to iCloud and can take about %@. Stay on Wi-Fi or Ethernet and keep Encamera open — you can switch apps, but don't quit Encamera. Your files stay end-to-end encrypted.";
+"MacCopy.CloudKitMigration.DriveAlertMessage" = "Moving %@ items (%@) off iCloud Drive downloads them to this Mac and then uploads them to iCloud, so every file travels twice — about %@ on a good connection. The move runs only on Wi-Fi or Ethernet and waits while you're on a Personal Hotspot. Keep Encamera open; you can switch apps, but don't quit Encamera. Your files stay end-to-end encrypted.";
+"MacCopy.CloudKitMigration.AccountUnavailableMessage" = "Sign in to iCloud in System Settings, then resume the move.";
+"MacCopy.CloudKitMigration.FailedMessage" = "Something went wrong: %@. You may need to be connected to Wi-Fi or Ethernet to continue. You can resume the move.";
+"MacCopy.CloudKitMigration.BannerMessage" = "Everything is still on this Mac. Click to continue or cancel.";
+"MacCopy.CloudKitMigration.PartialMoveToLocalMessage" = "The album is still in iCloud. Click to continue or cancel.";
+"MacCopy.CloudKitMigration.FinishingICloudCleanupMessage" = "The move hasn't completely finished. Click to continue or cancel.";
+"MacCopy.CloudKitMigration.OverlayKeepOpen" = "Keep Encamera open. You can switch apps, but don't quit Encamera. You may need to be connected to Wi-Fi or Ethernet for this to complete.";
+"MacCopy.CloudKitMigration.MigrationScreenUseCellular" = "Use Any Network";
+"MacCopy.CloudKitMigration.MigrationScreenUseWifiOnly" = "Use Wi-Fi or Ethernet Only";
+"MacCopy.CloudKitMigration.MigrationBannerPausedAccountUnavailable" = "Paused until you sign in to iCloud in System Settings.";
+"MacCopy.CloudKitMigration.MigrationBannerPausedWaitingForWiFi" = "Paused until your Mac is on Wi-Fi or Ethernet. A Personal Hotspot doesn't count.";
+"MacCopy.CloudKitMigration.MigrationBannerAwaitingResume" = "Close this screen and click the upgrade banner to resume.";
+"MacCopy.CloudKitMigration.MigrationBannerQuotaOpenSettings" = "Open System Settings";
+"MacCopy.CloudKitMigration.TaskRowPausedWiFiTitle" = "Upgrade paused: need Wi-Fi or Ethernet";
+"MacCopy.CloudKitMigration.TaskRowAwaitingResumeTitle" = "Upgrade paused: click to resume";
+"MacCopy.TaskDetailCard.GrantAccessMessage" = "Please grant access to your Photos library in System Settings to delete imported photos.";
+"MacCopy.TaskDetailCard.LimitedAccessMessage" = "With limited photo access, only photos you've selected can be deleted. To delete all imported photos, please grant full Photos library access in System Settings.";
+"MacCopy.CustomPhotoPicker.SwipeInstruction" = "Click Select, then click or drag across photos to select several";
+"MacCopy.CustomPhotoPicker.GrantAccessMessage" = "Please grant full access to your Photos library to select photos here. You can change this in System Settings.";
+"MacCopy.CustomPhotoPicker.EmptyDeniedMessage" = "Encamera needs access to your Photos library to import photos. You can turn it on in System Settings.";
+"MacCopy.CustomPhotoPicker.EmptyDeniedButton" = "Open System Settings";
+"MacCopy.EncameraDrawerFactory.FirstImportExplainerDrawer.DeleteFromCameraRoll" = "Delete from Photos Library";
+"MacCopy.AlbumErrorDrawer.DeleteOriginalsNoAccessMessage" = "Give Encamera full access to Photos in System Settings to delete the originals.";
+"MacCopy.GuidedSync.TimeoutBody" = "Your key hasn't arrived yet. Make sure iCloud Keychain is turned on on both devices: on a Mac, open System Settings, click your name, then iCloud → Passwords & Keychain; on an iPhone or iPad, open Settings → iCloud → Passwords & Keychain. Then try again.";
+"MacCopy.MissingKey.AlbumBannerSubtitle" = "Click to add the key";
 
 /* PhotoEditor */
 "PhotoEditor.Done" = "Done";

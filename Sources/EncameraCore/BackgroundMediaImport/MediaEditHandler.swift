@@ -353,9 +353,8 @@ public class MediaEditHandler: DebugPrintable {
             outputExtension = "jpg"
         }
 
-        let dir = URL.tempMediaDirectory
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let tempURL = dir
+        try FileManager.default.createDirectory(at: URL.tempMediaDirectory, withIntermediateDirectories: true)
+        let tempURL = URL.tempMediaDirectory
             .appendingPathComponent(UUID().uuidString)
             .appendingPathExtension(outputExtension)
 
@@ -438,9 +437,8 @@ public class MediaEditHandler: DebugPrintable {
         videoComposition.frameDuration = CMTime(value: 1, timescale: frameRateTimescale)
         videoComposition.renderSize = newSize
 
-        let dir = URL.tempMediaDirectory
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let outputURL = dir
+        try FileManager.default.createDirectory(at: URL.tempMediaDirectory, withIntermediateDirectories: true)
+        let outputURL = URL.tempMediaDirectory
             .appendingPathComponent(UUID().uuidString)
             .appendingPathExtension("mov")
 

@@ -44,4 +44,13 @@ Run that from the repo root, and run `xcodegen generate` first if you added or r
 - A test that genuinely needs the app host calls `skipUnlessAppHosted("<why>")` at the top, so the Mac run reports a skip rather than a failure.
 - After touching platform code, run `swift build` here and build the app for iOS. One passing doesn't prove the other.
 
+## Locking on a Mac
+
+- On a Mac, "locked" means the vault is locked (`VaultLockPolicy` asked `DeviceAuthManager` to deauthorize) or the keybag is locked. The Mac's screen lock is a different thing: no public API reports it, and `protectedDataWillBecomeUnavailable` is not guaranteed to arrive with it.
+- A `WhenUnlocked` keychain read can fail with `errSecInteractionNotAllowed` in the middle of a session after the screen locks ([DTS, forum 729835](https://developer.apple.com/forums/thread/729835)). Treat that as "unknown, try again later", never as "the item is missing".
+- Keychain results from native `swift test` are not evidence for Mac Catalyst. The test process has no app entitlements and no sandbox, and the Catalyst app reads the data-protection keychain. Check keychain behaviour on a signed Catalyst build.
+- The idle timeout is the user's "Lock After Inactivity" setting (`MacAutoLockTimeout`, a device-local key that never syncs). `MacAutoLockTimeout.bind(to:)` feeds it to the policy through `setIdleTimeout(_:)`, which restarts the idle timer.
+- `VaultLockPolicy` is the only place that decides when to lock. Add a trigger there, with a test in `VaultLockPolicyTests`, instead of observing lifecycle notifications in another type.
+- During a biometric evaluation `DeviceAuthManager` holds back only `.enteredBackground`, so the lock screen's own unlock is not torn down. An evaluation that started while the vault was already unlocked (Settings, onboarding) applies a background that arrived during it when it ends, whatever its result, so the app never comes back unlocked. Every other request locks at once, cancels the sheet, and turns the evaluation's result into `false`, so a success never overrides a lock.
+
 Area guides with more rules: `Sources/EncameraCore/CloudKit/AGENTS.md` (sync and migration) and `../Documentation/multi-device-keys/AGENTS.md` (the key plane).

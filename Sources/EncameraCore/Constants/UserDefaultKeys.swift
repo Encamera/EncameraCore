@@ -27,7 +27,13 @@ public enum UserDefaultKey {
     case defaultStorageLocation
     case showPushNotificationPrompt
     case passcodeType
+    /// The gallery grid's column count on iPhone and iPad, synced between devices.
+    /// A Mac reads it once to convert into `gridTargetCellWidth` and never writes it.
     case gridZoomLevel
+    /// The gallery cell width, in points, the user has zoomed to on this Mac.
+    /// Unset means the idiom's default. iPhone and iPad never write it. See
+    /// `GalleryGridLayout`.
+    case gridTargetCellWidth
     case gridSortOption
     case loopVideos
     /// Whether imports read capture metadata (date, location, camera, etc.)
@@ -109,6 +115,12 @@ public enum UserDefaultKey {
     case reviewPromptRequestedInVersion
     /// When the review prompt was last requested, in any version.
     case reviewPromptLastRequestedAt
+    /// How long the Mac app may sit idle before the vault locks, as a
+    /// `MacAutoLockTimeout` raw value. Unset means `MacAutoLockTimeout.default`.
+    case macAutoLockTimeout
+    /// The Mac has made its one first-launch check for a StoreKit purchase
+    /// RevenueCat doesn't know about yet. See `FirstMacLaunchEntitlementSync`.
+    case macFirstLaunchEntitlementSyncDone
 
     var rawValue: String {
         switch self {
@@ -205,7 +217,15 @@ public enum UserDefaultKey {
              .reviewPromptVersion,
              .reviewPromptQualifyingActionCount,
              .reviewPromptRequestedInVersion,
-             .reviewPromptLastRequestedAt:
+             .reviewPromptLastRequestedAt,
+             // Only a Mac has an idle lock; an iPhone locks when it leaves the
+             // foreground, so the value means nothing on another device.
+             .macAutoLockTimeout,
+             // Each install has its own anonymous RevenueCat user, so each Mac
+             // makes its own one-time check.
+             .macFirstLaunchEntitlementSyncDone,
+             // The right cell width depends on this device's screen.
+             .gridTargetCellWidth:
             return false
         }
     }

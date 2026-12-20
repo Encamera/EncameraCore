@@ -79,6 +79,13 @@ public enum BiometricAvailability: Equatable {
     case notEnrolled
     case lockedOut
     case noHardware
+    /// Mac only: this Mac can use Touch ID only through a Magic Keyboard with
+    /// Touch ID, and none is paired (LocalAuthentication code -12).
+    case accessoryNotPaired
+    /// Mac only: Touch ID is paired but out of reach right now, because the
+    /// Magic Keyboard is disconnected or the MacBook's lid is closed (code
+    /// -13, or code -6 with Touch ID reported).
+    case accessoryDisconnected
     case unavailable(code: Int)
 
     /// Whether the Settings biometrics row should exist at all. It shows
@@ -88,9 +95,9 @@ public enum BiometricAvailability: Equatable {
     /// States the app can do nothing about hide the row entirely.
     public var showsToggleRow: Bool {
         switch self {
-        case .available, .deniedBySystemSettings, .lockedOut:
+        case .available, .deniedBySystemSettings, .lockedOut, .accessoryDisconnected:
             return true
-        case .notEnrolled, .noHardware, .unavailable:
+        case .notEnrolled, .noHardware, .accessoryNotPaired, .unavailable:
             return false
         }
     }
@@ -104,6 +111,8 @@ public enum BiometricAvailability: Equatable {
         case .notEnrolled: return "notEnrolled"
         case .lockedOut: return "lockedOut"
         case .noHardware: return "noHardware"
+        case .accessoryNotPaired: return "accessoryNotPaired"
+        case .accessoryDisconnected: return "accessoryDisconnected"
         case .unavailable: return "unavailable"
         }
     }
@@ -111,6 +120,12 @@ public enum BiometricAvailability: Equatable {
     /// Whether to show the "enable it in Settings" hint under the row.
     public var showsSystemSettingsHint: Bool {
         self == .deniedBySystemSettings
+    }
+
+    /// Whether to show how to bring Touch ID back within reach under the row:
+    /// reconnect the Magic Keyboard or open the MacBook.
+    public var showsTouchIDAccessoryHint: Bool {
+        self == .accessoryDisconnected
     }
 
     /// The biometry this state refers to, when the probe could tell. Lockout
@@ -132,7 +147,7 @@ public enum BiometricAvailability: Equatable {
     /// `syncEnabled` decides whether the message may send the user to another
     /// device: without sync, a passcode added elsewhere never arrives here.
     public func cannotUnlockMessage(biometry: AuthenticationMethod? = nil, syncEnabled: Bool = true) -> String {
-        let biometryName = biometry?.nameForMethod ?? L10n.BiometricAvailability.genericName
+        let biometryName = biometry?.nameForMethod ?? PlatformCopy.pick(ios: L10n.BiometricAvailability.genericName, mac: L10n.MacCopy.BiometricAvailability.genericName)
         switch self {
         case .available(let method):
             return L10n.BiometricAvailability.CannotUnlock.notEnabled(method.nameForMethod)
@@ -141,18 +156,22 @@ public enum BiometricAvailability: Equatable {
         case .deniedBySystemSettings:
             return L10n.BiometricAvailability.CannotUnlock.deniedBySystemSettings(biometryName)
         case .notEnrolled:
-            let name = biometry?.nameForMethod ?? L10n.BiometricAvailability.faceIDOrTouchID
+            let name = biometry?.nameForMethod ?? PlatformCopy.pick(ios: L10n.BiometricAvailability.faceIDOrTouchID, mac: L10n.MacCopy.BiometricAvailability.faceIDOrTouchID)
             return syncEnabled
-                ? L10n.BiometricAvailability.CannotUnlock.notEnrolled(name)
-                : L10n.BiometricAvailability.CannotUnlock.notEnrolledSyncOff(name)
+                ? PlatformCopy.pick(ios: L10n.BiometricAvailability.CannotUnlock.notEnrolled(name), mac: L10n.MacCopy.BiometricAvailability.CannotUnlock.notEnrolled(name))
+                : PlatformCopy.pick(ios: L10n.BiometricAvailability.CannotUnlock.notEnrolledSyncOff(name), mac: L10n.MacCopy.BiometricAvailability.CannotUnlock.notEnrolledSyncOff(name))
         case .noHardware:
             return syncEnabled
-                ? L10n.BiometricAvailability.CannotUnlock.noHardware
-                : L10n.BiometricAvailability.CannotUnlock.noHardwareSyncOff
+                ? PlatformCopy.pick(ios: L10n.BiometricAvailability.CannotUnlock.noHardware, mac: L10n.MacCopy.BiometricAvailability.CannotUnlock.noHardware)
+                : PlatformCopy.pick(ios: L10n.BiometricAvailability.CannotUnlock.noHardwareSyncOff, mac: L10n.MacCopy.BiometricAvailability.CannotUnlock.noHardwareSyncOff)
+        case .accessoryNotPaired:
+            return L10n.BiometricAvailability.CannotUnlock.accessoryNotPaired
+        case .accessoryDisconnected:
+            return L10n.BiometricAvailability.CannotUnlock.accessoryDisconnected
         case .unavailable:
             return syncEnabled
-                ? L10n.BiometricAvailability.CannotUnlock.unavailable
-                : L10n.BiometricAvailability.CannotUnlock.unavailableSyncOff
+                ? PlatformCopy.pick(ios: L10n.BiometricAvailability.CannotUnlock.unavailable, mac: L10n.MacCopy.BiometricAvailability.CannotUnlock.unavailable)
+                : PlatformCopy.pick(ios: L10n.BiometricAvailability.CannotUnlock.unavailableSyncOff, mac: L10n.MacCopy.BiometricAvailability.CannotUnlock.unavailableSyncOff)
         }
     }
 }
@@ -175,7 +194,7 @@ public extension AuthManager {
     /// The device's biometric method name ("Face ID", "Touch ID") for
     /// user-facing copy, or a generic "Biometrics" when the device reports none.
     var biometricMethodName: String {
-        deviceBiometryType?.nameForMethod ?? L10n.BiometricMethod.generic
+        deviceBiometryType?.nameForMethod ?? PlatformCopy.pick(ios: L10n.BiometricMethod.generic, mac: L10n.MacCopy.BiometricMethod.generic)
     }
 }
 
@@ -267,18 +286,52 @@ public class DeviceAuthManager: AuthManager {
             return .available(method)
         }
         debugPrint("biometricAvailability: canEvaluatePolicy failed, code=\(probeError?.code ?? 0) (\(probeError?.localizedDescription ?? "no error")) biometryType=\(probe.biometryType.rawValue)")
-        switch probeError?.code {
+        return Self.availability(forProbeErrorCode: probeError?.code ?? 0,
+                                 biometryType: probe.biometryType,
+                                 platform: platform)
+    }
+
+    /// LocalAuthentication's "biometry is not paired" (-12). It is macOS-only,
+    /// so Catalyst has no `LAError.Code` case for it, but it arrives at runtime.
+    nonisolated static let biometryNotPairedCode = -12
+    /// LocalAuthentication's "biometry is disconnected" (-13). macOS-only, as
+    /// above.
+    nonisolated static let biometryDisconnectedCode = -13
+
+    /// Maps a failed `canEvaluatePolicy` probe to an availability.
+    ///
+    /// The iOS table is unchanged. A Mac reaches Touch ID through its own
+    /// sensor or a Magic Keyboard with Touch ID; it has no per-app Touch ID
+    /// switch, so it never reports `.deniedBySystemSettings`.
+    nonisolated static func availability(forProbeErrorCode code: Int,
+                                         biometryType: LABiometryType,
+                                         platform: VaultLockPolicy.Platform) -> BiometricAvailability {
+        switch code {
         case LAError.biometryNotEnrolled.rawValue:
             return .notEnrolled
         case LAError.biometryNotAvailable.rawValue:
-            // The same code covers "no biometric hardware" and "the user
-            // switched Face ID off for this app"; the reported biometry type
-            // separates them.
-            return probe.biometryType == .none ? .noHardware : .deniedBySystemSettings
+            if biometryType == .none {
+                return .noHardware
+            }
+            switch platform {
+            case .iOS:
+                // The same code covers "no biometric hardware" and "the user
+                // switched Face ID off for this app"; the reported biometry
+                // type separates them.
+                return .deniedBySystemSettings
+            case .macCatalyst:
+                // Touch ID is there but out of reach: the lid is closed or
+                // the keyboard is out of range.
+                return biometryType == .touchID ? .accessoryDisconnected : .unavailable(code: code)
+            }
         case LAError.biometryLockout.rawValue:
             return .lockedOut
+        case biometryNotPairedCode where platform == .macCatalyst:
+            return .accessoryNotPaired
+        case biometryDisconnectedCode where platform == .macCatalyst:
+            return .accessoryDisconnected
         default:
-            return .unavailable(code: probeError?.code ?? 0)
+            return .unavailable(code: code)
         }
     }
 
@@ -374,10 +427,35 @@ public class DeviceAuthManager: AuthManager {
     private var generalCancellables = Set<AnyCancellable>()
     private var keyManager: KeyManager
 
+    /// Decides when the vault locks. Every request it publishes deauthorizes,
+    /// except a background during a biometric evaluation, which waits for the
+    /// evaluation to end.
+    public let lockPolicy: VaultLockPolicy
 
-    public init(keyManager: KeyManager, makeContext: @escaping () -> LAContext = { LAContext() }) {
+    /// Which biometric error table applies. Injected so tests can run the
+    /// Mac table natively.
+    let platform: VaultLockPolicy.Platform
+
+    /// Biometric evaluations whose system sheet may be up.
+    private var evaluationsInProgress = 0
+    /// Counts the lock requests applied, so an evaluation can tell that the
+    /// vault was locked while its sheet was up.
+    private var appliedLockCount = 0
+    /// Counts the backgrounds ignored because an evaluation was in progress,
+    /// so an evaluation can tell that one arrived while its sheet was up.
+    private var deferredBackgroundCount = 0
+
+    /// `lockPolicy` defaults to one for this platform on the default
+    /// notification center. It is built here rather than as a default argument,
+    /// because default arguments are evaluated outside the main actor.
+    public init(keyManager: KeyManager,
+                makeContext: @escaping () -> LAContext = { LAContext() },
+                lockPolicy: VaultLockPolicy? = nil,
+                platform: VaultLockPolicy.Platform = .current) {
         self.keyManager = keyManager
         self.makeContext = makeContext
+        self.platform = platform
+        self.lockPolicy = lockPolicy ?? VaultLockPolicy()
         setupNotificationObservers()
     }
     
@@ -446,21 +524,44 @@ public class DeviceAuthManager: AuthManager {
         case nil: break
         }
 
+        // The Touch ID sheet takes no input the policy sees, so the idle
+        // timer must not run out under it.
+        evaluationsInProgress += 1
+        lockPolicy.suspendTimers()
+        let lockCountAtStart = appliedLockCount
+        // An evaluation that starts while the vault is unlocked (Settings,
+        // onboarding) is not an unlock. A background during it still has to
+        // lock, once the sheet is gone. One that starts while locked is the
+        // unlock itself, and a background during it is ignored.
+        let startedAuthenticated = isAuthenticated
+        let backgroundCountAtStart = deferredBackgroundCount
+        var appliedDeferredBackground = false
+        func applyDeferredBackgroundIfNeeded() {
+            guard startedAuthenticated, !appliedDeferredBackground,
+                  deferredBackgroundCount != backgroundCountAtStart else { return }
+            appliedDeferredBackground = true
+            applyLock()
+        }
         defer {
-            setupNotificationObservers()
+            applyDeferredBackgroundIfNeeded()
+            evaluationsInProgress -= 1
+            lockPolicy.resumeTimers()
         }
 
         do {
             debugPrint("Attempting LA auth")
-            cancelNotificationObservers()
             // Evaluate on a fresh context. A context cached since launch can
             // silently fail to present the system UI (the documented
             // global-LAContext failure mode), and Apple advises against
             // reusing a context across evaluations in any case. The cached
             // context stays for the cheap biometry-type reads.
             invalidateContext()
-            let result = try await context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: L10n.keepYourEncryptedDataSafeByUsing(method.nameForMethod))
+            let result = try await context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: PlatformCopy.pick(ios: L10n.keepYourEncryptedDataSafeByUsing(method.nameForMethod), mac: L10n.MacCopy.BiometricPrompt.reason))
             invalidateContext()
+            applyDeferredBackgroundIfNeeded()
+            // A lock applied while the sheet was up wins over its success,
+            // even one that completed just before the lock cancelled it.
+            guard appliedLockCount == lockCountAtStart else { return false }
             return result
         } catch let localAuthError as LAError {
             debugPrint("LAError", localAuthError)
@@ -528,22 +629,34 @@ public class DeviceAuthManager: AuthManager {
 
 private extension DeviceAuthManager {
 
-    func cancelNotificationObservers() {
-        appStateCancellables.removeAll()
-    }
-    
     func setupNotificationObservers() {
-        NotificationUtils.didEnterBackgroundPublisher
-            .sink { _ in
-                // UIKit posts this on the main thread. Everything that touches
+        lockPolicy.lockRequests
+            .sink { reason in
+                // The policy publishes on the main thread, where UIKit posts
+                // the notifications behind it. Everything that touches
                 // the cached LAContext has to stay on the main actor: the
                 // evaluation path invalidates it too, and invalidating one
                 // context from two threads at once over-releases it.
                 MainActor.assumeIsolated {
-                    self.invalidateContext()
-                    self.deauthorize()
+                    // A background during a biometric evaluation must not
+                    // tear down an unlock that is still in progress. It is
+                    // recorded instead, and an evaluation that started while
+                    // the vault was unlocked applies it when it ends. Every
+                    // other request locks at once; invalidating the context
+                    // cancels a sheet that is still up.
+                    if reason == .enteredBackground, self.evaluationsInProgress > 0 {
+                        self.deferredBackgroundCount += 1
+                        return
+                    }
+                    self.applyLock()
                 }
             }.store(in: &appStateCancellables)
+    }
+
+    func applyLock() {
+        appliedLockCount += 1
+        invalidateContext()
+        deauthorize()
     }
     
 }

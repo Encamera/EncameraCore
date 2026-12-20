@@ -22,6 +22,10 @@ public class ShareMediaUtil: NSObject, DebugPrintable {
     let fileAccess: FileAccess
     var currentSharingPreview: PreviewModel?
     var preparedMediaURLs: [URL] = []
+    /// Which share sheet to build: iPhone and iPad pass every URL plus `self`
+    /// and centre the popover; the Mac passes each URL once and anchors the
+    /// popover to the button that asked for it.
+    var platform: VaultLockPolicy.Platform = .current
 
     public init(fileAccess: FileAccess, targetMedia: [InteractableMedia<EncryptedMedia>]) {
         self.targetMedia = targetMedia
@@ -127,14 +131,57 @@ extension ShareMediaUtil: UIActivityItemSource {
         }
     }
 
+    /// Points the popover (iPad, Mac) at `button`, the control that opened it.
+    public static func configurePopover(
+        for controller: UIViewController,
+        anchoredTo button: UIView
+    ) {
+        guard let popoverController = controller.popoverPresentationController else { return }
+        popoverController.sourceView = button
+        popoverController.sourceRect = button.bounds
+        popoverController.permittedArrowDirections = .any
+    }
+
+    /// The share sheet's items. On iPhone and iPad: every prepared URL, then
+    /// `self`, which adds the preview metadata. On a Mac: each prepared URL
+    /// once, the first served by `self`.
+    var activityItems: [Any] {
+        guard !preparedMediaURLs.isEmpty else { return [] }
+        switch platform {
+        case .iOS:
+            return preparedMediaURLs + [self]
+        case .macCatalyst:
+            return [self] + preparedMediaURLs.dropFirst().map { $0 as Any }
+        }
+    }
+
+    /// Positions the share sheet's popover. On iPhone and iPad it is centred
+    /// on `hostView` with no arrow. On a Mac it points at `sourceView` when
+    /// that is on screen, and is centred on `hostView` otherwise.
+    static func configureSharePopover(
+        for controller: UIActivityViewController,
+        sourceView: UIView?,
+        hostView: UIView,
+        platform: VaultLockPolicy.Platform = .current
+    ) {
+        if platform == .macCatalyst, let sourceView, sourceView.window != nil {
+            configurePopover(for: controller, anchoredTo: sourceView)
+        } else {
+            configurePopoverForIPad(activityController: controller, sourceView: hostView)
+        }
+    }
+
+    /// - Parameter sourceView: the button that asked for the sheet. On a Mac
+    ///   the popover anchors to it; on iPhone and iPad, or without one, it is
+    ///   centred on the top view.
     @MainActor
-    public func showShareSheet() async throws {
+    public func showShareSheet(from sourceView: UIView? = nil) async throws {
         guard !preparedMediaURLs.isEmpty else {
             printDebug("No media loaded")
             return
         }
 
-        let activityView = UIActivityViewController(activityItems: self.preparedMediaURLs + [self], applicationActivities: nil)
+        let activityView = UIActivityViewController(activityItems: activityItems, applicationActivities: nil)
 
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             activityView.completionWithItemsHandler = { activityType, completed, returnedItems, error in
@@ -150,11 +197,13 @@ extension ShareMediaUtil: UIActivityItemSource {
             let scene = allScenes.first { $0.activationState == .foregroundActive }
 
             if let windowScene = scene as? UIWindowScene, let currentVC = windowScene.topmostApplicationViewController {
-                ShareMediaUtil.configurePopoverForIPad(
-                    activityController: activityView,
-                    sourceView: currentVC.view
+                ShareMediaUtil.configureSharePopover(
+                    for: activityView,
+                    sourceView: sourceView,
+                    hostView: currentVC.view,
+                    platform: platform
                 )
-                
+
                 currentVC.present(activityView, animated: true, completion: nil)
             }
         }
@@ -162,11 +211,21 @@ extension ShareMediaUtil: UIActivityItemSource {
 
 
     public func activityViewControllerPlaceholderItem(_ activityViewController: UIActivityViewController) -> Any {
-        return "Encamera Media"
+        switch platform {
+        case .iOS:
+            return "Encamera Media"
+        case .macCatalyst:
+            return preparedMediaURLs.first ?? "Encamera Media"
+        }
     }
 
     public func activityViewController(_ activityViewController: UIActivityViewController, itemForActivityType activityType: UIActivity.ActivityType?) -> Any? {
-        return preparedMediaURLs
+        switch platform {
+        case .iOS:
+            return preparedMediaURLs
+        case .macCatalyst:
+            return preparedMediaURLs.first
+        }
     }
 
 

@@ -12,17 +12,33 @@ import XCTest
 
 final class AppGroupFileAccessStagingTests: XCTestCase {
 
+    private var groupContainer: URL!
     private var directory: URL!
     private var fileAccess: AppGroupFileAccess!
 
     override func setUpWithError() throws {
-        directory = FileManager.default.temporaryDirectory
+        groupContainer = FileManager.default.temporaryDirectory
             .appendingPathComponent("AppGroupFileAccessStagingTests-\(UUID().uuidString)")
-        fileAccess = AppGroupFileAccess(importDirectoryURL: directory)
+        fileAccess = AppGroupFileAccess(groupContainerURL: groupContainer)
+        directory = try XCTUnwrap(fileAccess.importDirectoryURL)
     }
 
     override func tearDownWithError() throws {
-        try? FileManager.default.removeItem(at: directory)
+        try? FileManager.default.removeItem(at: groupContainer)
+    }
+
+    func testSavedMediaLandsInTheNoindexStagingDirectory() async throws {
+        let source = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).jpeg")
+        try Data([0xFF]).write(to: source)
+        defer { try? FileManager.default.removeItem(at: source) }
+
+        let staged = try await fileAccess.save(media: CleartextMedia(source: source)) { _ in }
+
+        XCTAssertEqual(staged.deletingLastPathComponent().standardizedFileURL.path,
+                       groupContainer.appendingPathComponent("ImportImages.noindex").standardizedFileURL.path)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: groupContainer.appendingPathComponent("ImportImages").path),
+                       "nothing is staged in the old directory")
+        XCTAssertEqual(fileAccess.pendingMediaURLs().map(\.lastPathComponent), [staged.lastPathComponent])
     }
 
     func testCopiedMediaIsStampedWithTheTimeItWasStaged() async throws {

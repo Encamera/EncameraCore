@@ -31,6 +31,12 @@ public actor DiskMediaBackend: MediaBackend {
         self.fileAccess = DiskFileAccess()
     }
 
+    /// A backend with no album that reads files opened from outside the app.
+    /// See `DiskFileAccess.init(readingOpenedFilesWith:)`.
+    init(readingOpenedFilesWith keyManager: KeyManager) {
+        self.fileAccess = DiskFileAccess(readingOpenedFilesWith: keyManager)
+    }
+
     public func configure(for album: Album, albumManager: AlbumManaging) async {
         await fileAccess.configure(for: album, albumManager: albumManager)
         self.directoryModel = albumManager.storageModel(for: album)

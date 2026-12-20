@@ -46,9 +46,12 @@ public enum EncryptedFormatVersion: Int, Sendable, Equatable, CaseIterable {
     }
 
     /// Classifies the file at `fileURL`, reading only its first four bytes.
-    /// `nil` when the file is absent, unreadable, or too short to classify.
+    /// `nil` when the file is absent, unreadable, or too short to classify, and,
+    /// without opening it, when its bytes are not on this device
+    /// (`UndownloadedFiles`).
     public static func sniff(fileURL: URL) -> EncryptedFormatVersion? {
-        guard let handle = try? FileHandle(forReadingFrom: fileURL) else { return nil }
+        guard UndownloadedFiles.mayOpen(fileURL),
+              let handle = try? FileHandle(forReadingFrom: fileURL) else { return nil }
         defer { try? handle.close() }
         guard let head = try? handle.read(upToCount: EncryptedFileFormat.magicSize) else { return nil }
         return sniff(headerBytes: head)

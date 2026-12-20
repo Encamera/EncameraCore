@@ -35,12 +35,19 @@ public class AsyncPhotoCaptureProcessor: NSObject {
             .appendingPathExtension("mov")
     }
 
-    init(output photoOutput: AVCapturePhotoOutput, livePhotoEnabled: Bool, flashMode: AVCaptureDevice.FlashMode, maxPhotoDimensions: CMVideoDimensions? = nil) {
+    /// `flashMode` and `livePhotoEnabled` are what the user asked for. The
+    /// output raises an exception for a flash mode it doesn't support and for
+    /// a Live Photo while Live Photo capture is disabled, so an unsupported
+    /// flash mode becomes off and an unavailable Live Photo a still photo.
+    init(output photoOutput: AVCapturePhotoOutput, livePhotoEnabled requestedLivePhoto: Bool, flashMode requestedFlashMode: AVCaptureDevice.FlashMode, maxPhotoDimensions: CMVideoDimensions? = nil) {
         self.photoOutput = photoOutput
+        let livePhotoEnabled = CaptureConfigurationSafety.effectiveLivePhotoEnabled(requested: requestedLivePhoto,
+                                                                                    outputEnabled: photoOutput.isLivePhotoCaptureEnabled)
         self.currentOutput = InteractableMedia<CleartextMedia>(emptyWithType: livePhotoEnabled ? .livePhoto : .stillPhoto, id: photoId)
         let photoSettings = AVCapturePhotoSettings()
 
-        photoSettings.flashMode = flashMode
+        photoSettings.flashMode = CaptureConfigurationSafety.resolvedFlashMode(requested: requestedFlashMode,
+                                                                               supported: photoOutput.supportedFlashModes)
         // Larger sizes are only delivered at quality prioritization. Deferred
         // photo delivery must never be enabled: deferred photos are finished
         // through the Photos library, where encrypted photos must never land.

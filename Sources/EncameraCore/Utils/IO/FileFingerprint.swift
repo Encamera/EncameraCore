@@ -29,6 +29,11 @@ enum FileFingerprint {
         if let modified = attributes[.modificationDate] as? Date {
             parts.append("modified=\(timestampFormatter.string(from: modified))")
         }
+        // A log line must never wait on an iCloud download.
+        guard UndownloadedFiles.mayOpen(url) else {
+            parts.append("needsDownload=true")
+            return parts.joined(separator: " ")
+        }
         if size > 0, size <= maxHashedBytes, let data = try? Data(contentsOf: url, options: .mappedIfSafe) {
             parts.append("magic=\(hex(data.prefix(4)))")
             parts.append("sha256=\(hex(SHA256.hash(data: data).prefix(8)))")

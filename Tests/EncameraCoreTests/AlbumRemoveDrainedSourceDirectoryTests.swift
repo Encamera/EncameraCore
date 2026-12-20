@@ -56,6 +56,59 @@ final class AlbumRemoveDrainedSourceDirectoryTests: XCTestCase {
                        "A drained directory with no regular files must be deleted")
     }
 
+    func testFirstRegularFileSkipsFinderMetadata() throws {
+        let album = try makeDrainedDirectory()
+        let thumbs = album.appendingPathComponent("thumbs", isDirectory: true)
+        let finderFiles = [album.appendingPathComponent(".DS_Store"),
+                           album.appendingPathComponent("Icon\r"),
+                           album.appendingPathComponent(".localized"),
+                           thumbs.appendingPathComponent(".DS_Store")]
+        for url in finderFiles {
+            FileManager.default.createFile(atPath: url.path, contents: Data("finder".utf8))
+        }
+
+        XCTAssertNil(Album.firstRegularFile(in: album), "the Finder's files are not leftovers")
+
+        // A real file beside them is found, and keeps the directory with every file in it.
+        let media = thumbs.appendingPathComponent("\(UUID().uuidString).encimage")
+        FileManager.default.createFile(atPath: media.path, contents: Data("ciphertext".utf8))
+        XCTAssertEqual(Album.firstRegularFile(in: album)?.lastPathComponent, media.lastPathComponent)
+        XCTAssertFalse(Album.removeDrainedSourceDirectory(at: album), "a directory with a media file is kept")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: media.path))
+        for url in finderFiles {
+            XCTAssertTrue(FileManager.default.fileExists(atPath: url.path), "\(url.lastPathComponent.debugDescription) stays")
+        }
+
+        // A name close to the Finder's is a leftover.
+        try FileManager.default.removeItem(at: media)
+        let lookalike = album.appendingPathComponent("Icon")
+        FileManager.default.createFile(atPath: lookalike.path, contents: Data("x".utf8))
+        XCTAssertEqual(Album.firstRegularFile(in: album)?.lastPathComponent, "Icon")
+        XCTAssertFalse(Album.removeDrainedSourceDirectory(at: album))
+        try FileManager.default.removeItem(at: lookalike)
+
+        // With only the Finder's files left, the directory is removed with them.
+        XCTAssertTrue(Album.removeDrainedSourceDirectory(at: album))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: album.path))
+    }
+
+    /// A Finder file and a media file land after the first check: the coordinated
+    /// re-check keeps the directory and removes nothing.
+    func testKeepsADirectoryWithFinderFilesThatGainsAFileBeforeTheCoordinatedDelete() throws {
+        let album = try makeDrainedDirectory()
+        let dsStore = album.appendingPathComponent(".DS_Store")
+        FileManager.default.createFile(atPath: dsStore.path, contents: Data("finder".utf8))
+        let lateFile = album.appendingPathComponent("late-capture.encimage")
+
+        let removed = Album.removeDrainedSourceDirectory(at: album) {
+            FileManager.default.createFile(atPath: lateFile.path, contents: Data("ciphertext".utf8))
+        }
+
+        XCTAssertFalse(removed)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: lateFile.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: dsStore.path), "nothing is removed from a kept directory")
+    }
+
     // MARK: - Which folders count as drained
 
     /// An iCloud Drive album folder under a scratch container, holding one media

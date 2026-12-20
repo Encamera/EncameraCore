@@ -115,9 +115,12 @@ public struct DuplicateMediaUtil {
     // MARK: - Private Helpers
 
     /// Partially decrypts an encrypted file and returns a SHA-256 hash of the first decrypted block.
-    /// Returns nil if the file cannot be read or decrypted.
+    /// Returns nil if the file cannot be read or decrypted, and, without opening
+    /// it, when its bytes are not on this device (`UndownloadedFiles`): such a
+    /// file is left out of every group rather than downloaded.
     private static func partialContentHash(for url: URL, keyBytes: [UInt8]) -> String? {
-        guard !SeekableEncryptedHeader.isSeekableFormat(fileURL: url) else { return nil }
+        guard UndownloadedFiles.mayOpen(url),
+              !SeekableEncryptedHeader.isSeekableFormat(fileURL: url) else { return nil }
         do {
             let metadataHandler = EncryptedMetadataHandler()
             let contentOffset = try metadataHandler.contentOffset(for: url)

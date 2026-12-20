@@ -141,7 +141,8 @@ public struct Album: Identifiable, Hashable {
     }
 
     /// Removes a migrated album's drained source directory, but ONLY when it holds no
-    /// regular files — so a ciphertext the migration plan never enumerated (an orphaned
+    /// regular files other than the Finder's own (`ICloudDriveFolderIgnorableNames`,
+    /// removed with it) — so a ciphertext the migration plan never enumerated (an orphaned
     /// or partially-written file) is preserved rather than silently destroyed. A
     /// not-fully-drained directory is left in place (the album simply remains
     /// discoverable in its source storage). Returns whether the directory is now gone.
@@ -182,6 +183,7 @@ public struct Album: Identifiable, Hashable {
                 printDebug("removeDrainedSourceDirectory KEPT \(url.lastPathComponent) — file arrived before the delete: \(leftover.lastPathComponent)")
                 return
             }
+            removeICloudDriveFolderIgnorableFiles(under: url)
             do {
                 try fileManager.removeItem(at: url)
                 removed = true
@@ -196,12 +198,15 @@ public struct Album: Identifiable, Hashable {
         return removed
     }
 
-    private static func firstRegularFile(in directory: URL) -> URL? {
+    /// The first regular file under `directory`, at any depth, that is not one
+    /// of the Finder's own files (`ICloudDriveFolderIgnorableNames`).
+    static func firstRegularFile(in directory: URL) -> URL? {
         guard let enumerator = FileManager.default.enumerator(at: directory,
                                                               includingPropertiesForKeys: [.isRegularFileKey]) else {
             return nil
         }
         for case let url as URL in enumerator {
+            if ICloudDriveFolderIgnorableNames.contains(url.lastPathComponent) { continue }
             if (try? url.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) ?? false {
                 return url
             }

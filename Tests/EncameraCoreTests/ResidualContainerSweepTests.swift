@@ -78,12 +78,12 @@ final class ResidualContainerSweepTests: XCTestCase {
             atPath: root.appendingPathComponent("Library/Caches/junk.bin").path))
     }
 
-    /// A move to iCloud decrypts a large video into `tmp/migration-enc3-<uuid>/`
+    /// A move to iCloud decrypts a large video into `tmp/Encamera.noindex/migration-enc3-<uuid>/`
     /// to re-encrypt it. A crash or jetsam there skips its cleanup, so the next
     /// launch's temp-file cleanup removes the directory.
     @MainActor
     func testLaunchSweepRemovesLeftoverMigrationEnc3Directories() throws {
-        let tmp = FileManager.default.temporaryDirectory
+        let tmp = URL.plaintextScratchRoot
         let leftover = tmp.appendingPathComponent("\(MigrationReencryptScratch.directoryPrefix)\(UUID().uuidString)",
                                                   isDirectory: true)
         let unrelated = tmp.appendingPathComponent("sweep-unrelated-\(UUID().uuidString)", isDirectory: true)

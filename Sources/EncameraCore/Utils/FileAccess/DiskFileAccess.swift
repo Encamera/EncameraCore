@@ -138,6 +138,14 @@ public actor DiskFileAccess: DebugPrintable {
         self.directoryModel = directoryModel
     }
 
+    /// An instance that only reads files handed in from outside the app. It has
+    /// no album, no directory and no fallback key: every open resolves its key
+    /// by proof, a file no held key opens fails, and nothing is written next to
+    /// the source (no preview, no key stamp).
+    init(readingOpenedFilesWith keyManager: KeyManager) {
+        self.keyManager = keyManager
+    }
+
     public func configure(for album: Album, albumManager: AlbumManaging) async {
         self.key = album.key
         self.album = album
@@ -805,9 +813,17 @@ extension DiskFileAccess {
     /// current key → stored-key sweep). When nothing decrypts, fall back to
     /// the album key and preserve today's failure behavior exactly — the full
     /// decrypt fails through the existing `decryptError` path.
+    ///
+    /// A file whose bytes are not on this device throws
+    /// `FileAccessError.iCloudFileNotDownloaded` before anything is read: it is
+    /// neither a missing key nor damaged bytes, and no key is chosen for it.
     private func resolveKey(for sourceURL: URL, mediaID: String) async throws -> (key: PrivateKey, stampMatched: Bool) {
         guard let keyManager else {
             throw FileAccessError.missingKeyManager
+        }
+        guard !UndownloadedFiles.needsDownload(sourceURL) else {
+            printDebug("resolveKey: file \(mediaID) needs an iCloud download; not reading it")
+            throw FileAccessError.iCloudFileNotDownloaded(status: iCloudFileStatusUtil.getStatus(for: sourceURL))
         }
 
         if let memoizedUUID = discoveredKeyMemo[mediaID],

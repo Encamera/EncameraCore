@@ -215,8 +215,14 @@ public struct KeyDiscovery: DebugPrintable {
         storedKeysSnapshot: [PrivateKey]? = nil,
         onAttempt: ((PrivateKey) -> Void)?
     ) async -> KeyDiscoveryOutcome {
+        // A file whose bytes are not on this device is not opened (`FirstBlockProbe`)
+        // and reports `.unreadable`, as a file that cannot be opened always has. It is
+        // never `.noKnownKey`. Callers that must not read it as damage check the
+        // download status first, as `DiskFileAccess.resolveKey` and
+        // `CloudKitKeyStamp.proveKey` do, or never pass one, as the locked-album
+        // probes do.
         guard let probe = FirstBlockProbe(url: sourceURL) else {
-            printDebug("discoverKey UNREADABLE url=\(sourceURL.lastPathComponent) reason=prologueOrBlockUnparseable")
+            printDebug("discoverKey UNREADABLE url=\(sourceURL.lastPathComponent) reason=prologueOrBlockUnparseableOrNotDownloaded")
             return .unreadable
         }
         let storedKeys = storedKeysSnapshot ?? (try? keyManager.storedKeys()) ?? []
@@ -286,6 +292,9 @@ public struct KeyDiscovery: DebugPrintable {
     /// `KeyStampSlot.readStamp(url:)` — opens and re-parses the file twice for
     /// data a single pass already has. `stamp` is nil for an unstamped file and
     /// for one that could not be probed at all.
+    ///
+    /// A file whose bytes are not on this device is `.indeterminate`: it is not
+    /// opened, so the key was never tested.
     public static func proveFirstBlockReadingStamp(
         of url: URL,
         with key: PrivateKey
@@ -359,8 +368,12 @@ struct FirstBlockProbe {
 
     private let payload: Payload
 
+    /// Nil, without opening the file, when its bytes are not on this device
+    /// (`UndownloadedFiles`): a read would wait on an iCloud download. Callers
+    /// already treat nil as "nothing was tested".
     init?(url: URL) {
-        guard let fileHandle = try? FileHandle(forReadingFrom: url) else {
+        guard UndownloadedFiles.mayOpen(url),
+              let fileHandle = try? FileHandle(forReadingFrom: url) else {
             return nil
         }
         defer { try? fileHandle.close() }

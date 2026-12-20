@@ -165,5 +165,26 @@ final class CameraSessionLockTests: XCTestCase {
 
         XCTAssertFalse(session.isRunning)
     }
+
+    /// A camera that can't be opened (no camera at the position, as on a Mac
+    /// asked for the back camera) is reported, so the camera screen can say
+    /// so instead of showing a preview that never starts.
+    func testSetupFailureSetsConfigurationFailed() async {
+        let model = CameraConfigurationServiceModel()
+        model.setupResult = .authorized
+        let failing = CameraConfigurationService(model: model,
+                                                 sessionRunner: session,
+                                                 lifecycleNotificationCenter: lifecycle,
+                                                 deviceProvider: { _ in nil })
+
+        await failing.configure()
+
+        let result = await failing.currentSetupResult()
+        XCTAssertEqual(result, .configurationFailed)
+        await assertNoStart("a camera that failed to set up never starts") {
+            lifecycle.post(name: AppLifecycleNotification.didBecomeActive, object: nil)
+        }
+        XCTAssertEqual(session.startCount, 0)
+    }
 }
 #endif

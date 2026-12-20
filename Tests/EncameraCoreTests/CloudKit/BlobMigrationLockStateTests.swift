@@ -124,10 +124,10 @@ final class BlobMigrationLockStateTests: XCTestCase {
         var isInBackground = false
     }
 
-    /// Records every `migration-enc3-*` entry that appears in the temporary
-    /// directory, where re-encryption scratch directories are made.
+    /// Records every `migration-enc3-*` entry that appears in the plaintext
+    /// scratch root, where re-encryption scratch directories are made.
     private final class ScratchWatcher {
-        private let root = FileManager.default.temporaryDirectory
+        private let root = URL.plaintextScratchRoot
         private let queue = DispatchQueue(label: "scratch-watcher", qos: .userInteractive)
         private var source: DispatchSourceFileSystemObject?
         private var descriptor: Int32 = -1
@@ -137,6 +137,7 @@ final class BlobMigrationLockStateTests: XCTestCase {
         var seen: Set<String> { lock.withLock { _seen } }
 
         func start() {
+            try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
             descriptor = open(root.path, O_EVTONLY)
             let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: descriptor, eventMask: [.write, .link],
                                                                    queue: queue)
@@ -159,7 +160,7 @@ final class BlobMigrationLockStateTests: XCTestCase {
             source = nil
         }
 
-        /// The scratch directories in the temporary directory right now.
+        /// The scratch directories in the plaintext scratch root right now.
         func present() -> [String] {
             ((try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? [])
                 .filter { $0.hasPrefix(MigrationReencryptScratch.directoryPrefix) }

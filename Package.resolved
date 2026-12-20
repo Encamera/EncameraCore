@@ -55,15 +55,6 @@
       }
     },
     {
-      "identity" : "swiftui-introspect",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/siteline/SwiftUI-Introspect",
-      "state" : {
-        "revision" : "453fe2e2ee3cc90885a68cb61bc5067637e7ad98",
-        "version" : "26.2.0"
-      }
-    },
-    {
       "identity" : "tagcloud",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/yarspirin/TagCloud",

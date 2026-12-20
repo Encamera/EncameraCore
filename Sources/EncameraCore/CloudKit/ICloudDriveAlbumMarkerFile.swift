@@ -108,7 +108,14 @@ public struct ICloudDriveAlbumMarkerFile: Codable, Equatable, Sendable, DebugPri
     /// when it is not already, marks every unresolved conflict version resolved and
     /// removes the other versions. The current version is rewritten in place, not
     /// replaced, so the versions stay attached to the file being resolved.
+    ///
+    /// Throws `CocoaError(.ubiquitousFileUnavailable)`, touching nothing, when the
+    /// marker's bytes are not on this device: the comparison read inside the
+    /// coordinated write would wait on its download.
     public static func resolveConflict(at url: URL, keeping kept: ICloudDriveAlbumMarkerFile) throws {
+        guard ICloudPlaceholderName.isMaterialized(url) else {
+            throw CocoaError(.ubiquitousFileUnavailable)
+        }
         let data = try kept.encoded()
         var resolveError: Error?
         var coordinationError: NSError?

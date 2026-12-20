@@ -80,11 +80,16 @@ public enum URLType: Equatable {
         return components.url
     }
     
+    /// An `.encimage` / `.encvideo` file, matched case-insensitively so
+    /// `Photo.ENCIMAGE` is media too.
     private static func extractMediaSource(url: URL) -> EncryptedMedia? {
-        guard url.pathExtension == MediaType.photo.encryptedFileExtension || url.pathExtension == MediaType.video.encryptedFileExtension else {
-            return nil
+        let mediaType: MediaType
+        switch url.pathExtension.lowercased() {
+        case MediaType.photo.encryptedFileExtension: mediaType = .photo
+        case MediaType.video.encryptedFileExtension: mediaType = .video
+        default: return nil
         }
-        return EncryptedMedia(source: url)
+        return EncryptedMedia(source: url, type: mediaType)
     }
     
     private static func extractFeatureToggle(url: URL) -> Feature? {

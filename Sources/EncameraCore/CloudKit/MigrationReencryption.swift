@@ -14,7 +14,7 @@ import Foundation
 
 // MARK: - Scratch directories
 
-/// The `tmp/migration-enc3-<uuid>` directories a re-encryption works in. Each
+/// The `tmp/Encamera.noindex/migration-enc3-<uuid>` directories a re-encryption works in. Each
 /// holds a decrypted copy of a video while it is being re-encrypted, so one left
 /// behind by a crash or jetsam is plaintext on disk until something removes it.
 /// Directories in use by this process are tracked, so a sweep that runs while a
@@ -34,7 +34,7 @@ public enum MigrationReencryptScratch {
     }
 
     /// Creates a fresh scratch directory under `root` and marks it in use.
-    static func makeDirectory(in root: URL = FileManager.default.temporaryDirectory) throws -> URL {
+    static func makeDirectory(in root: URL = .plaintextScratchRoot) throws -> URL {
         let directory = root.appendingPathComponent("\(directoryPrefix)\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         lock.withLock { _ = active.insert(directory.standardizedFileURL.path) }
@@ -51,7 +51,7 @@ public enum MigrationReencryptScratch {
     /// Removes every scratch directory under `root` that this process is not
     /// using. Returns how many it removed.
     @discardableResult
-    public static func sweepLeftovers(in root: URL = FileManager.default.temporaryDirectory) -> Int {
+    public static func sweepLeftovers(in root: URL = .plaintextScratchRoot) -> Int {
         let fileManager = FileManager.default
         guard let entries = try? fileManager.contentsOfDirectory(at: root, includingPropertiesForKeys: nil) else {
             return 0

@@ -2001,6 +2001,91 @@ final class ICloudDriveBlobMigrationTests: XCTestCase {
         assertFinished(prepared)
     }
 
+    /// Writes each Finder file (`.DS_Store`, `Icon\r`, `.localized`) into `folder`.
+    private func writeFinderFiles(into folder: URL) throws -> [URL] {
+        try [".DS_Store", "Icon\r", ".localized"].map { name in
+            let url = folder.appendingPathComponent(name)
+            try Data("finder".utf8).write(to: url)
+            return url
+        }
+    }
+
+    func testRemoveFolderIfDoneIgnoresDSStore() async throws {
+        let prepared = try await prepareAlbum(count: 1)
+        let dsStore = prepared.folder.appendingPathComponent(".DS_Store")
+        try Data("finder".utf8).write(to: dsStore)
+        // iCloud Drive's metadata may report the Finder's file too.
+        folderContents.metadata = [".DS_Store"]
+
+        let finish = await passAndFinish(prepared)
+
+        XCTAssertEqual(finish, .removed, "a folder holding only the marker and .DS_Store is done")
+        assertFinished(prepared)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: dsStore.path), ".DS_Store went with the folder")
+    }
+
+    func testRemoveFolderIfDoneIgnoresEveryFinderFile() async throws {
+        let prepared = try await prepareAlbum(count: 1)
+        let finderFiles = try writeFinderFiles(into: prepared.folder)
+        XCTAssertEqual(finderFiles.map(\.lastPathComponent).sorted(),
+                       ICloudDriveFolderIgnorableNames.sorted(), "the test writes every ignorable name")
+        folderContents.metadata = ICloudDriveFolderIgnorableNames.sorted()
+
+        let finish = await passAndFinish(prepared)
+
+        XCTAssertEqual(finish, .removed)
+        assertFinished(prepared)
+    }
+
+    func testRemoveFolderIfDoneKeepsFolderWithMedia() async throws {
+        let prepared = try await prepareAlbum(count: 1)
+        folderContents.metadata = []
+        let finderFiles = try writeFinderFiles(into: prepared.folder)
+
+        // A real media file beside the Finder's files.
+        let realFile = try await addOldBuildPhoto(prepared)
+        var finish = await passAndFinish(prepared)
+        XCTAssertEqual(finish, .kept(.notEmpty(entries: 1)), "the media file keeps the folder; the Finder's files do not count")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: photoURL(prepared, realFile).path), "the media file is untouched")
+        for url in finderFiles {
+            XCTAssertTrue(FileManager.default.fileExists(atPath: url.path), "\(url.lastPathComponent) stays with a kept folder")
+        }
+        assertFolderKept(prepared)
+        try FileManager.default.removeItem(at: photoURL(prepared, realFile))
+
+        // A media file only the metadata reports.
+        let reportedName = "\(UUID().uuidString).\(MediaType.photo.encryptedFileExtension)"
+        folderContents.metadata = [".DS_Store", reportedName]
+        finish = await passAndFinish(prepared)
+        XCTAssertEqual(finish, .kept(.placeholdersReported(entries: 1)))
+        assertFolderKept(prepared)
+        folderContents.metadata = []
+
+        // A media file that lands after the listing, before the coordinated delete:
+        // nothing is removed, the Finder's files included.
+        let lateFile = prepared.folder.appendingPathComponent("\(UUID().uuidString).\(MediaType.photo.encryptedFileExtension)")
+        folderContents.onMetadataRead = { try? Data("late".utf8).write(to: lateFile) }
+        finish = await passAndFinish(prepared)
+        XCTAssertEqual(finish, .kept(.changedBeforeRemoval))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: lateFile.path), "the late media file is kept")
+        for url in finderFiles {
+            XCTAssertTrue(FileManager.default.fileExists(atPath: url.path), "\(url.lastPathComponent) is not removed")
+        }
+        assertFolderKept(prepared)
+        folderContents.onMetadataRead = nil
+        try FileManager.default.removeItem(at: lateFile)
+
+        // Names close to the Finder's are not ignored.
+        for lookalike in ["Icon", "Icon\n", ".DS_Store.icloud", "DS_Store", ".localized.txt"] {
+            let url = prepared.folder.appendingPathComponent(lookalike)
+            try Data("x".utf8).write(to: url)
+            finish = await passAndFinish(prepared)
+            XCTAssertEqual(finish, .kept(.notEmpty(entries: 1)), "\(lookalike.debugDescription) keeps the folder")
+            assertFolderKept(prepared)
+            try FileManager.default.removeItem(at: url)
+        }
+    }
+
     func testFileAddedByOldBuildBeforeDoneIsMigrated() async throws {
         let prepared = try await prepareAlbum(count: 1)
         folderContents.metadata = []
@@ -2661,7 +2746,7 @@ final class ICloudDriveBlobMigrationTests: XCTestCase {
     /// for no process to release. The launch cleanup removes it and keeps a
     /// directory a re-encryption in this process is using.
     func testScratchSweptAtLaunch() throws {
-        let tmp = FileManager.default.temporaryDirectory
+        let tmp = URL.plaintextScratchRoot
         let leftover = tmp.appendingPathComponent("\(MigrationReencryptScratch.directoryPrefix)\(UUID().uuidString)",
                                                   isDirectory: true)
         try FileManager.default.createDirectory(at: leftover, withIntermediateDirectories: true)

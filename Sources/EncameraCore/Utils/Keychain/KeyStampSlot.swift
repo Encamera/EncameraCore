@@ -19,8 +19,12 @@ public enum KeyStampSlot: DebugPrintable {
     /// The stamp in the file's slot, or nil when the slot is zero
     /// ("unstamped" by convention), the file is too short, has an invalid
     /// layout, or can't be read. Never throws.
+    ///
+    /// Nil, without opening the file, when its bytes are not on this device
+    /// (`UndownloadedFiles`): the read would wait on an iCloud download.
     public static func readStamp(url: URL) -> UInt32? {
-        guard let fileHandle = try? FileHandle(forReadingFrom: url) else {
+        guard UndownloadedFiles.mayOpen(url),
+              let fileHandle = try? FileHandle(forReadingFrom: url) else {
             return nil
         }
         defer { try? fileHandle.close() }
@@ -69,9 +73,11 @@ public enum KeyStampSlot: DebugPrintable {
 
     /// Byte offset of the stamp slot (bytes 4–7 of the block-size field), or
     /// nil when the file is too short, has an invalid layout, or can't be
-    /// opened. Never throws — callers treat nil as "no slot".
+    /// opened, or its bytes are not on this device. Never throws — callers
+    /// treat nil as "no slot".
     static func stampOffset(for url: URL) -> UInt64? {
-        guard let fileHandle = try? FileHandle(forReadingFrom: url) else {
+        guard UndownloadedFiles.mayOpen(url),
+              let fileHandle = try? FileHandle(forReadingFrom: url) else {
             return nil
         }
         defer { try? fileHandle.close() }

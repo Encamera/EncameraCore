@@ -13,9 +13,6 @@
 
 import Foundation
 import Security
-#if canImport(UIKit)
-import UIKit
-#endif
 
 public final class DeviceIDProvider: Sendable {
 
@@ -47,13 +44,10 @@ public final class DeviceIDProvider: Sendable {
 
     /// A user-recognizable name for this device. Without the
     /// user-assigned-device-name entitlement this is the generic model name
-    /// ("iPhone") on iOS 16+ — still useful as "another device" context.
+    /// ("iPhone") on iOS 16+, and the model family ("MacBook Pro", or "Mac")
+    /// on a Mac — still useful as "another device" context.
     public static func deviceName() -> String {
-        #if canImport(UIKit)
-        return UIDevice.current.name
-        #else
-        return Host.current().localizedName ?? "Mac"
-        #endif
+        DeviceIdentitySource.live.deviceName
     }
 
     /// Clears the process-lifetime cache WITHOUT touching storage. Lets tests
