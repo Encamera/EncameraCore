@@ -1121,3 +1121,7 @@
 "PhotoEditor.BrushSize" = "Penselstørrelse";
 "PhotoEditor.ClearBlurMask" = "Ryd slørmaske";
 "PhotoEditor.ImageCouldNotBeLoaded" = "Billedet kunne ikke indlæses";
+"PhotoEditor.SaveChoice.Title" = "Gem redigeret foto";
+"PhotoEditor.SaveChoice.OverwriteOriginal" = "Overskriv original";
+"PhotoEditor.SaveChoice.MakeCopy" = "Lav en kopi";
+"PhotoEditor.SaveChoice.LivePhotoVideoNotEdited" = "Live Photo-videoer redigeres ikke.";

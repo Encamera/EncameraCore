@@ -1121,3 +1121,7 @@
 "PhotoEditor.BrushSize" = "브러시 크기";
 "PhotoEditor.ClearBlurMask" = "흐리게 마스크 지우기";
 "PhotoEditor.ImageCouldNotBeLoaded" = "이미지를 불러올 수 없습니다";
+"PhotoEditor.SaveChoice.Title" = "편집한 사진 저장";
+"PhotoEditor.SaveChoice.OverwriteOriginal" = "원본 덮어쓰기";
+"PhotoEditor.SaveChoice.MakeCopy" = "사본 만들기";
+"PhotoEditor.SaveChoice.LivePhotoVideoNotEdited" = "Live Photo 비디오는 편집되지 않습니다.";

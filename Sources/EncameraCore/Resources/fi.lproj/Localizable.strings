@@ -1121,3 +1121,7 @@
 "PhotoEditor.BrushSize" = "Siveltimen koko";
 "PhotoEditor.ClearBlurMask" = "Tyhjennä sumennusmaski";
 "PhotoEditor.ImageCouldNotBeLoaded" = "Kuvaa ei voitu ladata";
+"PhotoEditor.SaveChoice.Title" = "Tallenna muokattu kuva";
+"PhotoEditor.SaveChoice.OverwriteOriginal" = "Korvaa alkuperäinen";
+"PhotoEditor.SaveChoice.MakeCopy" = "Tee kopio";
+"PhotoEditor.SaveChoice.LivePhotoVideoNotEdited" = "Live Photo -kuvien videoita ei muokata.";

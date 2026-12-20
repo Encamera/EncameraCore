@@ -12,8 +12,22 @@ import AVFoundation
 import ImageIO
 import UniformTypeIdentifiers
 
-/// Handles editing (rotating) encrypted media: decrypt → rotate → re-encrypt → replace original.
-/// Uses BackgroundTaskManager for task state management.
+/// Handles editing encrypted media. Rotation decrypts, rotates, re-encrypts and
+/// replaces the original. `saveEditedPhoto` takes already-edited photo bytes and
+/// either overwrites the original's photo component or saves them as a new copy
+/// (see `EditSaveMode`). Uses BackgroundTaskManager for task state management.
+public enum EditSaveMode: Sendable, Equatable {
+    /// Replace the photo under the same media ID.
+    case overwrite
+    /// Save the edit as a new item with a new ID; the original is not touched.
+    case copy
+}
+
+/// Carries the saved item out of the `@Sendable` edit-task closure.
+private final class SavedMediaBox: @unchecked Sendable {
+    var media: InteractableMedia<EncryptedMedia>?
+}
+
 @MainActor
 public class MediaEditHandler: DebugPrintable {
 
@@ -58,26 +72,34 @@ public class MediaEditHandler: DebugPrintable {
         return try await executeEditTask(task, album: album, albumManager: albumManager, progressHandler: progressHandler)
     }
 
-    /// Replace a still photo's bytes with edited in-memory data.
+    /// Save edited in-memory photo bytes for a still photo or a Live Photo's still frame.
+    ///
+    /// - `.overwrite` replaces the photo component under the same media ID. For a
+    ///   Live Photo the video file is never read or rewritten, so the item stays a
+    ///   Live Photo. Returns `media` unchanged.
+    /// - `.copy` saves the bytes as a new still photo with a new ID in the same
+    ///   album and leaves the original untouched. Returns the new item.
+    ///
+    /// Capture date carries over in both modes; modification date is set to now.
     @discardableResult
     public func saveEditedPhoto(
         media: InteractableMedia<EncryptedMedia>,
         encodedImageData: Data,
+        mode: EditSaveMode,
         album: Album,
         progressHandler: ((EditProgressPhase) -> Void)? = nil
-    ) async throws -> String {
+    ) async throws -> InteractableMedia<EncryptedMedia> {
         guard let albumManager = albumManager else {
             throw BackgroundImportError.configurationError
         }
 
-        guard media.mediaType == .stillPhoto,
-              media.underlyingMedia.count == 1,
-              media.underlyingMedia.first?.mediaType == .photo else {
+        guard let photoComponent = Self.editablePhotoComponent(of: media) else {
             throw MediaEditError.unsupportedMediaType
         }
 
         let task = createAndRegisterTask(media: media, rotationAngle: 0)
-        return try await runEditTask(task) {
+        let savedBox = SavedMediaBox()
+        _ = try await runEditTask(task) {
             let fileAccess = await InteractableMediaFileAccess(for: album, albumManager: albumManager)
             let startTime = Date()
 
@@ -89,52 +111,98 @@ public class MediaEditHandler: DebugPrintable {
                 self.reportProgress(taskId: task.id, overall: 0, startTime: startTime)
             }
 
-            let componentId = media.underlyingMedia.first!.id
-            let cleartext = CleartextMedia(source: .data(encodedImageData), mediaType: .photo, id: componentId)
-            let editedInteractable = try InteractableMedia(underlyingMedia: [cleartext])
-
-            // Back up the original encrypted file so it can be restored if
-            // encryption fails.  The writer truncates the destination before it
-            // finishes, so without this guard a mid-write error would leave the
-            // photo partially written or missing.
-            let originalURL = await fileAccess.sourceURL(id: componentId, type: .photo)
-            let backupDir = URL.tempMediaDirectory
-            try? FileManager.default.createDirectory(at: backupDir, withIntermediateDirectories: true)
-            let backupURL = backupDir
-                .appendingPathComponent("backup-\(UUID().uuidString)")
-                .appendingPathExtension(originalURL.pathExtension)
-
-            let hadOriginal = FileManager.default.fileExists(atPath: originalURL.path)
-            if hadOriginal {
-                try FileManager.default.moveItem(at: originalURL, to: backupURL)
+            let saveProgress: (Double) -> Void = { [weak self] p in
+                guard let self = self else { return }
+                progressHandler?(.encrypting(progress: p))
+                Task { @MainActor in
+                    self.reportProgress(taskId: task.id, overall: p * 0.95, startTime: startTime)
+                }
             }
 
-            do {
-                _ = try await fileAccess.save(media: editedInteractable, metadata: preservedMetadata, progress: { [weak self] p in
-                    guard let self = self else { return }
-                    progressHandler?(.encrypting(progress: p))
-                    Task { @MainActor in
-                        self.reportProgress(taskId: task.id, overall: p * 0.95, startTime: startTime)
-                    }
-                })
-
-                // Encryption succeeded — the backup is no longer needed.
-                if hadOriginal {
-                    try? FileManager.default.removeItem(at: backupURL)
+            switch mode {
+            case .overwrite:
+                try await self.overwritePhotoComponent(
+                    id: photoComponent.id,
+                    with: encodedImageData,
+                    metadata: preservedMetadata,
+                    fileAccess: fileAccess,
+                    progress: saveProgress
+                )
+                savedBox.media = media
+            case .copy:
+                let cleartext = CleartextMedia(source: .data(encodedImageData), mediaType: .photo, id: UUID().uuidString)
+                let copyInteractable = try InteractableMedia(underlyingMedia: [cleartext])
+                guard let saved = try await fileAccess.save(media: copyInteractable, metadata: preservedMetadata, progress: saveProgress) else {
+                    throw MediaEditError.couldNotEncodeImage
                 }
-            } catch {
-                // Encryption failed — restore the original from the backup.
-                if hadOriginal {
-                    try? FileManager.default.removeItem(at: originalURL)
-                    try? FileManager.default.moveItem(at: backupURL, to: originalURL)
-                }
-                throw error
+                savedBox.media = saved
             }
 
             progressHandler?(.completed)
             await MainActor.run {
                 self.reportProgress(taskId: task.id, overall: 1.0, startTime: startTime)
             }
+        }
+
+        guard let saved = savedBox.media else {
+            throw MediaEditError.unsupportedMediaType
+        }
+        return saved
+    }
+
+    /// The photo component `saveEditedPhoto` edits: the only component of a still
+    /// photo, or the still frame of a Live Photo. `nil` for anything else.
+    nonisolated static func editablePhotoComponent(of media: InteractableMedia<EncryptedMedia>) -> EncryptedMedia? {
+        let components = media.underlyingMedia
+        let photos = components.filter { $0.mediaType == .photo }
+        let videos = components.filter { $0.mediaType == .video }
+        switch media.mediaType {
+        case .stillPhoto:
+            guard components.count == 1, photos.count == 1 else { return nil }
+        case .livePhoto:
+            guard components.count == 2, photos.count == 1, videos.count == 1 else { return nil }
+        case .video:
+            return nil
+        }
+        return photos.first
+    }
+
+    /// Re-encrypts the photo component under its existing ID. The original file is
+    /// moved aside first and restored if the write fails, because the writer
+    /// truncates the destination before it finishes.
+    private func overwritePhotoComponent(
+        id componentId: String,
+        with encodedImageData: Data,
+        metadata: EncryptedFileMetadata,
+        fileAccess: InteractableMediaFileAccess,
+        progress: @escaping (Double) -> Void
+    ) async throws {
+        let cleartext = CleartextMedia(source: .data(encodedImageData), mediaType: .photo, id: componentId)
+        let editedInteractable = try InteractableMedia(underlyingMedia: [cleartext])
+
+        let originalURL = await fileAccess.sourceURL(id: componentId, type: .photo)
+        let backupDir = URL.tempMediaDirectory
+        try? FileManager.default.createDirectory(at: backupDir, withIntermediateDirectories: true)
+        let backupURL = backupDir
+            .appendingPathComponent("backup-\(UUID().uuidString)")
+            .appendingPathExtension(originalURL.pathExtension)
+
+        let hadOriginal = FileManager.default.fileExists(atPath: originalURL.path)
+        if hadOriginal {
+            try FileManager.default.moveItem(at: originalURL, to: backupURL)
+        }
+
+        do {
+            _ = try await fileAccess.save(media: editedInteractable, metadata: metadata, progress: progress)
+            if hadOriginal {
+                try? FileManager.default.removeItem(at: backupURL)
+            }
+        } catch {
+            if hadOriginal {
+                try? FileManager.default.removeItem(at: originalURL)
+                try? FileManager.default.moveItem(at: backupURL, to: originalURL)
+            }
+            throw error
         }
     }
 

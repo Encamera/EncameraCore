@@ -1121,3 +1121,7 @@
 "PhotoEditor.BrushSize" = "ブラシサイズ";
 "PhotoEditor.ClearBlurMask" = "ぼかしマスクをクリア";
 "PhotoEditor.ImageCouldNotBeLoaded" = "画像を読み込めませんでした";
+"PhotoEditor.SaveChoice.Title" = "編集した写真を保存";
+"PhotoEditor.SaveChoice.OverwriteOriginal" = "オリジナルを上書き";
+"PhotoEditor.SaveChoice.MakeCopy" = "コピーを作成";
+"PhotoEditor.SaveChoice.LivePhotoVideoNotEdited" = "Live Photosのビデオは編集されません。";

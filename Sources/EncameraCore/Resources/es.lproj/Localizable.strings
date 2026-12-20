@@ -1121,3 +1121,7 @@
 "PhotoEditor.BrushSize" = "Tamaño del pincel";
 "PhotoEditor.ClearBlurMask" = "Borrar máscara de desenfoque";
 "PhotoEditor.ImageCouldNotBeLoaded" = "No se pudo cargar la imagen";
+"PhotoEditor.SaveChoice.Title" = "Guardar foto editada";
+"PhotoEditor.SaveChoice.OverwriteOriginal" = "Sobrescribir original";
+"PhotoEditor.SaveChoice.MakeCopy" = "Hacer una copia";
+"PhotoEditor.SaveChoice.LivePhotoVideoNotEdited" = "Los vídeos de las Live Photos no se editarán.";

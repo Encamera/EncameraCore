@@ -2271,6 +2271,16 @@ public enum L10n {
     public static let vignette = L10n.tr("Localizable", "PhotoEditor.Vignette", fallback: "Vignette")
     /// Warmth
     public static let warmth = L10n.tr("Localizable", "PhotoEditor.Warmth", fallback: "Warmth")
+    public enum SaveChoice {
+      /// Live Photo videos will not be edited.
+      public static let livePhotoVideoNotEdited = L10n.tr("Localizable", "PhotoEditor.SaveChoice.LivePhotoVideoNotEdited", fallback: "Live Photo videos will not be edited.")
+      /// Make a Copy
+      public static let makeCopy = L10n.tr("Localizable", "PhotoEditor.SaveChoice.MakeCopy", fallback: "Make a Copy")
+      /// Overwrite Original
+      public static let overwriteOriginal = L10n.tr("Localizable", "PhotoEditor.SaveChoice.OverwriteOriginal", fallback: "Overwrite Original")
+      /// Save Edited Photo
+      public static let title = L10n.tr("Localizable", "PhotoEditor.SaveChoice.Title", fallback: "Save Edited Photo")
+    }
   }
   public enum PostPurchaseView {
     /// Maybe Later
