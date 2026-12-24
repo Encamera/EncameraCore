@@ -1,0 +1,1 @@
+../../EncameraCoreTests/CloudKit/Support/IsolatedDefaults.swift

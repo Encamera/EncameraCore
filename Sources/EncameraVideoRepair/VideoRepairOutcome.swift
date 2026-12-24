@@ -27,4 +27,8 @@ public enum VideoRepairError: Error, Equatable {
     case encryptionFailed
     /// The repaired copy did not open, so it was thrown away.
     case repairedCopyUnreadable
+    /// The CloudKit record is not a video stored in chunks.
+    case notAChunkedVideo
+    /// Another device kept changing the record while it was being repaired.
+    case changedByAnotherDevice
 }

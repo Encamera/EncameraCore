@@ -73,6 +73,20 @@ final class HeaderMismatchDiagnosisTests: VideoRepairTestCase {
                                            EncryptionRun(fileID: committed.header.fileID, chunkIndices: [3])])
     }
 
+    /// One chunk gives one equation in two unknowns, so its run's file ID cannot be
+    /// found, and the video is reported damaged rather than guessed at.
+    func testALoneChunkOfAnUnknownRunIsReportedAsDamaged() async throws {
+        let video = makeVideo()
+        let (committed, first, second) = (try encrypt(video), try encrypt(video), try encrypt(video))
+        var chunks = first.chunks
+        chunks[5] = second.chunks[5]
+        guard case .damaged(_, let runs, let unreadable) = try await diagnose(committed.header, chunks) else {
+            return XCTFail("expected damaged")
+        }
+        XCTAssertEqual(unreadable, [5])
+        XCTAssertEqual(runs, [EncryptionRun(fileID: first.header.fileID, chunkIndices: Array(0..<5))])
+    }
+
     func testRunsOfEqualSizeAreOrderedByFileID() async throws {
         let video = makeVideo()
         let (committed, first, second) = (try encrypt(video), try encrypt(video), try encrypt(video))

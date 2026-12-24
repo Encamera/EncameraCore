@@ -15,8 +15,13 @@ struct CorrectedVideo {
     /// The file ID each chunk was encrypted with, where that is not the header's.
     private let otherFileIDs: [Int: Data]
 
-    /// The chunks that have to be encrypted again. The others stay as they are.
-    var chunksToReencrypt: [Int] { otherFileIDs.keys.sorted() }
+    /// The chunks that have to be encrypted again, grouped by the run they came
+    /// from, in index order. The others stay as they are.
+    var chunksToReencryptByRun: [[Int]] {
+        Dictionary(grouping: otherFileIDs.keys, by: { otherFileIDs[$0]! })
+            .values.map { $0.sorted() }
+            .sorted { $0[0] < $1[0] }
+    }
 
     /// - Parameter runs: what the diagnosis found, the largest run first.
     /// - Throws: `VideoRepairError.metadataUnreadable`.
