@@ -14,6 +14,10 @@ let package = Package(
         .library(
             name: "EncameraCore",
             targets: ["EncameraCore"]
+        ),
+        .library(
+            name: "EncameraVideoRepair",
+            targets: ["EncameraVideoRepair"]
         )
     ],
     dependencies: [
@@ -29,10 +33,23 @@ let package = Package(
             ],
             resources: [.process("Resources")]
         ),
+        // Repairs videos damaged by a past migration bug. EncameraCore must not
+        // depend on it, so that it can be deleted once no such video is left.
+        .target(
+            name: "EncameraVideoRepair",
+            dependencies: [
+                "EncameraCore",
+                .product(name: "Clibsodium", package: "swift-sodium")
+            ]
+        ),
         .testTarget(
             name: "EncameraCoreTests",
             dependencies: ["EncameraCore"],
             resources: [.copy("Fixtures"), .process("CloudKit/Fixtures")]
+        ),
+        .testTarget(
+            name: "EncameraVideoRepairTests",
+            dependencies: ["EncameraVideoRepair", "EncameraCore"]
         )
     ]
 )

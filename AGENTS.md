@@ -22,6 +22,10 @@ swift build
 - **Read the summary, not the exit code.** A skipped test still exits 0. Check for `Executed N tests, with 0 failures`.
 - **About 15 tests skip under `swift test`.** They need the app's iCloud entitlements or iOS's own AVFoundation behaviour, and call `skipUnlessAppHosted(_:)` (`Tests/EncameraCoreTests/Support/AppHostedOnly.swift`). If your change touches one of those paths, also run the app-hosted bundle below.
 
+## The EncameraVideoRepair target
+
+`Sources/EncameraVideoRepair` is a one-off that repairs videos an old migration bug damaged. It depends on `EncameraCore`, and `EncameraCore` must never depend on it, so that it can be deleted when no such video is left. Its tests are not in the Xcode project and run only here: `CFFIXED_USER_HOME="$(mktemp -d)" swift test --filter EncameraVideoRepairTests`.
+
 ## When to use the app-hosted bundle instead
 
 The same test sources also compile into the `EncameraCoreTests` target of the Xcode project, hosted in the app and run on the iOS simulator. Use it when:
