@@ -67,7 +67,7 @@ public enum CloudKitSchema {
         /// fall back to the `KeyDiscovery` sweep rather than fail.
         public static let keyFingerprint = "keyFingerprint"   // String
         /// The ENC3 header for a chunked video (framing only: magic, version, chunk
-        /// size, plaintext length, chunk count, random file id, and the *encrypted*
+        /// size, plaintext length, chunk count, file id, and the *encrypted*
         /// metadata section — no key material, no plaintext). Present exactly when
         /// the blob is chunked; a chunked record carries NO `encBlob`, its payload
         /// lives as `EncBlobChunk` records in `EncameraBlobZone`. Storing the header

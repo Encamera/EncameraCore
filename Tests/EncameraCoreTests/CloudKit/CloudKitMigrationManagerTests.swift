@@ -2884,6 +2884,149 @@ extension CloudKitMigrationManagerTests {
         }
     }
 
+    // MARK: - Two devices re-encrypting one legacy video
+
+    /// What the other device's upload did, reported from the chunk upload hook.
+    private final class OtherDeviceUpload: @unchecked Sendable {
+        private let lock = NSLock()
+        private var started = false
+        private var failure: Error?
+        private var committed = false
+
+        /// True for the first caller only. The other device's own chunks go through
+        /// the same hook, and must not start another upload.
+        func startOnce() -> Bool {
+            lock.withLock {
+                defer { started = true }
+                return !started
+            }
+        }
+
+        func finish(_ result: Result<Void, Error>) {
+            lock.withLock {
+                switch result {
+                case .success: committed = true
+                case .failure(let error): failure = error
+                }
+            }
+        }
+
+        var didCommit: Bool { lock.withLock { committed } }
+        var error: Error? { lock.withLock { failure } }
+    }
+
+    /// Migrates an album holding one large legacy video while another device
+    /// re-encrypts, uploads and commits the same video. The other device's whole
+    /// upload runs once this one has `chunksBeforeOtherDevice` chunks on the server,
+    /// so this device has already passed every check for an existing record, and
+    /// writes the rest of its chunks over the committed record's.
+    private func migrateLegacyVideo(whileAnotherDeviceCommitsAfter chunksBeforeOtherDevice: Int,
+                                    _ check: (_ manager: CloudKitMigrationManager,
+                                              _ album: Album,
+                                              _ server: ChunkedServer,
+                                              _ video: (id: String, plaintext: Data),
+                                              _ scratch: URL) async throws -> Void) async throws {
+        let album = makeAlbum()
+        let server = ChunkedServer()
+        server.database.rejectsFreshSaveOverExisting = [CloudKitSchema.EncMedia.recordType]
+        let (manager, _) = makeChunkedManager(for: album, server: server)
+        let scratch = try scratchDirectory()
+        defer {
+            CloudKitStoreTestHooks.chunkUploadHook = nil
+            cleanup(album)
+            try? FileManager.default.removeItem(at: scratch)
+        }
+        let video = try await seedLegacyChunkSizedVideo(in: album, scratch: scratch)
+        let original = album.storageOption.modelForType.init(album: album).driveURLForMedia(withID: video.id, type: .video)
+        let key = album.key
+        let otherDevice = OtherDeviceUpload()
+        CloudKitStoreTestHooks.chunkUploadHook = { recordName, chunksOnServer in
+            guard chunksOnServer == chunksBeforeOtherDevice, otherDevice.startOnce() else { return }
+            do {
+                let plan = await MigrationPlanStore(album: album).load()
+                let albumID = try XCTUnwrap(plan?.destination.cloudKitAlbumID)
+                let reencrypted = try await LocalToCloudKitStep.reencryptToSeekable(sourceENC2: original,
+                                                                                    mediaID: video.id,
+                                                                                    keyBytes: key.keyBytes)
+                defer { MigrationReencryptScratch.release(reencrypted.scratchDirectory) }
+                let descriptor = CloudKitMediaRecordDescriptor(albumID: albumID,
+                                                               mediaID: video.id,
+                                                               recordName: recordName,
+                                                               mediaType: .video,
+                                                               createdAt: Date(),
+                                                               sizeBytes: Int64(original.fileSizeBytes() ?? 0),
+                                                               keyFingerprint: key.keyFingerprint,
+                                                               chunkCount: reencrypted.header.chunkCount,
+                                                               plaintextLength: Int64(reencrypted.header.plaintextLength),
+                                                               encMetadata: nil)
+                _ = try await server.mediaStore().upload(CloudKitMediaUpload(descriptor: descriptor,
+                                                                             encryptedFileURL: reencrypted.url,
+                                                                             encryptedThumbURL: nil,
+                                                                             existingChunks: .overwrite),
+                                                         progress: { _ in })
+                otherDevice.finish(.success(()))
+            } catch {
+                otherDevice.finish(.failure(error))
+            }
+        }
+
+        await manager.start(album: album)
+
+        XCTAssertNil(otherDevice.error, "precondition: the other device's upload works")
+        XCTAssertTrue(otherDevice.didCommit, "precondition: the other device committed mid-upload")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: original.path), "precondition: the original is gone")
+        try await check(manager, album, server, video, scratch)
+    }
+
+    private func assertServerVideoDecrypts(_ video: (id: String, plaintext: Data),
+                                           album: Album,
+                                           server: ChunkedServer,
+                                           scratch: URL,
+                                           file: StaticString = #filePath,
+                                           line: UInt = #line) async throws {
+        let recordName = MediaRecordName.componentRecordName(mediaID: video.id, type: .video)
+        let metadata = try await server.mediaStore().fetchRecordMetadata(recordName: recordName)
+        let albumID = try XCTUnwrap(metadata?.albumID, file: file, line: line)
+        do {
+            let readBack = try await server.readBack(recordName: recordName, albumID: albumID,
+                                                     key: album.key.keyBytes, into: scratch)
+            XCTAssertTrue(readBack == video.plaintext, "the video on the server is the original", file: file, line: line)
+        } catch {
+            XCTFail("the video on the server does not decrypt, and the original is gone: \(error)", file: file, line: line)
+        }
+    }
+
+    /// The other device commits before this one has written a chunk, so the record
+    /// holds the other device's header over this device's chunks.
+    func testTwoDevicesReencryptingTheSameLegacyVideoLeaveAVideoThatDecrypts() async throws {
+        try await migrateLegacyVideo(whileAnotherDeviceCommitsAfter: 0) { manager, album, server, video, scratch in
+            XCTAssertEqual(manager.state, .completed)
+            try await self.assertServerVideoDecrypts(video, album: album, server: server, scratch: scratch)
+        }
+    }
+
+    /// The other device commits part-way through this one's chunks, so the record
+    /// ends up with some chunks from each.
+    func testInterleavedChunksOfTwoReencryptionsDecrypt() async throws {
+        try await migrateLegacyVideo(whileAnotherDeviceCommitsAfter: 5) { manager, album, server, video, scratch in
+            XCTAssertEqual(manager.state, .completed)
+            try await self.assertServerVideoDecrypts(video, album: album, server: server, scratch: scratch)
+        }
+    }
+
+    /// A record names its key, but a file copied out of CloudKit has only its own
+    /// stamp to say which key it needs.
+    func testReencryptedUploadCarriesTheKeyStamp() async throws {
+        try await migrateLegacyVideo(tamper: { _, _ in }) { manager, album, server, video, _ in
+            XCTAssertEqual(manager.state, .completed)
+            let recordName = MediaRecordName.componentRecordName(mediaID: video.id, type: .video)
+            let metadata = try await server.mediaStore().fetchRecordMetadata(recordName: recordName)
+            let header = try SeekableEncryptedHeader.decode(try XCTUnwrap(metadata?.encHeader))
+            let stamp: UInt32 = header.mutablePlaintext.readLE(at: 0)
+            XCTAssertEqual(stamp, album.key.stampPrefix)
+        }
+    }
+
     // MARK: - Re-encryption verification
 
     /// The `migration-enc3-*` directories currently in the process's tmp.

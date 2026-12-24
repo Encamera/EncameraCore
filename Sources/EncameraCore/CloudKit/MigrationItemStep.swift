@@ -284,8 +284,8 @@ struct LocalToCloudKitStep: MigrationItemStep, DebugPrintable {
                 plaintextLength: chunkGeometry?.plaintextLength ?? 0,
                 encMetadata: encMetadata
             )
-            // A re-encryption has a new file id every attempt, so chunks an earlier
-            // attempt left behind would not decrypt under this attempt's header.
+            // Chunks left behind by an app version that drew a random file ID for each
+            // re-encryption would not decrypt under this one's header.
             let upload = CloudKitMediaUpload(descriptor: descriptor,
                                              encryptedFileURL: uploadFileURL,
                                              encryptedThumbURL: thumbURL,
@@ -598,7 +598,10 @@ struct LocalToCloudKitStep: MigrationItemStep, DebugPrintable {
     /// the playback reader and compares it with the plaintext it came from (see
     /// `ReencryptVerifier`): the ENC3 file is the copy that replaces the original,
     /// so one that does not play back is rejected here, before upload. Embedded
-    /// metadata is carried across.
+    /// metadata is carried across, and the file is stamped with its key.
+    ///
+    /// The file ID is derived from the video (`MigrationReencryptionFileID`), so
+    /// another device re-encrypting it at the same time writes interchangeable chunks.
     ///
     /// The plaintext is written to a scratch directory (as playback already does
     /// today). The caller releases `scratchDirectory`, which holds the returned
@@ -630,7 +633,8 @@ struct LocalToCloudKitStep: MigrationItemStep, DebugPrintable {
             let encrypted = EncryptedMedia(source: .url(sourceENC2), mediaType: .video, id: mediaID)
             let handler = SecretFileHandler(keyBytes: keyBytes, source: encrypted, targetURL: plaintextURL)
             // The decrypt stops at its next chunk once cancelled.
-            let decrypt = Task { try await handler.decryptToURL() }
+            let digest = PlaintextDigest()
+            let decrypt = Task { try await handler.decryptToURL(onPlaintext: digest.append) }
             let decryptProgress = handler.progress.sink { fraction in
                 progress(fraction * 0.5)
                 if shouldStopReencryption() { decrypt.cancel() }
@@ -652,6 +656,12 @@ struct LocalToCloudKitStep: MigrationItemStep, DebugPrintable {
             let metadata = try? await EncryptedMetadataHandler().readMetadata(from: sourceENC2, keyBytes: keyBytes)
             let metadataJSON = try metadata.map { try SeekableEncryptedFormat.encodeMetadata($0) }
 
+            let plaintext = digest.result
+            let fileID = MigrationReencryptionFileID.deriveFileID(keyBytes: keyBytes,
+                                                                  mediaID: mediaID,
+                                                                  plaintextSHA256: plaintext.sha256,
+                                                                  plaintextLength: plaintext.length,
+                                                                  chunkSize: SeekableEncryptedFormat.defaultChunkSize)
             let destination = scratchDir.appendingPathComponent("\(mediaID).enc3")
             // Detached: the writer is synchronous and this manager is @MainActor — a
             // multi-GB encrypt must never run on the main thread.
@@ -659,7 +669,7 @@ struct LocalToCloudKitStep: MigrationItemStep, DebugPrintable {
             do {
                 header = try await Task.detached(priority: .userInitiated) {
                     try SeekableEncryptedWriter(keyBytes: keyBytes)
-                        .encrypt(source: plaintextURL, destination: destination, metadata: metadataJSON,
+                        .encrypt(source: plaintextURL, destination: destination, metadata: metadataJSON, fileID: fileID,
                                  progress: { fraction in progress(0.5 + fraction * 0.5) },
                                  shouldStop: shouldStopReencryption)
                 }.value
@@ -683,6 +693,9 @@ struct LocalToCloudKitStep: MigrationItemStep, DebugPrintable {
                 throw error
             }
             try stopIfRequested()
+            // The source's stamp does not carry over to a newly written file. The
+            // stamp slot is outside the authenticated data, so the check above holds.
+            KeyStampSlot.writeStamp(KeyFingerprint.stampPrefix(keyBytes: keyBytes), url: destination)
             return (destination, header, scratchDir)
         } catch {
             MigrationReencryptScratch.release(scratchDir)

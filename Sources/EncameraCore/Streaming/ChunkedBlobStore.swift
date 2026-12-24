@@ -81,8 +81,8 @@ public enum ExistingChunkPolicy: Sendable, Equatable {
     /// Keep them and upload only the missing chunks. Correct only when every
     /// attempt uploads the same bytes, as an existing ENC3 file does.
     case resumeByProbe
-    /// Rewrite every chunk. Required when each attempt encrypts afresh: a chunk
-    /// from an earlier encryption does not decrypt under this attempt's header.
+    /// Rewrite every chunk. Required when a leftover chunk may come from an
+    /// encryption with another file ID, which this attempt's header cannot open.
     case overwrite
 }
 

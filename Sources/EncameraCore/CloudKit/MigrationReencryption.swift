@@ -10,7 +10,9 @@
 //  playable before it is uploaded.
 //
 
+import CryptoKit
 import Foundation
+import Sodium
 
 // MARK: - Scratch directories
 
@@ -71,6 +73,71 @@ public enum MigrationReencryptScratch {
 /// scratch directory is already gone when this is thrown.
 public struct MigrationReencryptionAbandoned: Error, Equatable {
     public init() {}
+}
+
+// MARK: - File identity
+
+/// The ENC3 file ID of a migration's re-encryption, derived from what is being
+/// encrypted rather than drawn at random.
+///
+/// Chunk record names carry no file ID, so two devices that re-encrypt the same
+/// legacy video write to the same chunk records, and either one's header can end up
+/// over the other's chunks. A chunk authenticates only under the file ID it was
+/// encrypted with. Both devices derive the same ID here, so any mix of their
+/// chunks opens under either header.
+///
+/// The plaintext's digest is part of the input, so an edited video gets another ID
+/// and its chunks can never pass for the unedited one's. The ID is not a nonce:
+/// each chunk still gets a random one.
+enum MigrationReencryptionFileID {
+
+    // FROZEN FORMAT: devices on different app versions must derive the same ID. The
+    // domain string, the field order and widths, both hash functions and the
+    // 16-byte length never change. The chunk size is an input because chunks of
+    // different sizes cannot be mixed whatever their file ID.
+    private static let domainSeparation = "encamera.enc3.migration-file-id.1"
+
+    /// BLAKE2b keyed with the file's encryption key, over: the domain string, the
+    /// chunk size (UInt32), the plaintext length (UInt64), the media ID's UTF-8
+    /// length (UInt32) and bytes, and the plaintext's SHA-256. Integers are
+    /// little-endian.
+    static func deriveFileID(keyBytes: [UInt8],
+                             mediaID: String,
+                             plaintextSHA256: Data,
+                             plaintextLength: Int,
+                             chunkSize: Int) -> Data {
+        let mediaIDBytes = Data(mediaID.utf8)
+        var message = Data(domainSeparation.utf8)
+        message.appendLE(UInt32(chunkSize))
+        message.appendLE(UInt64(plaintextLength))
+        message.appendLE(UInt32(mediaIDBytes.count))
+        message.append(mediaIDBytes)
+        message.append(plaintextSHA256)
+        guard let hash = Sodium().genericHash.hash(message: [UInt8](message),
+                                                   key: keyBytes,
+                                                   outputLength: SeekableEncryptedHeader.fileIDBytes) else {
+            fatalError("BLAKE2b hashing cannot fail for valid parameters")
+        }
+        return Data(hash)
+    }
+}
+
+/// The SHA-256 and length of a plaintext, fed piece by piece while it is written.
+final class PlaintextDigest: @unchecked Sendable {
+    private let lock = NSLock()
+    private var hasher = SHA256()
+    private var length = 0
+
+    func append(_ data: Data) {
+        lock.withLock {
+            hasher.update(data: data)
+            length += data.count
+        }
+    }
+
+    var result: (sha256: Data, length: Int) {
+        lock.withLock { (Data(hasher.finalize()), length) }
+    }
 }
 
 // MARK: - Verification

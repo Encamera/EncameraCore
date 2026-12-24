@@ -110,6 +110,44 @@ final class SeekableEncryptedFormatTests: XCTestCase {
         XCTAssertEqual(all, plaintext)
     }
 
+    // MARK: - File identity
+
+    func testEncryptWithoutAFileIDDrawsARandomOne() throws {
+        let source = try writeFixture(fixture(bytes: 3_000))
+        let writer = SeekableEncryptedWriter(keyBytes: key, chunkSize: 1024)
+        let first = try writer.encrypt(source: source, destination: tempDir.appendingPathComponent("a.enc3"))
+        let second = try writer.encrypt(source: source, destination: tempDir.appendingPathComponent("b.enc3"))
+        XCTAssertNotEqual(first.fileID, second.fileID)
+    }
+
+    /// A fixed file ID must not make the encryption deterministic: a nonce used
+    /// twice under one key would expose the plaintext.
+    func testEncryptingTwiceUnderOneFileIDUsesFreshNonces() async throws {
+        let plaintext = fixture(bytes: 3_000)
+        let source = try writeFixture(plaintext)
+        let fileID = Data(repeating: 0xA5, count: SeekableEncryptedHeader.fileIDBytes)
+        let writer = SeekableEncryptedWriter(keyBytes: key, chunkSize: 1024)
+        let urls = ["a.enc3", "b.enc3"].map { tempDir.appendingPathComponent($0) }
+        let headers = try urls.map { try writer.encrypt(source: source, destination: $0, fileID: fileID) }
+        XCTAssertEqual(headers.map(\.fileID), [fileID, fileID])
+
+        var nonces = Set<Data>()
+        for (url, header) in zip(urls, headers) {
+            let provider = FileChunkProvider(fileURL: url, geometry: header.geometry)
+            for index in 0..<header.chunkCount {
+                let chunk = try await provider.ciphertextChunk(at: index)
+                nonces.insert(chunk.prefix(SeekableChunkGeometry.nonceBytes))
+            }
+        }
+        XCTAssertEqual(nonces.count, 6, "every chunk of both files has its own nonce")
+
+        // The point of a shared ID: one file's header opens the other's chunks.
+        let reader = SeekableEncryptedReader(keyBytes: key, header: headers[0],
+                                             provider: FileChunkProvider(fileURL: urls[1], geometry: headers[1].geometry))
+        let readBack = try await reader.plaintext(range: 0..<plaintext.count)
+        XCTAssertEqual(readBack, plaintext)
+    }
+
     func testOnDiskSizeMatchesGeometry() throws {
         let plaintext = fixture(bytes: 7_777)
         let source = try writeFixture(plaintext)

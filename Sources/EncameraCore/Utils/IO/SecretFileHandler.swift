@@ -412,7 +412,12 @@ class SecretFileHandler<T: MediaDescribing>: SecretFileHandlerInt {
     }
 
 
-    public func decryptToURL() async throws -> CleartextMedia {
+    /// Decrypts the file to `targetURL`.
+    ///
+    /// - Parameter onPlaintext: called with each piece of plaintext in order, once
+    ///   it is written, so a caller that needs a digest of the whole file does not
+    ///   read it again.
+    public func decryptToURL(onPlaintext: ((Data) -> Void)? = nil) async throws -> CleartextMedia {
         guard let destinationURL = self.targetURL else {
             throw SecretFilesError.sourceFileAccessError("Target URL not set")
         }
@@ -427,6 +432,7 @@ class SecretFileHandler<T: MediaDescribing>: SecretFileHandlerInt {
                     try Task.checkCancellation()
                     try autoreleasepool {
                         try destinationHandler.write(contentsOf: data)
+                        onPlaintext?(data)
                     }
                 }
                 try destinationHandler.closeReader()

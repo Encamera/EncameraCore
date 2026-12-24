@@ -152,7 +152,7 @@ public struct SeekableChunkGeometry: Sendable, Equatable {
 /// 12   8   plaintextLength
 /// 20   4   chunkCount
 /// 24   4   metadataLength   byte count of encryptedMetadata
-/// 28  16   fileID           random per-file identity
+/// 28  16   fileID           per-file identity
 /// 44  32   mutablePlaintext bytes 44–47 key stamp, 48–75 reserved, zero
 /// 76   n   encryptedMetadata
 /// ```
@@ -181,14 +181,16 @@ public struct SeekableEncryptedHeader: Sendable, Equatable {
     public let chunkSize: Int
     public let plaintextLength: Int
     public let chunkCount: Int
-    /// Random per-file identity, mixed into every chunk's AAD.
+    /// Per-file identity, mixed into every chunk's AAD: random for a capture or an
+    /// import, derived from the content for a migration's re-encryption
+    /// (`MigrationReencryptionFileID`).
     ///
     /// Position binding alone is not enough. Every item in an Encamera album is
     /// encrypted under the *same* album key, so without this two videos that happen
     /// to share a byte length and chunk size would produce chunks that are
     /// interchangeable at the same index — identical AAD, and the nonce travels with
-    /// the ciphertext, so the swap would authenticate cleanly. A random file id
-    /// makes any cross-file splice fail. (This was caught by
+    /// the ciphertext, so the swap would authenticate cleanly. A file id of
+    /// its own makes any cross-file splice fail. (This was caught by
     /// `testChunkSplicedFromAnotherFileFailsToAuthenticate`, which passed against an
     /// earlier version of this header that had no such field.)
     public let fileID: Data
@@ -437,6 +439,10 @@ public struct SeekableEncryptedWriter {
 
     /// Encrypts `source` to `destination`, streaming a chunk at a time so a 4 GB
     /// video never costs more than one chunk of resident memory.
+    /// - Parameter fileID: the file identity to write, `SeekableEncryptedHeader.fileIDBytes`
+    ///   long. Nil draws a random one, which is right for everything but a
+    ///   re-encryption several devices may run at once (`MigrationReencryptionFileID`).
+    ///   Chunk nonces are random either way.
     /// - Parameter shouldStop: asked before each chunk; true throws
     ///   `CancellationError`, leaving `destination` partly written for the caller
     ///   to remove.
@@ -445,6 +451,7 @@ public struct SeekableEncryptedWriter {
     public func encrypt(source: URL,
                         destination: URL,
                         metadata: Data? = nil,
+                        fileID: Data? = nil,
                         progress: ((Double) -> Void)? = nil,
                         shouldStop: (() -> Bool)? = nil) throws -> SeekableEncryptedHeader {
         let attrs = try FileManager.default.attributesOfItem(atPath: source.path)
@@ -454,7 +461,8 @@ public struct SeekableEncryptedWriter {
                                              plaintextLength: plaintextLength,
                                              headerLength: 0)
         let chunkCount = geometry.chunkCount
-        let fileID = SeekableEncryptedHeader.newFileID()
+        let fileID = fileID ?? SeekableEncryptedHeader.newFileID()
+        precondition(fileID.count == SeekableEncryptedHeader.fileIDBytes, "A file ID is exactly 16 bytes")
 
         let encryptedMetadata: Data
         if let metadata, !metadata.isEmpty {

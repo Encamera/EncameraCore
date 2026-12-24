@@ -134,7 +134,7 @@ public final class CloudKitMediaStore: CloudKitMediaStoring, DebugPrintable {
         // make a retry idempotent, and `existingChunks` says whether it may keep
         // the chunks an earlier attempt saved.
         if item.chunkCount > 0 {
-            // Rewriting the chunks of a committed record would leave its header
+            // Rewriting the chunks of a committed record can leave its header
             // describing an encryption its chunks no longer hold. A committed record
             // is already whole, so report it as the conflict the commit would have
             // hit, and let the caller verify it.
