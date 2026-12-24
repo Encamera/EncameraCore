@@ -82,6 +82,18 @@ public final class CloudKitVideoRecordRepair {
         throw VideoRepairError.changedByAnotherDevice
     }
 
+    /// Whether the record's video looks repairable, from its header and first chunk.
+    /// False for a record that is not a chunked video, and when either cannot be
+    /// fetched.
+    public func looksRepairable(recordName: String, keys: [PrivateKey]) async -> Bool {
+        guard let record = try? await fetchMediaRecord(recordName),
+              let header = try? Self.header(of: record), header.chunkCount > 0,
+              let firstChunk = try? await ServerChunkProvider(adapter: adapter, mediaRecordName: recordName, zoneID: chunkZoneID)
+                .ciphertextChunk(at: 0)
+        else { return false }
+        return await HeaderMismatchDiagnosis.looksRepairable(header: header, firstChunk: firstChunk, keys: keys)
+    }
+
     // MARK: - Steps
 
     /// The record's header is no longer the one the repair started from.

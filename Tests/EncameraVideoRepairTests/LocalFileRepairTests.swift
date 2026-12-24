@@ -22,6 +22,20 @@ final class LocalFileRepairTests: VideoRepairTestCase {
         try FileManager.default.contentsOfDirectory(atPath: directory.path)
     }
 
+    func testLooksRepairableOnlyForAMismatchedHeader() async throws {
+        let video = makeVideo()
+        let (committed, uploaded) = (try encrypt(video), try encrypt(video))
+        let repair = LocalVideoFileRepair()
+        try writeFile(committed.file(withChunks: uploaded.chunks))
+        let mismatched = await repair.looksRepairable(fileAt: file, keys: [otherKey, key])
+        let wrongKey = await repair.looksRepairable(fileAt: file, keys: [otherKey])
+        try writeFile(committed.file())
+        let healthy = await repair.looksRepairable(fileAt: file, keys: [key])
+        try writeFile(Data("ENC2".utf8) + committed.file().dropFirst(4))
+        let notENC3 = await repair.looksRepairable(fileAt: file, keys: [key])
+        XCTAssertEqual([mismatched, wrongKey, healthy, notENC3], [true, false, false, false])
+    }
+
     func testRepairedFileDecryptsToTheOriginal() async throws {
         let video = makeVideo()
         let (committed, uploaded) = (try encrypt(video), try encrypt(video))

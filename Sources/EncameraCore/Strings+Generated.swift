@@ -2749,6 +2749,24 @@ public enum L10n {
       public static let title = L10n.tr("Localizable", "VerticalPaywall.Standard.title", fallback: "Albums, Photos, Videos\nAll Unlimited")
     }
   }
+  public enum VideoRepair {
+    /// Part of this video is damaged and can't be repaired.
+    public static let damaged = L10n.tr("Localizable", "VideoRepair.Damaged", fallback: "Part of this video is damaged and can't be repaired.")
+    /// The video couldn't be repaired. Nothing was changed.
+    public static let failed = L10n.tr("Localizable", "VideoRepair.Failed", fallback: "The video couldn't be repaired. Nothing was changed.")
+    /// Its data is intact, but part of the file is out of step. Repairing it downloads the whole video.
+    public static let message = L10n.tr("Localizable", "VideoRepair.Message", fallback: "Its data is intact, but part of the file is out of step. Repairing it downloads the whole video.")
+    /// Its data is intact, but part of the file is out of step.
+    public static let messageLocal = L10n.tr("Localizable", "VideoRepair.MessageLocal", fallback: "Its data is intact, but part of the file is out of step.")
+    /// Repair Video
+    public static let repair = L10n.tr("Localizable", "VideoRepair.Repair", fallback: "Repair Video")
+    /// The video is repaired.
+    public static let repaired = L10n.tr("Localizable", "VideoRepair.Repaired", fallback: "The video is repaired.")
+    /// Repairing the video…
+    public static let repairing = L10n.tr("Localizable", "VideoRepair.Repairing", fallback: "Repairing the video…")
+    /// This video needs a repair
+    public static let title = L10n.tr("Localizable", "VideoRepair.Title", fallback: "This video needs a repair")
+  }
   public enum ZipExport {
     /// Cancel
     public static let cancel = L10n.tr("Localizable", "ZipExport.Cancel", fallback: "Cancel")

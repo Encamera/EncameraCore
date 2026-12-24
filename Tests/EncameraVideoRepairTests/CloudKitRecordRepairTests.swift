@@ -71,6 +71,21 @@ final class CloudKitRecordRepairTests: VideoRepairTestCase {
         return try await reader.plaintext(range: 0..<reader.header.plaintextLength)
     }
 
+    func testLooksRepairableReadsOnlyTheHeaderAndFirstChunk() async throws {
+        let video = makeVideo()
+        let (committed, uploaded) = (try encrypt(video), try encrypt(video))
+        try storeVideo(header: committed.header, chunks: uploaded.chunks)
+        var fetched: [String] = []
+        database.willFetch = { fetched.append($0) }
+        let mismatched = await makeRepair().looksRepairable(recordName: recordName, keys: [key])
+        XCTAssertTrue(mismatched)
+        XCTAssertEqual(fetched, [recordName, chunkName(0)])
+        let wrongKey = await makeRepair().looksRepairable(recordName: recordName, keys: [otherKey])
+        let missing = await makeRepair().looksRepairable(recordName: "missing#1", keys: [key])
+        XCTAssertFalse(wrongKey)
+        XCTAssertFalse(missing)
+    }
+
     // MARK: - One run
 
     func testRepairSavesOnlyTheHeader() async throws {

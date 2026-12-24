@@ -102,6 +102,21 @@ public enum HeaderMismatchDiagnosis {
         return .repairable(key: key, runs: runs)
     }
 
+    /// Whether the video looks like one this target repairs, judged from its header
+    /// and first chunk alone: no key opens the chunk under the header, but one of
+    /// them decrypts it to real content. Cheap enough to run whenever a video fails
+    /// to open; only `diagnose` decides.
+    public static func looksRepairable(header: SeekableEncryptedHeader, firstChunk: Data, keys: [PrivateKey]) async -> Bool {
+        guard header.chunkCount > 0, header.chunkCount == header.geometry.chunkCount else { return false }
+        for key in keys where await opens(firstChunk, at: 0, fileID: header.fileID, header: header, key: key) {
+            return false
+        }
+        let ciphertext = [UInt8](firstChunk)
+        return keys.contains {
+            ChunkContentProbe.holdsContent(ciphertext: ciphertext, keyBytes: $0.keyBytes, isFirstChunk: true)
+        }
+    }
+
     // MARK: - Keys
 
     /// How many chunks to look at before concluding that no key fits. A chunk of

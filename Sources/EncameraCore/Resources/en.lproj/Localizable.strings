@@ -1059,6 +1059,16 @@
 "MissingKey.AlbumBannerTitle" = "Missing key for this album";
 "MissingKey.AlbumBannerSubtitle" = "Tap to add the key";
 
+// Video repair
+"VideoRepair.Title" = "This video needs a repair";
+"VideoRepair.Message" = "Its data is intact, but part of the file is out of step. Repairing it downloads the whole video.";
+"VideoRepair.MessageLocal" = "Its data is intact, but part of the file is out of step.";
+"VideoRepair.Repair" = "Repair Video";
+"VideoRepair.Repairing" = "Repairing the video…";
+"VideoRepair.Repaired" = "The video is repaired.";
+"VideoRepair.Damaged" = "Part of this video is damaged and can't be repaired.";
+"VideoRepair.Failed" = "The video couldn't be repaired. Nothing was changed.";
+
 /* ./Encamera/Settings/StorageInsightsView.swift - Storage Insights screen */
 "StorageInsights.Title" = "Storage";
 "StorageInsights.SettingsRow" = "Encamera Storage";

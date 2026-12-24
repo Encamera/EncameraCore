@@ -73,6 +73,16 @@ public struct LocalVideoFileRepair {
         return .repaired
     }
 
+    /// Whether the file looks repairable, from its header and first chunk. False for
+    /// anything that is not ENC3 or cannot be read.
+    public func looksRepairable(fileAt url: URL, keys: [PrivateKey]) async -> Bool {
+        guard SeekableEncryptedHeader.isSeekableFormat(fileURL: url),
+              let header = try? SeekableEncryptedHeader.read(fromFileAt: url).header, header.chunkCount > 0,
+              let firstChunk = try? await FileChunkProvider(fileURL: url, geometry: header.geometry).ciphertextChunk(at: 0)
+        else { return false }
+        return await HeaderMismatchDiagnosis.looksRepairable(header: header, firstChunk: firstChunk, keys: keys)
+    }
+
     // MARK: - Steps
 
     private func write(_ corrected: CorrectedVideo, from chunks: FileChunkProvider, to copy: URL,
