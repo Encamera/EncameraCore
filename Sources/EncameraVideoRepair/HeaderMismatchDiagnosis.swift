@@ -147,7 +147,7 @@ public enum HeaderMismatchDiagnosis {
 }
 
 /// Serves one chunk that was already fetched, whatever index is asked for.
-private struct FetchedChunkProvider: SeekableChunkProviding {
+struct FetchedChunkProvider: SeekableChunkProviding {
     let ciphertext: Data
 
     func ciphertextChunk(at index: Int) async throws -> Data { ciphertext }

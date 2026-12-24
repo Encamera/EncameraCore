@@ -7,6 +7,7 @@
 
 import EncameraCore
 import XCTest
+@testable import EncameraVideoRepair
 
 /// One encryption of a video: its header and its chunks.
 struct EncryptedRun {
@@ -67,6 +68,16 @@ class VideoRepairTestCase: XCTestCase {
             return file.subdata(in: start..<(start + geometry.ciphertextSize(ofChunk: index)))
         }
         return EncryptedRun(header: header, chunks: chunks)
+    }
+
+    func assertThrows<Value>(_ expected: VideoRepairError, file: StaticString = #filePath, line: UInt = #line,
+                             _ body: () async throws -> Value) async {
+        do {
+            _ = try await body()
+            XCTFail("expected \(expected)", file: file, line: line)
+        } catch {
+            XCTAssertEqual(error as? VideoRepairError, expected, file: file, line: line)
+        }
     }
 
     func corrupted(_ chunk: Data) -> Data {
