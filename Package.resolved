@@ -5,8 +5,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Encamera/Brightroom",
       "state" : {
-        "revision" : "3a3cc99d03067429e2b545f3bfdd4039e7048566",
-        "version" : "6.3.1-encamera.1"
+        "revision" : "d4785c19343ed97ed247f681c731a2c2b04f2cf1",
+        "version" : "6.3.1-encamera.3"
       }
     },
     {

@@ -1106,6 +1106,7 @@
 "PhotoEditor.BlurAdjustment" = "Weichzeichnen";
 "PhotoEditor.Vignette" = "Vignette";
 "PhotoEditor.Grain" = "Korn";
+"PhotoEditor.Modified" = "Geändert";
 "PhotoEditor.TonalRange" = "Tonwertbereich";
 "PhotoEditor.Hue" = "Farbton";
 "PhotoEditor.GradingSaturation" = "Sättigung";

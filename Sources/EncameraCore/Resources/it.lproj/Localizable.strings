@@ -1106,6 +1106,7 @@
 "PhotoEditor.BlurAdjustment" = "Sfocatura";
 "PhotoEditor.Vignette" = "Vignettatura";
 "PhotoEditor.Grain" = "Grana";
+"PhotoEditor.Modified" = "Modificato";
 "PhotoEditor.TonalRange" = "Intervallo tonale";
 "PhotoEditor.Hue" = "Tonalità";
 "PhotoEditor.GradingSaturation" = "Saturazione";

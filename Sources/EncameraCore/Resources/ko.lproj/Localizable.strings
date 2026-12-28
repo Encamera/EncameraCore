@@ -1106,6 +1106,7 @@
 "PhotoEditor.BlurAdjustment" = "흐리게";
 "PhotoEditor.Vignette" = "비네트";
 "PhotoEditor.Grain" = "그레인";
+"PhotoEditor.Modified" = "수정됨";
 "PhotoEditor.TonalRange" = "톤 범위";
 "PhotoEditor.Hue" = "색조";
 "PhotoEditor.GradingSaturation" = "채도";

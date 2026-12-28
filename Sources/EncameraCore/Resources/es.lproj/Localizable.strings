@@ -1106,6 +1106,7 @@
 "PhotoEditor.BlurAdjustment" = "Desenfoque";
 "PhotoEditor.Vignette" = "Viñeta";
 "PhotoEditor.Grain" = "Grano";
+"PhotoEditor.Modified" = "Modificado";
 "PhotoEditor.TonalRange" = "Rango tonal";
 "PhotoEditor.Hue" = "Matiz";
 "PhotoEditor.GradingSaturation" = "Saturación";

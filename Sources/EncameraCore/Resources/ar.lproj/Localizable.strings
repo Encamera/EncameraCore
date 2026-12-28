@@ -1106,6 +1106,7 @@
 "PhotoEditor.BlurAdjustment" = "ضبابية";
 "PhotoEditor.Vignette" = "نقوش داكنة";
 "PhotoEditor.Grain" = "حبيبات";
+"PhotoEditor.Modified" = "مُعدَّل";
 "PhotoEditor.TonalRange" = "النطاق اللوني";
 "PhotoEditor.Hue" = "تدرج اللون";
 "PhotoEditor.GradingSaturation" = "التشبع";

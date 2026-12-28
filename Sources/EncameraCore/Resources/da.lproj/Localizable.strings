@@ -1106,6 +1106,7 @@
 "PhotoEditor.BlurAdjustment" = "Slør";
 "PhotoEditor.Vignette" = "Vignet";
 "PhotoEditor.Grain" = "Korn";
+"PhotoEditor.Modified" = "Ændret";
 "PhotoEditor.TonalRange" = "Toneområde";
 "PhotoEditor.Hue" = "Farvetone";
 "PhotoEditor.GradingSaturation" = "Mætning";

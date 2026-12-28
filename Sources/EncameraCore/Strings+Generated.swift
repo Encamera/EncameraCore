@@ -2239,6 +2239,8 @@ public enum L10n {
     public static let imageCouldNotBeLoaded = L10n.tr("Localizable", "PhotoEditor.ImageCouldNotBeLoaded", fallback: "The image could not be loaded")
     /// Luminance
     public static let luminance = L10n.tr("Localizable", "PhotoEditor.Luminance", fallback: "Luminance")
+    /// Modified
+    public static let modified = L10n.tr("Localizable", "PhotoEditor.Modified", fallback: "Modified")
     /// ORIGINAL
     public static let originalAspectRatio = L10n.tr("Localizable", "PhotoEditor.OriginalAspectRatio", fallback: "ORIGINAL")
     /// ORIGINAL

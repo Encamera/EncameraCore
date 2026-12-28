@@ -1106,6 +1106,7 @@
 "PhotoEditor.BlurAdjustment" = "ぼかし";
 "PhotoEditor.Vignette" = "ビネット";
 "PhotoEditor.Grain" = "粒子";
+"PhotoEditor.Modified" = "変更済み";
 "PhotoEditor.TonalRange" = "トーン範囲";
 "PhotoEditor.Hue" = "色相";
 "PhotoEditor.GradingSaturation" = "彩度";

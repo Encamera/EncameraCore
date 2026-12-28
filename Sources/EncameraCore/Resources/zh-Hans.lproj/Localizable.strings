@@ -1106,6 +1106,7 @@
 "PhotoEditor.BlurAdjustment" = "模糊";
 "PhotoEditor.Vignette" = "暗角";
 "PhotoEditor.Grain" = "颗粒";
+"PhotoEditor.Modified" = "已修改";
 "PhotoEditor.TonalRange" = "色调范围";
 "PhotoEditor.Hue" = "色调";
 "PhotoEditor.GradingSaturation" = "饱和度";

@@ -1106,6 +1106,7 @@
 "PhotoEditor.BlurAdjustment" = "Sumenna";
 "PhotoEditor.Vignette" = "Vinjetti";
 "PhotoEditor.Grain" = "Rakeisuus";
+"PhotoEditor.Modified" = "Muokattu";
 "PhotoEditor.TonalRange" = "Sävyalue";
 "PhotoEditor.Hue" = "Sävy";
 "PhotoEditor.GradingSaturation" = "Kylläisyys";

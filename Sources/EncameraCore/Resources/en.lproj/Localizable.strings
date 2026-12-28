@@ -1333,6 +1333,7 @@
 "PhotoEditor.BlurAdjustment" = "Blur";
 "PhotoEditor.Vignette" = "Vignette";
 "PhotoEditor.Grain" = "Grain";
+"PhotoEditor.Modified" = "Modified";
 "PhotoEditor.TonalRange" = "Tonal Range";
 "PhotoEditor.Hue" = "Hue";
 "PhotoEditor.GradingSaturation" = "Saturation";

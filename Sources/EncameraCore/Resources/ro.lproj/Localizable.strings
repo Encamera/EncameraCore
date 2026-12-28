@@ -1106,6 +1106,7 @@
 "PhotoEditor.BlurAdjustment" = "Estompare";
 "PhotoEditor.Vignette" = "Vinietare";
 "PhotoEditor.Grain" = "Granulație";
+"PhotoEditor.Modified" = "Modificat";
 "PhotoEditor.TonalRange" = "Interval tonal";
 "PhotoEditor.Hue" = "Nuanță";
 "PhotoEditor.GradingSaturation" = "Saturație";
