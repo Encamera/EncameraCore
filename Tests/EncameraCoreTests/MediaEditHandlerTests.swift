@@ -82,65 +82,19 @@ final class MediaEditHandlerTests: XCTestCase {
     // MARK: - saveEditedPhoto Tests
 
     @MainActor
-    func testOverwriteReplacesBytesUnderTheSameID() async throws {
-        let (handler, album, media, fileAccess) = try await createEncryptedFixture()
-
-        let newData = try createTestPNGData(size: CGSize(width: 50, height: 60), color: .green)
-        _ = try await handler.saveEditedPhoto(media: media, encodedImageData: newData, mode: .overwrite, album: album)
-
-        let reloaded: [InteractableMedia<EncryptedMedia>] = await fileAccess.enumerateMedia()
-        let updated = reloaded.first { $0.id == media.id }
-        XCTAssertNotNil(updated, "Media with the same ID should still exist")
-
-        let decryptedURLs = try await fileAccess.loadMediaToURLs(media: updated!) { _ in }
-        let decryptedData = try Data(contentsOf: decryptedURLs.first!)
-        XCTAssertEqual(decryptedData, newData, "Reloaded bytes should match the edited data")
-
-        for url in decryptedURLs { try? FileManager.default.removeItem(at: url) }
-    }
-
-    @MainActor
-    func testSaveEditedPhotoKeepsCaptureDateAndUpdatesModificationDate() async throws {
-        let captureDate = Date(timeIntervalSince1970: 1_000_000)
-        let (handler, album, media, fileAccess) = try await createEncryptedFixture(captureDate: captureDate)
-
-        let newData = try createTestPNGData(size: CGSize(width: 50, height: 60), color: .green)
-        let beforeSave = Date(timeIntervalSince1970: floor(Date().timeIntervalSince1970))
-        _ = try await handler.saveEditedPhoto(media: media, encodedImageData: newData, mode: .overwrite, album: album)
-
-        let reloaded: [InteractableMedia<EncryptedMedia>] = await fileAccess.enumerateMedia()
-        let updated = reloaded.first { $0.id == media.id }!
-
-        let metadata = try await fileAccess.loadMetadata(for: updated)
-        XCTAssertNotNil(metadata)
-        XCTAssertEqual(metadata?.captureDate, captureDate, "Capture date should be preserved")
-        if let modDate = metadata?.modificationDate {
-            XCTAssertTrue(modDate.timeIntervalSince1970 >= beforeSave.timeIntervalSince1970 - 1.0,
-                          "modificationDate should be updated to now or later (within 1s tolerance)")
-        } else {
-            XCTFail("modificationDate should be set")
-        }
-    }
-
-    @MainActor
-    func testSaveEditedPhotoRegeneratesTheThumbnail() async throws {
+    func testSaveEditedPhotoMakesItsOwnThumbnail() async throws {
         let (handler, album, media, fileAccess) = try await createEncryptedFixture(imageSize: CGSize(width: 10, height: 20))
-
-        let previewBefore = try await fileAccess.loadMediaPreview(for: media)
-        let thumbnailBefore = previewBefore.thumbnailMedia.data
+        let originalBefore = try await fileAccess.loadMediaPreview(for: media).thumbnailMedia.data
 
         let newData = try createTestPNGData(size: CGSize(width: 80, height: 120), color: .purple)
-        _ = try await handler.saveEditedPhoto(media: media, encodedImageData: newData, mode: .overwrite, album: album)
+        let saved = try await handler.saveEditedPhoto(media: media, encodedImageData: newData, album: album)
 
-        let reloaded: [InteractableMedia<EncryptedMedia>] = await fileAccess.enumerateMedia()
-        let updated = reloaded.first { $0.id == media.id }!
-
-        let previewAfter = try await fileAccess.loadMediaPreview(for: updated)
-        let thumbnailAfter = previewAfter.thumbnailMedia.data
-
-        XCTAssertNotNil(thumbnailBefore)
-        XCTAssertNotNil(thumbnailAfter)
-        XCTAssertNotEqual(thumbnailBefore, thumbnailAfter, "Thumbnail should change after editing")
+        let editedThumbnail = try await fileAccess.loadMediaPreview(for: saved).thumbnailMedia.data
+        let originalAfter = try await fileAccess.loadMediaPreview(for: media).thumbnailMedia.data
+        XCTAssertNotNil(originalBefore)
+        XCTAssertNotNil(editedThumbnail)
+        XCTAssertNotEqual(editedThumbnail, originalBefore, "The new photo should show the edit")
+        XCTAssertEqual(originalAfter, originalBefore, "The original keeps its thumbnail")
     }
 
     @MainActor
@@ -158,34 +112,53 @@ final class MediaEditHandlerTests: XCTestCase {
         let video = try InteractableMedia(underlyingMedia: [videoComponent])
         XCTAssertEqual(video.mediaType, .video)
 
-        for mode in [EditSaveMode.overwrite, .copy] {
-            do {
-                _ = try await handler.saveEditedPhoto(media: video, encodedImageData: Data([0xFF]), mode: mode, album: album)
-                XCTFail("Should have thrown unsupportedMediaType for \(mode)")
-            } catch let error as MediaEditError {
-                XCTAssertEqual(error, .unsupportedMediaType)
-            }
-            let all: [InteractableMedia<EncryptedMedia>] = await fileAccess.enumerateMedia()
-            XCTAssertTrue(all.isEmpty, "Nothing should be written for \(mode)")
+        do {
+            _ = try await handler.saveEditedPhoto(media: video, encodedImageData: Data([0xFF]), album: album)
+            XCTFail("Should have thrown unsupportedMediaType")
+        } catch let error as MediaEditError {
+            XCTAssertEqual(error, .unsupportedMediaType)
         }
+        let all: [InteractableMedia<EncryptedMedia>] = await fileAccess.enumerateMedia()
+        XCTAssertTrue(all.isEmpty, "Nothing should be written")
     }
 
     @MainActor
     func testSaveEditedPhotoWritesNoTempFiles() async throws {
-        for mode in [EditSaveMode.overwrite, .copy] {
-            let (handler, album, media, _) = try await createEncryptedFixture()
+        let (handler, album, media, _) = try await createEncryptedFixture()
 
-            let before = snapshotTempFiles()
-            let newData = try createTestPNGData(size: CGSize(width: 50, height: 60), color: .cyan)
-            _ = try await handler.saveEditedPhoto(media: media, encodedImageData: newData, mode: mode, album: album)
-            let after = snapshotTempFiles()
+        let before = snapshotTempFiles()
+        let newData = try createTestPNGData(size: CGSize(width: 50, height: 60), color: .cyan)
+        _ = try await handler.saveEditedPhoto(media: media, encodedImageData: newData, album: album)
+        let after = snapshotTempFiles()
 
-            let newMediaFiles = after.media.subtracting(before.media)
-            XCTAssertTrue(newMediaFiles.isEmpty, "No new cleartext temp files should exist for \(mode), found: \(newMediaFiles)")
-        }
+        let newMediaFiles = after.media.subtracting(before.media)
+        XCTAssertTrue(newMediaFiles.isEmpty, "No new cleartext temp files should exist, found: \(newMediaFiles)")
     }
 
-    // MARK: - Copy Tests
+    @MainActor
+    func testFailedSaveAddsNothing() async throws {
+        let (handler, _, media, fileAccess) = try await createEncryptedFixture()
+        let originalURL = await fileAccess.sourceURL(id: media.id, type: .photo)
+        let original = try Data(contentsOf: originalURL)
+        let folder = originalURL.deletingLastPathComponent().path
+        let filesBefore = try FileManager.default.contentsOfDirectory(atPath: folder).sorted()
+        let missing = tempMediaDir.appendingPathComponent("missing-\(UUID().uuidString).png")
+
+        do {
+            _ = try await handler.saveCopy(
+                InteractableMedia(underlyingMedia: [CleartextMedia(source: .url(missing), mediaType: .photo, id: UUID().uuidString)]),
+                metadata: EncryptedFileMetadata(),
+                fileAccess: fileAccess,
+                progress: { _ in }
+            )
+            XCTFail("Saving a missing file should fail")
+        } catch {}
+
+        XCTAssertEqual(try Data(contentsOf: originalURL), original)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: folder).sorted(), filesBefore)
+    }
+
+    // MARK: - The new photo
 
     @MainActor
     func testCopyAddsANewItemAndLeavesTheOriginalUntouched() async throws {
@@ -195,7 +168,7 @@ final class MediaEditHandlerTests: XCTestCase {
         let countBefore = (await fileAccess.enumerateMedia() as [InteractableMedia<EncryptedMedia>]).count
 
         let newData = try createTestPNGData(size: CGSize(width: 50, height: 60), color: .green)
-        let copy = try await handler.saveEditedPhoto(media: media, encodedImageData: newData, mode: .copy, album: album)
+        let copy = try await handler.saveEditedPhoto(media: media, encodedImageData: newData, album: album)
 
         XCTAssertNotEqual(copy.id, media.id, "The copy should get a new ID")
         XCTAssertEqual(try Data(contentsOf: originalURL), originalCiphertext, "Original ciphertext should be unchanged")
@@ -215,7 +188,7 @@ final class MediaEditHandlerTests: XCTestCase {
 
         let newData = try createTestPNGData(size: CGSize(width: 50, height: 60), color: .green)
         let beforeSave = Date(timeIntervalSince1970: floor(Date().timeIntervalSince1970))
-        let copy = try await handler.saveEditedPhoto(media: media, encodedImageData: newData, mode: .copy, album: album)
+        let copy = try await handler.saveEditedPhoto(media: media, encodedImageData: newData, album: album)
 
         let all: [InteractableMedia<EncryptedMedia>] = await fileAccess.enumerateMedia()
         let reloadedCopy = try XCTUnwrap(all.first { $0.id == copy.id })
@@ -260,29 +233,6 @@ final class MediaEditHandlerTests: XCTestCase {
     }
 
     @MainActor
-    func testOverwriteOfLivePhotoReplacesStillAndKeepsVideo() async throws {
-        let (handler, album, media, fileAccess) = try await createEncryptedLivePhotoFixture()
-        let videoURL = await fileAccess.sourceURL(id: media.id, type: .video)
-        let videoCiphertext = try Data(contentsOf: videoURL)
-
-        let newData = try createTestPNGData(size: CGSize(width: 50, height: 60), color: .green)
-        let result = try await handler.saveEditedPhoto(media: media, encodedImageData: newData, mode: .overwrite, album: album)
-        XCTAssertEqual(result.id, media.id)
-
-        XCTAssertEqual(try Data(contentsOf: videoURL), videoCiphertext, "Video ciphertext should be byte-for-byte unchanged")
-
-        let all: [InteractableMedia<EncryptedMedia>] = await fileAccess.enumerateMedia()
-        XCTAssertEqual(all.count, 1)
-        let reloaded = try XCTUnwrap(all.first { $0.id == media.id })
-        XCTAssertEqual(reloaded.mediaType, .livePhoto, "The item should still be a Live Photo")
-
-        let photoOnly = try InteractableMedia(underlyingMedia: reloaded.underlyingMedia.filter { $0.mediaType == .photo })
-        let urls = try await fileAccess.loadMediaToURLs(media: photoOnly) { _ in }
-        defer { for url in urls { try? FileManager.default.removeItem(at: url) } }
-        XCTAssertEqual(try Data(contentsOf: urls.first!), newData, "The still should decrypt to the edited bytes")
-    }
-
-    @MainActor
     func testCopyOfLivePhotoCreatesAStillPhoto() async throws {
         let (handler, album, media, fileAccess) = try await createEncryptedLivePhotoFixture()
         let photoURL = await fileAccess.sourceURL(id: media.id, type: .photo)
@@ -291,7 +241,7 @@ final class MediaEditHandlerTests: XCTestCase {
         let videoCiphertext = try Data(contentsOf: videoURL)
 
         let newData = try createTestPNGData(size: CGSize(width: 50, height: 60), color: .green)
-        let copy = try await handler.saveEditedPhoto(media: media, encodedImageData: newData, mode: .copy, album: album)
+        let copy = try await handler.saveEditedPhoto(media: media, encodedImageData: newData, album: album)
 
         XCTAssertNotEqual(copy.id, media.id)
         XCTAssertEqual(copy.mediaType, .stillPhoto, "A copy of a Live Photo is a still photo")

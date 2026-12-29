@@ -1119,7 +1119,5 @@
 "PhotoEditor.BrushSize" = "حجم الفرشاة";
 "PhotoEditor.ClearBlurMask" = "مسح قناع الضبابية";
 "PhotoEditor.ImageCouldNotBeLoaded" = "تعذر تحميل الصورة";
-"PhotoEditor.SaveChoice.Title" = "حفظ الصورة المعدّلة";
 "PhotoEditor.SaveChoice.OverwriteOriginal" = "استبدال الأصل";
 "PhotoEditor.SaveChoice.MakeCopy" = "إنشاء نسخة";
-"PhotoEditor.SaveChoice.LivePhotoVideoNotEdited" = "لن يتم تعديل مقاطع فيديو الصور الحية.";

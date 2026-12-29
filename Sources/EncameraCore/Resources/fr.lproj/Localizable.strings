@@ -1119,7 +1119,5 @@
 "PhotoEditor.BrushSize" = "Taille du pinceau";
 "PhotoEditor.ClearBlurMask" = "Effacer le masque de flou";
 "PhotoEditor.ImageCouldNotBeLoaded" = "Impossible de charger l'image";
-"PhotoEditor.SaveChoice.Title" = "Enregistrer la photo modifiée";
 "PhotoEditor.SaveChoice.OverwriteOriginal" = "Remplacer l'original";
 "PhotoEditor.SaveChoice.MakeCopy" = "Créer une copie";
-"PhotoEditor.SaveChoice.LivePhotoVideoNotEdited" = "Les vidéos des Live Photos ne seront pas modifiées.";

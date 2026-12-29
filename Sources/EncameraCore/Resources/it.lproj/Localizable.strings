@@ -1119,7 +1119,5 @@
 "PhotoEditor.BrushSize" = "Dimensione pennello";
 "PhotoEditor.ClearBlurMask" = "Cancella maschera sfocatura";
 "PhotoEditor.ImageCouldNotBeLoaded" = "Impossibile caricare l'immagine";
-"PhotoEditor.SaveChoice.Title" = "Salva foto modificata";
 "PhotoEditor.SaveChoice.OverwriteOriginal" = "Sovrascrivi originale";
 "PhotoEditor.SaveChoice.MakeCopy" = "Crea una copia";
-"PhotoEditor.SaveChoice.LivePhotoVideoNotEdited" = "I video delle Live Photo non verranno modificati.";

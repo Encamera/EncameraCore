@@ -1119,7 +1119,5 @@
 "PhotoEditor.BrushSize" = "Dimensiune pensulă";
 "PhotoEditor.ClearBlurMask" = "Șterge masca de estompare";
 "PhotoEditor.ImageCouldNotBeLoaded" = "Imaginea nu a putut fi încărcată";
-"PhotoEditor.SaveChoice.Title" = "Salvează fotografia editată";
 "PhotoEditor.SaveChoice.OverwriteOriginal" = "Suprascrie originalul";
 "PhotoEditor.SaveChoice.MakeCopy" = "Creează o copie";
-"PhotoEditor.SaveChoice.LivePhotoVideoNotEdited" = "Videoclipurile Live Photo nu vor fi editate.";

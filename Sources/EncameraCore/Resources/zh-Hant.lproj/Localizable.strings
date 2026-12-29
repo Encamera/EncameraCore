@@ -1119,7 +1119,5 @@
 "PhotoEditor.BrushSize" = "筆刷大小";
 "PhotoEditor.ClearBlurMask" = "清除模糊遮罩";
 "PhotoEditor.ImageCouldNotBeLoaded" = "無法載入影像";
-"PhotoEditor.SaveChoice.Title" = "儲存編輯後的照片";
 "PhotoEditor.SaveChoice.OverwriteOriginal" = "覆寫原始檔";
 "PhotoEditor.SaveChoice.MakeCopy" = "儲存為副本";
-"PhotoEditor.SaveChoice.LivePhotoVideoNotEdited" = "原況照片的影片不會被編輯。";

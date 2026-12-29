@@ -1119,7 +1119,5 @@
 "PhotoEditor.BrushSize" = "Pinselgröße";
 "PhotoEditor.ClearBlurMask" = "Weichzeichner-Maske löschen";
 "PhotoEditor.ImageCouldNotBeLoaded" = "Das Bild konnte nicht geladen werden";
-"PhotoEditor.SaveChoice.Title" = "Bearbeitetes Foto sichern";
 "PhotoEditor.SaveChoice.OverwriteOriginal" = "Original überschreiben";
 "PhotoEditor.SaveChoice.MakeCopy" = "Kopie erstellen";
-"PhotoEditor.SaveChoice.LivePhotoVideoNotEdited" = "Videos von Live Photos werden nicht bearbeitet.";

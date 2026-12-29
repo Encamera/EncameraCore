@@ -8,9 +8,10 @@ import Combine
 import AVFoundation
 
 /// Handles editing encrypted media. `startVideoEdit` decrypts a video, applies a
-/// `VideoEditRecipe` and re-encrypts the result, and `saveEditedPhoto` takes
-/// already-edited photo bytes; both either overwrite the original or save a new
-/// copy (see `EditSaveMode`). Uses BackgroundTaskManager for task state management.
+/// `VideoEditRecipe` and re-encrypts the result, over the original or as a new
+/// copy (see `EditSaveMode`). `saveEditedPhoto` takes already-edited photo bytes
+/// and always saves a new photo. Uses BackgroundTaskManager for task state
+/// management.
 public enum EditSaveMode: Sendable, Equatable {
     /// Replace the original under the same media ID.
     case overwrite
@@ -81,18 +82,13 @@ public class MediaEditHandler: DebugPrintable {
 
     /// Save edited in-memory photo bytes for a still photo or a Live Photo's still frame.
     ///
-    /// - `.overwrite` replaces the photo component under the same media ID. For a
-    ///   Live Photo the video file is never read or rewritten, so the item stays a
-    ///   Live Photo. Returns `media` unchanged.
-    /// - `.copy` saves the bytes as a new still photo with a new ID in the same
-    ///   album and leaves the original untouched. Returns the new item.
-    ///
-    /// Capture date carries over in both modes; modification date is set to now.
+    /// The bytes become a new still photo with a new ID in the same album, which is
+    /// returned. The original is left untouched, both files of a Live Photo included.
+    /// Capture date carries over; modification date is set to now.
     @discardableResult
     public func saveEditedPhoto(
         media: InteractableMedia<EncryptedMedia>,
         encodedImageData: Data,
-        mode: EditSaveMode,
         album: Album,
         progressHandler: ((EditProgressPhase) -> Void)? = nil
     ) async throws -> InteractableMedia<EncryptedMedia> {
@@ -100,7 +96,7 @@ public class MediaEditHandler: DebugPrintable {
             throw BackgroundImportError.configurationError
         }
 
-        guard let photoComponent = Self.editablePhotoComponent(of: media) else {
+        guard Self.editablePhotoComponent(of: media) != nil else {
             throw MediaEditError.unsupportedMediaType
         }
 
@@ -126,24 +122,13 @@ public class MediaEditHandler: DebugPrintable {
                 }
             }
 
-            switch mode {
-            case .overwrite:
-                let cleartext = CleartextMedia(source: .data(encodedImageData), mediaType: .photo, id: photoComponent.id)
-                try await self.overwriteOriginals(
-                    with: InteractableMedia(underlyingMedia: [cleartext]),
-                    metadata: preservedMetadata,
-                    fileAccess: fileAccess,
-                    progress: saveProgress
-                )
-                savedBox.media = media
-            case .copy:
-                let cleartext = CleartextMedia(source: .data(encodedImageData), mediaType: .photo, id: UUID().uuidString)
-                let copyInteractable = try InteractableMedia(underlyingMedia: [cleartext])
-                guard let saved = try await fileAccess.save(media: copyInteractable, metadata: preservedMetadata, progress: saveProgress) else {
-                    throw MediaEditError.couldNotEncodeImage
-                }
-                savedBox.media = saved
-            }
+            let cleartext = CleartextMedia(source: .data(encodedImageData), mediaType: .photo, id: UUID().uuidString)
+            savedBox.media = try await self.saveCopy(
+                InteractableMedia(underlyingMedia: [cleartext]),
+                metadata: preservedMetadata,
+                fileAccess: fileAccess,
+                progress: saveProgress
+            )
 
             progressHandler?(.completed)
             await MainActor.run {
@@ -211,7 +196,7 @@ public class MediaEditHandler: DebugPrintable {
 
     /// Saves `copy`, whose ID is new to the album. A failed or cancelled write
     /// leaves no file behind.
-    private func saveCopy(
+    func saveCopy(
         _ copy: InteractableMedia<CleartextMedia>,
         metadata: EncryptedFileMetadata,
         fileAccess: InteractableMediaFileAccess,
