@@ -477,7 +477,7 @@ public class MediaEditHandler: DebugPrintable {
 
 // MARK: - Edit Progress Phase
 
-/// Phases of the edit operation, used to drive the OperationProgressView.
+/// Phases of the edit operation, used to drive the video editor's VideoSaveProgressOverlay.
 public enum EditProgressPhase {
     case decrypting(progress: Double)
     case rendering(progress: Double)
