@@ -121,6 +121,28 @@ final class OpenedMediaStagerTests: XCTestCase {
         XCTAssertEqual(scratchContents(), [])
     }
 
+    /// An ENC3 header whose plaintext length does not fit in `Int`.
+    func testStagingMalformedENC3FailsWithoutCrash() async throws {
+        var bytes = Data(SeekableEncryptedHeader.magic)
+        bytes.appendLE(SeekableEncryptedHeader.version)
+        bytes.appendLE(UInt16(0))
+        bytes.appendLE(UInt32(1))
+        bytes.appendLE(UInt64.max)
+        bytes.appendLE(UInt32(1))
+        bytes.appendLE(UInt32(0))
+        bytes.append(Data(count: SeekableEncryptedHeader.fixedSize - bytes.count))
+        let original = directory.appendingPathComponent("malformed.encvideo")
+        try bytes.write(to: original)
+        let stager = OpenedMediaStager(keyManager: keyManager(holding: [keyA], current: keyA),
+                                       securityScope: RecordingSecurityScope(),
+                                       scratchRoot: scratchRoot)
+
+        await XCTAssertThrowsErrorAsync(try await stager.stage(original)) { error in
+            XCTAssertEqual(error as? OpenedMediaError, .unreadable)
+        }
+        XCTAssertEqual(scratchContents(), [])
+    }
+
     func testOtherFileTypesAreRefusedWithoutTouchingTheFile() async throws {
         let scope = RecordingSecurityScope()
         let stager = OpenedMediaStager(keyManager: keyManager(holding: [keyA], current: keyA),

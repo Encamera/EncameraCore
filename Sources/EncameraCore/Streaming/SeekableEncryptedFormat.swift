@@ -272,11 +272,17 @@ public struct SeekableEncryptedHeader: Sendable, Equatable {
         let version: UInt16 = data.readLE(at: 4)
         guard version == Self.version else { throw SeekableFormatError.unsupportedVersion(version) }
         let chunkSize = Int(data.readLE(at: 8) as UInt32)
-        let plaintextLength = Int(data.readLE(at: 12) as UInt64)
+        guard let plaintextLength = Int(exactly: data.readLE(at: 12) as UInt64) else {
+            throw SeekableFormatError.truncatedHeader
+        }
         let chunkCount = Int(data.readLE(at: 20) as UInt32)
         let metadataLength = Int(data.readLE(at: 24) as UInt32)
         guard chunkSize > 0 else { throw SeekableFormatError.truncatedHeader }
         guard data.count >= fixedSize + metadataLength else { throw SeekableFormatError.truncatedHeader }
+        guard isPlausible(chunkSize: chunkSize, chunkCount: chunkCount, plaintextLength: plaintextLength,
+                          headerLength: fixedSize + metadataLength) else {
+            throw SeekableFormatError.truncatedHeader
+        }
         let fileID = data.subdata(in: 28..<(28 + fileIDBytes))
         let mutablePlaintext = data.subdata(in: 44..<(44 + mutablePlaintextSize))
         let metadata = data.subdata(in: fixedSize..<(fixedSize + metadataLength))
@@ -286,6 +292,17 @@ public struct SeekableEncryptedHeader: Sendable, Equatable {
                                        fileID: fileID,
                                        mutablePlaintext: mutablePlaintext,
                                        encryptedMetadata: metadata)
+    }
+
+    /// Whether the chunks can hold `plaintextLength` and the file they make up
+    /// has a size that fits in `Int`. The header is read before any key
+    /// authenticates it, and `SeekableChunkGeometry` does unchecked arithmetic
+    /// on these values.
+    private static func isPlausible(chunkSize: Int, chunkCount: Int, plaintextLength: Int, headerLength: Int) -> Bool {
+        let (payload, payloadOverflows) = chunkCount.multipliedReportingOverflow(
+            by: chunkSize + SeekableChunkGeometry.chunkOverhead)
+        guard !payloadOverflows, !payload.addingReportingOverflow(headerLength).overflow else { return false }
+        return plaintextLength <= chunkCount * chunkSize
     }
 
     /// True when `data` begins with the ENC3 magic. Cheap sniff for call sites that

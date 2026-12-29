@@ -536,6 +536,48 @@ final class SeekableEncryptedFormatTests: XCTestCase {
         }
     }
 
+    /// A bare 76-byte header with the given lengths and no metadata.
+    private func headerBytes(chunkSize: UInt32, plaintextLength: UInt64, chunkCount: UInt32) -> Data {
+        var data = Data(SeekableEncryptedHeader.magic)
+        data.appendLE(SeekableEncryptedHeader.version)
+        data.appendLE(UInt16(0))
+        data.appendLE(chunkSize)
+        data.appendLE(plaintextLength)
+        data.appendLE(chunkCount)
+        data.appendLE(UInt32(0))
+        data.append(Data(count: SeekableEncryptedHeader.fixedSize - data.count))
+        return data
+    }
+
+    func testDecodeRejectsPlaintextLengthBeyondInt() {
+        let data = headerBytes(chunkSize: 1, plaintextLength: .max, chunkCount: 1)
+        XCTAssertEqual(data.count, 76)
+        XCTAssertThrowsError(try SeekableEncryptedHeader.decode(data)) { error in
+            XCTAssertEqual(error as? SeekableFormatError, .truncatedHeader)
+        }
+    }
+
+    func testDecodeRejectsLengthExceedingChunkCapacity() throws {
+        XCTAssertThrowsError(try SeekableEncryptedHeader.decode(
+            headerBytes(chunkSize: 512, plaintextLength: 1025, chunkCount: 2))) { error in
+            XCTAssertEqual(error as? SeekableFormatError, .truncatedHeader)
+        }
+        let full = try SeekableEncryptedHeader.decode(headerBytes(chunkSize: 512, plaintextLength: 1024, chunkCount: 2))
+        XCTAssertEqual(full.plaintextLength, 1024, "a file whose last chunk is full still decodes")
+        let empty = try SeekableEncryptedHeader.decode(headerBytes(chunkSize: 512, plaintextLength: 0, chunkCount: 0))
+        XCTAssertEqual(empty.geometry.chunkCount, 0, "an empty file still decodes")
+    }
+
+    /// The length fits in `Int`, but the file size it implies does not.
+    func testDecodeRejectsLengthsWhoseFileSizeOverflows() {
+        for (chunkSize, chunkCount) in [(UInt32.max, UInt32.max), (UInt32(1) << 31, UInt32.max)] {
+            XCTAssertThrowsError(try SeekableEncryptedHeader.decode(
+                headerBytes(chunkSize: chunkSize, plaintextLength: 1 << 62, chunkCount: chunkCount))) { error in
+                XCTAssertEqual(error as? SeekableFormatError, .truncatedHeader)
+            }
+        }
+    }
+
     // MARK: - Header-only parsing
 
     /// The metadata section is variable-length, so a header-only caller that
