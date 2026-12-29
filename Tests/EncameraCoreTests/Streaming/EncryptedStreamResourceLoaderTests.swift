@@ -17,9 +17,9 @@
 //     reassemble into exactly the right plaintext and to touch only the chunks the
 //     range overlaps.
 //
-//  What still needs AVFoundation (and so lives in `ChunkedStreamingLocalUITests`)
-//  is whether AVPlayer *accepts* what we hand it — the content-information
-//  contract and the unanswered 2-byte data request.
+//  Whether AVPlayer *accepts* what we hand it — the content-information contract
+//  and the unanswered 2-byte data request — needs a real player, and is covered by
+//  `testRealAVPlayerBecomesReadyAndDecodesAFrameThroughTheLoader`.
 //
 
 import XCTest

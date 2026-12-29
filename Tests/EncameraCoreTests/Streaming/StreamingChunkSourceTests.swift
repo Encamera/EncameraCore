@@ -461,21 +461,4 @@ final class StreamingChunkSourceTests: XCTestCase {
         let http = try XCTUnwrap(URL(string: "https://example.com/media-1"))
         XCTAssertNil(EncryptedStreamScheme.mediaRecordName(from: http))
     }
-
-    func testTelemetryMarkerTextIsLocaleIndependent() {
-        var telemetry = StreamingTelemetry()
-        telemetry.chunksFetched = 3
-        telemetry.bytesFetched = 12_582_912
-        telemetry.timeToFirstChunkMs = 145
-        telemetry.fetchOrder = [0, 1, 2]
-        let text = telemetry.markerText
-        // The rig runs German handsets, where a formatted 12582912 renders as
-        // "12.582.912" and would break a string assertion. Every numeric field must
-        // be a bare integer.
-        XCTAssertTrue(text.contains("bytes=12582912"), text)
-        XCTAssertTrue(text.contains("chunks=3"), text)
-        XCTAssertTrue(text.contains("ttfc=145"), text)
-        XCTAssertTrue(text.contains("order=0,1,2"), text)
-        XCTAssertFalse(text.contains("12.582.912"), text)
-    }
 }

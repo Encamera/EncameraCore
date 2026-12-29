@@ -27,22 +27,11 @@ public struct StreamingTelemetry: Sendable, Equatable {
     public var bytesFetched: Int = 0
     /// Distinct chunk indices fetched, in the order first requested.
     public var fetchOrder: [Int] = []
-    /// Milliseconds from session start to the first chunk being ready.
-    public var timeToFirstChunkMs: Int?
     /// Chunk indices whose fetch ran past the deadline, one entry per expiry. A
     /// chunk that expired twice before succeeding appears twice.
     public var deadlineExpiries: [Int] = []
 
     public init() {}
-
-    /// Compact, locale-independent marker text for UI tests. The device rig runs a
-    /// German handset where `0.5.formatted()` renders `0,5`, so no formatted number
-    /// may ever appear in an assertion — every field here is a plain integer.
-    public var markerText: String {
-        "chunks=\(chunksFetched) cached=\(chunksServedFromCache) bytes=\(bytesFetched) "
-        + "ttfc=\(timeToFirstChunkMs.map(String.init) ?? "-") order=\(fetchOrder.map(String.init).joined(separator: ","))"
-        + " deadlines=\(deadlineExpiries.count)"
-    }
 }
 
 /// Failures the chunk source raises itself, as opposed to passing through from
@@ -68,10 +57,9 @@ public actor StreamingChunkSource: SeekableChunkProviding, DebugPrintable {
     public nonisolated let readAhead: Int
     /// Budgeted in BYTES, not chunks.
     ///
-    /// An earlier version capped the cache at 8 chunks, which is 32 MB at the 4 MiB
-    /// production chunk but only 2 MB at the 256 KB probe chunk — so a 13-chunk
-    /// probe blob thrashed and re-fetched chunks it had already paid for, nearly
-    /// doubling measured network cost. A byte budget is correct at every chunk size.
+    /// A limit of 8 chunks would be 32 MB at the 4 MiB production chunk but only
+    /// 2 MB at a 256 KB chunk, small enough to evict and re-fetch chunks during one
+    /// playback. A byte budget is correct at every chunk size.
     private let maxCachedBytes: Int
     private let fetchDeadline: Duration
     private let maxFetchAttempts: Int
@@ -97,7 +85,6 @@ public actor StreamingChunkSource: SeekableChunkProviding, DebugPrintable {
     private var inFlight: [Int: Task<Data, Error>] = [:]
 
     private var telemetry = StreamingTelemetry()
-    private let startedAt = Date()
 
     public init(store: ChunkedBlobStoring,
                 mediaRecordName: String,
@@ -264,9 +251,6 @@ public actor StreamingChunkSource: SeekableChunkProviding, DebugPrintable {
         telemetry.bytesFetched += bytes
         if !telemetry.fetchOrder.contains(index) {
             telemetry.fetchOrder.append(index)
-        }
-        if telemetry.timeToFirstChunkMs == nil {
-            telemetry.timeToFirstChunkMs = Int(Date().timeIntervalSince(startedAt) * 1000)
         }
     }
 
