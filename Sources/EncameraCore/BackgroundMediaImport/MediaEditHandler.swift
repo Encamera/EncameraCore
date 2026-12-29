@@ -7,23 +7,15 @@ import Foundation
 import Combine
 import AVFoundation
 
-/// Handles editing encrypted media. `startVideoEdit` decrypts a video, applies a
-/// `VideoEditRecipe` and re-encrypts the result, over the original or as a new
-/// copy (see `EditSaveMode`). `saveEditedPhoto` takes already-edited photo bytes
-/// and always saves a new photo. Uses BackgroundTaskManager for task state
-/// management.
-public enum EditSaveMode: Sendable, Equatable {
-    /// Replace the original under the same media ID.
-    case overwrite
-    /// Save the edit as a new item with a new ID; the original is not touched.
-    case copy
-}
-
 /// Carries the saved item out of the `@Sendable` edit-task closure.
 private final class SavedMediaBox: @unchecked Sendable {
     var media: InteractableMedia<EncryptedMedia>?
 }
 
+/// Handles editing encrypted media. `startVideoEdit` decrypts a video, applies a
+/// `VideoEditRecipe` and re-encrypts the result, and `saveEditedPhoto` takes
+/// already-edited photo bytes. Both save a new item and never change the original.
+/// Uses BackgroundTaskManager for task state management.
 @MainActor
 public class MediaEditHandler: DebugPrintable {
 
@@ -53,19 +45,15 @@ public class MediaEditHandler: DebugPrintable {
 
     /// Apply `recipe` to a video and save the result.
     ///
-    /// - `.overwrite` replaces the video under the same media ID and returns `media`.
-    /// - `.copy` saves the result as a new video in the same album, leaves the
-    ///   original untouched and returns the new item.
-    ///
-    /// Capture date carries over in both modes; modification date is set to now.
-    /// Failing or cancelling leaves the original as it was and adds nothing.
+    /// The result becomes a new video with a new ID in the same album, which is
+    /// returned. The original is left untouched. Capture date carries over;
+    /// modification date is set to now. Failing or cancelling adds nothing.
     /// - Throws: `MediaEditError.unsupportedMediaForVideoEdit` for anything but a
     ///   video, Live Photos included.
     @discardableResult
     public func startVideoEdit(
         media: InteractableMedia<EncryptedMedia>,
         recipe: VideoEditRecipe,
-        mode: EditSaveMode,
         album: Album,
         progressHandler: ((EditProgressPhase) -> Void)? = nil
     ) async throws -> InteractableMedia<EncryptedMedia> {
@@ -77,7 +65,7 @@ public class MediaEditHandler: DebugPrintable {
         }
 
         let task = createAndRegisterTask(media: media, operation: .video(recipe))
-        return try await executeEditTask(task, recipe: recipe, mode: mode, album: album, albumManager: albumManager, progressHandler: progressHandler)
+        return try await executeEditTask(task, recipe: recipe, album: album, albumManager: albumManager, progressHandler: progressHandler)
     }
 
     /// Save edited in-memory photo bytes for a still photo or a Live Photo's still frame.
@@ -101,39 +89,27 @@ public class MediaEditHandler: DebugPrintable {
         }
 
         let task = createAndRegisterTask(media: media, operation: .photo)
+        let report = progressReporter(for: task, progressHandler: progressHandler)
         let savedBox = SavedMediaBox()
         _ = try await runEditTask(task) {
             let fileAccess = await InteractableMediaFileAccess(for: album, albumManager: albumManager)
-            let startTime = Date()
 
             var preservedMetadata = try await fileAccess.loadMetadata(for: media) ?? EncryptedFileMetadata()
             preservedMetadata.modificationDate = Date()
 
-            progressHandler?(.encrypting(progress: 0))
-            await MainActor.run {
-                self.reportProgress(taskId: task.id, overall: 0, startTime: startTime)
-            }
-
-            let saveProgress: (Double) -> Void = { [weak self] p in
-                guard let self = self else { return }
-                progressHandler?(.encrypting(progress: p))
-                Task { @MainActor in
-                    self.reportProgress(taskId: task.id, overall: p * 0.95, startTime: startTime)
-                }
-            }
+            await report(.encrypting(progress: 0))
 
             let cleartext = CleartextMedia(source: .data(encodedImageData), mediaType: .photo, id: UUID().uuidString)
             savedBox.media = try await self.saveCopy(
                 InteractableMedia(underlyingMedia: [cleartext]),
                 metadata: preservedMetadata,
                 fileAccess: fileAccess,
-                progress: saveProgress
+                progress: { p in
+                    Task { @MainActor in report(.encrypting(progress: p)) }
+                }
             )
 
-            progressHandler?(.completed)
-            await MainActor.run {
-                self.reportProgress(taskId: task.id, overall: 1.0, startTime: startTime)
-            }
+            await report(.completed)
         }
 
         guard let saved = savedBox.media else {
@@ -157,41 +133,6 @@ public class MediaEditHandler: DebugPrintable {
             return nil
         }
         return photos.first
-    }
-
-    /// Encrypts `edited` over the stored files of the same IDs. Each original is
-    /// moved aside first and put back if the write fails or is cancelled, because
-    /// the writers replace the destination before they finish.
-    func overwriteOriginals(
-        with edited: InteractableMedia<CleartextMedia>,
-        metadata: EncryptedFileMetadata,
-        fileAccess: InteractableMediaFileAccess,
-        progress: @escaping (Double) -> Void
-    ) async throws {
-        try? FileManager.default.createDirectory(at: URL.tempMediaDirectory, withIntermediateDirectories: true)
-
-        var movedAside: [(original: URL, backup: URL)] = []
-        do {
-            for component in edited.underlyingMedia {
-                let originalURL = await fileAccess.sourceURL(id: component.id, type: component.mediaType)
-                guard FileManager.default.fileExists(atPath: originalURL.path) else { continue }
-                let backupURL = URL.tempMediaDirectory
-                    .appendingPathComponent("backup-\(UUID().uuidString)")
-                    .appendingPathExtension(originalURL.pathExtension)
-                try FileManager.default.moveItem(at: originalURL, to: backupURL)
-                movedAside.append((originalURL, backupURL))
-            }
-            _ = try await fileAccess.save(media: edited, metadata: metadata, progress: progress)
-        } catch {
-            for (original, backup) in movedAside {
-                try? FileManager.default.removeItem(at: original)
-                try? FileManager.default.moveItem(at: backup, to: original)
-            }
-            throw error
-        }
-        for (_, backup) in movedAside {
-            try? FileManager.default.removeItem(at: backup)
-        }
     }
 
     /// Saves `copy`, whose ID is new to the album. A failed or cancelled write
@@ -279,7 +220,6 @@ public class MediaEditHandler: DebugPrintable {
     private func executeEditTask(
         _ task: EditTask,
         recipe: VideoEditRecipe,
-        mode: EditSaveMode,
         album: Album,
         albumManager: AlbumManaging,
         progressHandler: ((EditProgressPhase) -> Void)?
@@ -287,7 +227,7 @@ public class MediaEditHandler: DebugPrintable {
         let savedBox = SavedMediaBox()
         _ = try await runEditTask(task) {
             let fileAccess = await InteractableMediaFileAccess(for: album, albumManager: albumManager)
-            savedBox.media = try await self.performVideoEdit(task: task, recipe: recipe, mode: mode, fileAccess: fileAccess, progressHandler: progressHandler)
+            savedBox.media = try await self.performVideoEdit(task: task, recipe: recipe, fileAccess: fileAccess, progressHandler: progressHandler)
         }
         return savedBox.media ?? task.mediaToEdit
     }
@@ -295,12 +235,11 @@ public class MediaEditHandler: DebugPrintable {
     private func performVideoEdit(
         task: EditTask,
         recipe: VideoEditRecipe,
-        mode: EditSaveMode,
         fileAccess: InteractableMediaFileAccess,
         progressHandler: ((EditProgressPhase) -> Void)?
     ) async throws -> InteractableMedia<EncryptedMedia> {
         let media = task.mediaToEdit
-        let startTime = Date()
+        let report = progressReporter(for: task, progressHandler: progressHandler)
 
         var tempURLsToClean: [URL] = []
         defer {
@@ -316,16 +255,13 @@ public class MediaEditHandler: DebugPrintable {
         // writes no magic bytes at all, silently downgrading the file format.
         var metadata = try await fileAccess.loadMetadata(for: media) ?? EncryptedFileMetadata()
 
-        progressHandler?(.decrypting(progress: 0))
-        reportProgress(taskId: task.id, overall: 0, startTime: startTime)
+        report(.decrypting(progress: 0))
 
-        let decryptedURLs = try await fileAccess.loadMediaToURLs(media: media) { [weak self] status in
-            guard let self = self else { return }
+        let decryptedURLs = try await fileAccess.loadMediaToURLs(media: media) { status in
             Task { @MainActor in
                 switch status {
                 case .downloading(let p), .decrypting(let p):
-                    progressHandler?(.decrypting(progress: p))
-                    self.reportProgress(taskId: task.id, overall: p * 0.33, startTime: startTime)
+                    report(.decrypting(progress: p))
                 default:
                     break
                 }
@@ -334,8 +270,7 @@ public class MediaEditHandler: DebugPrintable {
         tempURLsToClean.append(contentsOf: decryptedURLs)
 
         try Task.checkCancellation()
-        progressHandler?(.decrypting(progress: 1.0))
-        reportProgress(taskId: task.id, overall: 0.33, startTime: startTime)
+        report(.decrypting(progress: 1))
 
         guard let decryptedURL = decryptedURLs.first else {
             throw MediaEditError.couldNotLoadVideoTrack
@@ -345,43 +280,23 @@ public class MediaEditHandler: DebugPrintable {
             .appendingPathExtension("mov")
         tempURLsToClean.append(renderedURL)
 
-        progressHandler?(.rendering(progress: 0))
-        try await VideoEditRenderer.render(source: decryptedURL, recipe: recipe, to: renderedURL) { [weak self] p in
-            Task { @MainActor in
-                progressHandler?(.rendering(progress: p))
-                self?.reportProgress(taskId: task.id, overall: 0.33 + p * 0.34, startTime: startTime)
-            }
+        report(.rendering(progress: 0))
+        try await VideoEditRenderer.render(source: decryptedURL, recipe: recipe, to: renderedURL) { p in
+            Task { @MainActor in report(.rendering(progress: p)) }
         }
         metadata = try await Self.metadata(metadata, ofVideoAt: decryptedURL, editedWith: recipe, renderedTo: renderedURL)
 
-        let id = mode == .copy ? UUID().uuidString : media.id
-        let edited = try InteractableMedia(underlyingMedia: [CleartextMedia(source: renderedURL, mediaType: .video, id: id)])
+        let edited = try InteractableMedia(underlyingMedia: [CleartextMedia(source: renderedURL, mediaType: .video, id: UUID().uuidString)])
 
-        reportProgress(taskId: task.id, overall: 0.67, startTime: startTime)
-        progressHandler?(.encrypting(progress: 0))
+        report(.encrypting(progress: 0))
         try Task.checkCancellation()
 
-        let saveProgress: (Double) -> Void = { [weak self] p in
-            guard let self = self else { return }
-            let overall = 0.67 + p * 0.28
-            progressHandler?(.encrypting(progress: p))
-            Task { @MainActor in
-                self.reportProgress(taskId: task.id, overall: overall, startTime: startTime)
-            }
-        }
-
         // Once the save returns the edit is stored, so a cancel after it is too late.
-        let saved: InteractableMedia<EncryptedMedia>
-        switch mode {
-        case .overwrite:
-            try await overwriteOriginals(with: edited, metadata: metadata, fileAccess: fileAccess, progress: saveProgress)
-            saved = media
-        case .copy:
-            saved = try await saveCopy(edited, metadata: metadata, fileAccess: fileAccess, progress: saveProgress)
+        let saved = try await saveCopy(edited, metadata: metadata, fileAccess: fileAccess) { p in
+            Task { @MainActor in report(.encrypting(progress: p)) }
         }
 
-        progressHandler?(.completed)
-        reportProgress(taskId: task.id, overall: 1.0, startTime: startTime)
+        report(.completed)
         return saved
     }
 
@@ -425,21 +340,29 @@ public class MediaEditHandler: DebugPrintable {
 
     // MARK: - Progress Reporting
 
-    private func reportProgress(taskId: String, overall: Double, startTime: Date) {
-        let estimatedTimeRemaining = taskManager.calculateEstimatedTime(startTime: startTime, progress: overall)
+    /// Returns a closure that sends a phase to `progressHandler` and updates the
+    /// task's overall progress. Time estimates count from this call.
+    private func progressReporter(
+        for task: EditTask,
+        progressHandler: ((EditProgressPhase) -> Void)?
+    ) -> @MainActor (EditProgressPhase) -> Void {
+        let startTime = Date()
+        return { [taskManager] phase in
+            progressHandler?(phase)
 
-        let progress = ImportProgressUpdate(
-            taskId: taskId,
-            currentFileIndex: 0,
-            totalFiles: 1,
-            currentFileProgress: overall,
-            overallProgress: overall,
-            currentFileName: nil,
-            state: .running,
-            estimatedTimeRemaining: estimatedTimeRemaining
-        )
-
-        taskManager.updateTaskProgress(taskId: taskId, progress: progress)
+            let overall = phase.overallProgress(for: task.operation)
+            let progress = ImportProgressUpdate(
+                taskId: task.id,
+                currentFileIndex: 0,
+                totalFiles: 1,
+                currentFileProgress: overall,
+                overallProgress: overall,
+                currentFileName: nil,
+                state: .running,
+                estimatedTimeRemaining: taskManager.calculateEstimatedTime(startTime: startTime, progress: overall)
+            )
+            taskManager.updateTaskProgress(taskId: task.id, progress: progress)
+        }
     }
 
     // MARK: - Background Task Management
@@ -468,6 +391,19 @@ public enum EditProgressPhase {
     case rendering(progress: Double)
     case encrypting(progress: Double)
     case completed
+
+    /// How far the whole edit is, from 0 to 1. A video edit gives each of its three
+    /// phases an equal share. Saving a photo only encrypts.
+    func overallProgress(for operation: EditOperation) -> Double {
+        switch (operation, self) {
+        case (_, .completed): return 1
+        case (.photo, .encrypting(let progress)): return progress
+        case (.photo, .decrypting), (.photo, .rendering): return 0
+        case (.video, .decrypting(let progress)): return progress / 3
+        case (.video, .rendering(let progress)): return (1 + progress) / 3
+        case (.video, .encrypting(let progress)): return (2 + progress) / 3
+        }
+    }
 }
 
 // MARK: - Edit Errors

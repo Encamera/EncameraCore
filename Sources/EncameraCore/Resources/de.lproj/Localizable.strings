@@ -1119,5 +1119,3 @@
 "PhotoEditor.BrushSize" = "Pinselgröße";
 "PhotoEditor.ClearBlurMask" = "Weichzeichner-Maske löschen";
 "PhotoEditor.ImageCouldNotBeLoaded" = "Das Bild konnte nicht geladen werden";
-"PhotoEditor.SaveChoice.OverwriteOriginal" = "Original überschreiben";
-"PhotoEditor.SaveChoice.MakeCopy" = "Kopie erstellen";

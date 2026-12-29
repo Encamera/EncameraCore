@@ -1119,5 +1119,3 @@
 "PhotoEditor.BrushSize" = "Penselstørrelse";
 "PhotoEditor.ClearBlurMask" = "Ryd slørmaske";
 "PhotoEditor.ImageCouldNotBeLoaded" = "Billedet kunne ikke indlæses";
-"PhotoEditor.SaveChoice.OverwriteOriginal" = "Overskriv original";
-"PhotoEditor.SaveChoice.MakeCopy" = "Lav en kopi";

@@ -1730,10 +1730,6 @@ public enum L10n {
         /// Square
         public static let square = L10n.tr("Localizable", "Lightbox.VideoEditor.Crop.Square", fallback: "Square")
       }
-      public enum SaveChoice {
-        /// Save Edited Video
-        public static let title = L10n.tr("Localizable", "Lightbox.VideoEditor.SaveChoice.Title", fallback: "Save Edited Video")
-      }
       public enum Tool {
         /// Brightness
         public static let brightness = L10n.tr("Localizable", "Lightbox.VideoEditor.Tool.Brightness", fallback: "Brightness")
@@ -2323,12 +2319,6 @@ public enum L10n {
     public static let vignette = L10n.tr("Localizable", "PhotoEditor.Vignette", fallback: "Vignette")
     /// Warmth
     public static let warmth = L10n.tr("Localizable", "PhotoEditor.Warmth", fallback: "Warmth")
-    public enum SaveChoice {
-      /// Make a Copy
-      public static let makeCopy = L10n.tr("Localizable", "PhotoEditor.SaveChoice.MakeCopy", fallback: "Make a Copy")
-      /// Overwrite Original
-      public static let overwriteOriginal = L10n.tr("Localizable", "PhotoEditor.SaveChoice.OverwriteOriginal", fallback: "Overwrite Original")
-    }
   }
   public enum PostPurchaseView {
     /// Maybe Later

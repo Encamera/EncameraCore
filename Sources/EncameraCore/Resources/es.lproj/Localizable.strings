@@ -1119,5 +1119,3 @@
 "PhotoEditor.BrushSize" = "Tamaño del pincel";
 "PhotoEditor.ClearBlurMask" = "Borrar máscara de desenfoque";
 "PhotoEditor.ImageCouldNotBeLoaded" = "No se pudo cargar la imagen";
-"PhotoEditor.SaveChoice.OverwriteOriginal" = "Sobrescribir original";
-"PhotoEditor.SaveChoice.MakeCopy" = "Hacer una copia";

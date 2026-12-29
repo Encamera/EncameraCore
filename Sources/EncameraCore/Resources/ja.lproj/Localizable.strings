@@ -1119,5 +1119,3 @@
 "PhotoEditor.BrushSize" = "ブラシサイズ";
 "PhotoEditor.ClearBlurMask" = "ぼかしマスクをクリア";
 "PhotoEditor.ImageCouldNotBeLoaded" = "画像を読み込めませんでした";
-"PhotoEditor.SaveChoice.OverwriteOriginal" = "オリジナルを上書き";
-"PhotoEditor.SaveChoice.MakeCopy" = "コピーを作成";

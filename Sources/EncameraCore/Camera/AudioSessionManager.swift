@@ -11,7 +11,8 @@ import AVFoundation
 /// Owns the app's shared `AVAudioSession`, configured at the point audio is
 /// actually needed rather than during launch.
 ///
-/// Encamera plays audio in exactly one place: a decrypted video in the viewer.
+/// Encamera plays audio only from a decrypted video, in the viewer or the video
+/// editor.
 /// Configuring the session for that at startup meant every launch interrupted
 /// whatever the user was listening to, because activating a session in a
 /// non-mixable category stops other apps' audio — and an interrupted music app

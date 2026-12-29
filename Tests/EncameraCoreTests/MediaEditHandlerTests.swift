@@ -253,6 +253,31 @@ final class MediaEditHandlerTests: XCTestCase {
         XCTAssertEqual(all.first { $0.id == media.id }?.mediaType, .livePhoto)
         XCTAssertEqual(all.first { $0.id == copy.id }?.mediaType, .stillPhoto)
     }
+
+    // MARK: - Overall progress
+
+    func testVideoPhasesCoverTheWholeProgressWithoutGaps() {
+        let video = EditOperation.video(VideoEditRecipe())
+        let expected: [(EditProgressPhase, Double)] = [
+            (.decrypting(progress: 0), 0),
+            (.decrypting(progress: 1), 1.0 / 3),
+            (.rendering(progress: 0), 1.0 / 3),
+            (.rendering(progress: 0.5), 0.5),
+            (.rendering(progress: 1), 2.0 / 3),
+            (.encrypting(progress: 0), 2.0 / 3),
+            (.encrypting(progress: 1), 1),
+            (.completed, 1),
+        ]
+        for (phase, overall) in expected {
+            XCTAssertEqual(phase.overallProgress(for: video), overall, accuracy: 0.0001, "\(phase)")
+        }
+    }
+
+    func testPhotoProgressIsItsEncryption() {
+        XCTAssertEqual(EditProgressPhase.encrypting(progress: 0).overallProgress(for: .photo), 0)
+        XCTAssertEqual(EditProgressPhase.encrypting(progress: 0.4).overallProgress(for: .photo), 0.4)
+        XCTAssertEqual(EditProgressPhase.completed.overallProgress(for: .photo), 1)
+    }
 }
 
 #endif

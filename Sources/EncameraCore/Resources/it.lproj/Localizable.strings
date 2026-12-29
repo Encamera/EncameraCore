@@ -1119,5 +1119,3 @@
 "PhotoEditor.BrushSize" = "Dimensione pennello";
 "PhotoEditor.ClearBlurMask" = "Cancella maschera sfocatura";
 "PhotoEditor.ImageCouldNotBeLoaded" = "Impossibile caricare l'immagine";
-"PhotoEditor.SaveChoice.OverwriteOriginal" = "Sovrascrivi originale";
-"PhotoEditor.SaveChoice.MakeCopy" = "Crea una copia";

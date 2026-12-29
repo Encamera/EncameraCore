@@ -1119,5 +1119,3 @@
 "PhotoEditor.BrushSize" = "筆刷大小";
 "PhotoEditor.ClearBlurMask" = "清除模糊遮罩";
 "PhotoEditor.ImageCouldNotBeLoaded" = "無法載入影像";
-"PhotoEditor.SaveChoice.OverwriteOriginal" = "覆寫原始檔";
-"PhotoEditor.SaveChoice.MakeCopy" = "儲存為副本";

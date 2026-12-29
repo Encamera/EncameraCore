@@ -660,7 +660,6 @@
 "Lightbox.VideoEditor.DiscardTitle" = "Discard your changes?";
 "Lightbox.VideoEditor.DiscardChanges" = "Discard Changes";
 "Lightbox.VideoEditor.KeepEditing" = "Keep Editing";
-"Lightbox.VideoEditor.SaveChoice.Title" = "Save Edited Video";
 "Lightbox.VideoEditor.SaveFailed" = "Your video could not be saved";
 "Lightbox.VideoEditor.TrimStart" = "Start of the video";
 "Lightbox.VideoEditor.TrimEnd" = "End of the video";
@@ -1370,5 +1369,3 @@
 "PhotoEditor.BrushSize" = "Brush Size";
 "PhotoEditor.ClearBlurMask" = "Clear Blur Mask";
 "PhotoEditor.ImageCouldNotBeLoaded" = "The image could not be loaded";
-"PhotoEditor.SaveChoice.OverwriteOriginal" = "Overwrite Original";
-"PhotoEditor.SaveChoice.MakeCopy" = "Make a Copy";

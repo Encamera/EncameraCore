@@ -1119,5 +1119,3 @@
 "PhotoEditor.BrushSize" = "Siveltimen koko";
 "PhotoEditor.ClearBlurMask" = "Tyhjennä sumennusmaski";
 "PhotoEditor.ImageCouldNotBeLoaded" = "Kuvaa ei voitu ladata";
-"PhotoEditor.SaveChoice.OverwriteOriginal" = "Korvaa alkuperäinen";
-"PhotoEditor.SaveChoice.MakeCopy" = "Tee kopio";

@@ -1119,5 +1119,3 @@
 "PhotoEditor.BrushSize" = "حجم الفرشاة";
 "PhotoEditor.ClearBlurMask" = "مسح قناع الضبابية";
 "PhotoEditor.ImageCouldNotBeLoaded" = "تعذر تحميل الصورة";
-"PhotoEditor.SaveChoice.OverwriteOriginal" = "استبدال الأصل";
-"PhotoEditor.SaveChoice.MakeCopy" = "إنشاء نسخة";

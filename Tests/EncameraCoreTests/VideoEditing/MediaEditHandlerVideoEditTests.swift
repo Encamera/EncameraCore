@@ -99,31 +99,12 @@ final class MediaEditHandlerVideoEditTests: XCTestCase {
 
     // MARK: - Saving
 
-    func testVideoEditOverwriteReplacesOriginalWithTrimmedFile() async throws {
-        let fixture = try await makeFixture()
-        let original = try await storedBytes(fixture)
-        let tempBefore = tempFiles()
-
-        let saved = try await fixture.handler.startVideoEdit(media: fixture.media, recipe: trim, mode: .overwrite, album: fixture.album)
-
-        XCTAssertEqual(saved.id, fixture.media.id)
-        let stored = await items(fixture)
-        XCTAssertEqual(stored.map(\.id), [fixture.media.id])
-        let edited = try await storedBytes(fixture)
-        XCTAssertNotEqual(edited, original)
-        XCTAssertEqual(tempFiles().subtracting(tempBefore), [], "no cleartext or backup should be left behind")
-        try await withDecrypted(fixture, id: saved.id) { asset in
-            let duration = try await asset.load(.duration).seconds
-            XCTAssertEqual(duration, 1, accuracy: 0.1)
-        }
-    }
-
     func testVideoEditCopyAddsNewItemAndLeavesOriginalUntouched() async throws {
         let fixture = try await makeFixture()
         let original = try await storedBytes(fixture)
         let tempBefore = tempFiles()
 
-        let saved = try await fixture.handler.startVideoEdit(media: fixture.media, recipe: trim, mode: .copy, album: fixture.album)
+        let saved = try await fixture.handler.startVideoEdit(media: fixture.media, recipe: trim, album: fixture.album)
 
         XCTAssertNotEqual(saved.id, fixture.media.id)
         let stored = await items(fixture)
@@ -141,7 +122,7 @@ final class MediaEditHandlerVideoEditTests: XCTestCase {
 
     func testVideoEditCopyKeepsCaptureDate() async throws {
         let fixture = try await makeFixture()
-        let saved = try await fixture.handler.startVideoEdit(media: fixture.media, recipe: trim, mode: .copy, album: fixture.album)
+        let saved = try await fixture.handler.startVideoEdit(media: fixture.media, recipe: trim, album: fixture.album)
         let copied = try await metadata(fixture, id: saved.id)
         XCTAssertEqual(copied.captureDate, captureDate)
         XCTAssertGreaterThan(try XCTUnwrap(copied.modificationDate), captureDate)
@@ -149,27 +130,25 @@ final class MediaEditHandlerVideoEditTests: XCTestCase {
 
     func testVideoEditPreservesCaptureDateAndV2Format() async throws {
         let fixture = try await makeFixture()
-        _ = try await fixture.handler.startVideoEdit(media: fixture.media, recipe: trim, mode: .overwrite, album: fixture.album)
-        let edited = try await metadata(fixture, id: fixture.media.id)
+        let saved = try await fixture.handler.startVideoEdit(media: fixture.media, recipe: trim, album: fixture.album)
+        let edited = try await metadata(fixture, id: saved.id)
         XCTAssertEqual(edited.captureDate, captureDate)
         XCTAssertGreaterThan(try XCTUnwrap(edited.modificationDate), captureDate)
-        let bytes = try await storedBytes(fixture)
+        let bytes = try await storedBytes(fixture, id: saved.id)
         XCTAssertEqual(Array(bytes.prefix(4)), EncryptedFileFormat.magic)
     }
 
     func testRemoveAudioUpdatesMetadata() async throws {
-        for mode in [EditSaveMode.overwrite, .copy] {
-            let fixture = try await makeFixture()
-            let saved = try await fixture.handler.startVideoEdit(
-                media: fixture.media, recipe: VideoEditRecipe(removesAudio: true), mode: mode, album: fixture.album
-            )
-            let video = try await metadata(fixture, id: saved.id).video
-            XCTAssertEqual(video?.hasAudio, false, "\(mode)")
-            XCTAssertNil(video?.audioCodec, "\(mode)")
-            try await withDecrypted(fixture, id: saved.id) { asset in
-                let audio = try await asset.loadTracks(withMediaType: .audio)
-                XCTAssertTrue(audio.isEmpty, "\(mode)")
-            }
+        let fixture = try await makeFixture()
+        let saved = try await fixture.handler.startVideoEdit(
+            media: fixture.media, recipe: VideoEditRecipe(removesAudio: true), album: fixture.album
+        )
+        let video = try await metadata(fixture, id: saved.id).video
+        XCTAssertEqual(video?.hasAudio, false)
+        XCTAssertNil(video?.audioCodec)
+        try await withDecrypted(fixture, id: saved.id) { asset in
+            let audio = try await asset.loadTracks(withMediaType: .audio)
+            XCTAssertTrue(audio.isEmpty)
         }
     }
 
@@ -177,7 +156,7 @@ final class MediaEditHandlerVideoEditTests: XCTestCase {
         let fixture = try await makeFixture()
         var recipe = trim
         recipe.quarterTurns = 1
-        let saved = try await fixture.handler.startVideoEdit(media: fixture.media, recipe: recipe, mode: .copy, album: fixture.album)
+        let saved = try await fixture.handler.startVideoEdit(media: fixture.media, recipe: recipe, album: fixture.album)
         let edited = try await metadata(fixture, id: saved.id)
         XCTAssertEqual(edited.dimensions?.width, 120)
         XCTAssertEqual(edited.dimensions?.height, 160)
@@ -193,7 +172,7 @@ final class MediaEditHandlerVideoEditTests: XCTestCase {
             targetDuration: CMTime(value: 1200, timescale: 600)
         )])
         let fixture = try await makeFixture(slowMotion: ramp)
-        let saved = try await fixture.handler.startVideoEdit(media: fixture.media, recipe: trim, mode: .copy, album: fixture.album)
+        let saved = try await fixture.handler.startVideoEdit(media: fixture.media, recipe: trim, album: fixture.album)
         let video = try await metadata(fixture, id: saved.id).video
         let segment = try XCTUnwrap(video?.slowMotion?.segments.first)
         XCTAssertEqual(segment.sourceRange.start.seconds, 0.25, accuracy: 0.001)
@@ -215,13 +194,11 @@ final class MediaEditHandlerVideoEditTests: XCTestCase {
         for components in [[photo], [photo, video]] {
             let fixture = try await makeFixture(components: components, metadata: EncryptedFileMetadata())
             let before = try await albumFiles(fixture)
-            for mode in [EditSaveMode.overwrite, .copy] {
-                do {
-                    _ = try await fixture.handler.startVideoEdit(media: fixture.media, recipe: trim, mode: mode, album: fixture.album)
-                    XCTFail("\(fixture.media.mediaType) should be refused")
-                } catch {
-                    XCTAssertEqual(error as? MediaEditError, .unsupportedMediaForVideoEdit)
-                }
+            do {
+                _ = try await fixture.handler.startVideoEdit(media: fixture.media, recipe: trim, album: fixture.album)
+                XCTFail("\(fixture.media.mediaType) should be refused")
+            } catch {
+                XCTAssertEqual(error as? MediaEditError, .unsupportedMediaForVideoEdit)
             }
             let after = try await albumFiles(fixture)
             XCTAssertEqual(after, before)
@@ -249,49 +226,47 @@ final class MediaEditHandlerVideoEditTests: XCTestCase {
         isTimeToCancel: @escaping (EditProgressPhase) -> Bool,
         line: UInt = #line
     ) async throws {
-        for mode in [EditSaveMode.overwrite, .copy] {
-            let fixture = try await makeFixture()
-            let original = try await storedBytes(fixture)
-            let filesBefore = try await albumFiles(fixture)
-            let tempBefore = tempFiles()
-            let isMine: (any BackgroundFileTask) -> Bool = { ($0 as? EditTask)?.mediaToEdit.id == fixture.media.id }
-            var taskID: String?
+        let fixture = try await makeFixture()
+        let original = try await storedBytes(fixture)
+        let filesBefore = try await albumFiles(fixture)
+        let tempBefore = tempFiles()
+        let isMine: (any BackgroundFileTask) -> Bool = { ($0 as? EditTask)?.mediaToEdit.id == fixture.media.id }
+        var taskID: String?
 
-            do {
-                _ = try await fixture.handler.startVideoEdit(media: fixture.media, recipe: recipe, mode: mode, album: fixture.album) { phase in
-                    guard isTimeToCancel(phase) else { return }
-                    MainActor.assumeIsolated {
-                        guard taskID == nil, let task = fixture.taskManager.currentTasks.first(where: isMine) else { return }
-                        taskID = task.id
-                        fixture.taskManager.cancelTask(taskId: task.id)
-                    }
+        do {
+            _ = try await fixture.handler.startVideoEdit(media: fixture.media, recipe: recipe, album: fixture.album) { phase in
+                guard isTimeToCancel(phase) else { return }
+                MainActor.assumeIsolated {
+                    guard taskID == nil, let task = fixture.taskManager.currentTasks.first(where: isMine) else { return }
+                    taskID = task.id
+                    fixture.taskManager.cancelTask(taskId: task.id)
                 }
-                XCTFail("\(mode) should have been cancelled", line: line)
-            } catch {
-                XCTAssertTrue(error is CancellationError, "\(mode) threw \(error)", line: line)
             }
-
-            XCTAssertNotNil(taskID, "\(mode) never reached the phase to cancel in", line: line)
-            let task = fixture.taskManager.currentTasks.first(where: isMine)
-            XCTAssertEqual(task?.progress.state, .cancelled, "\(mode)", line: line)
-            let bytes = try await storedBytes(fixture)
-            XCTAssertEqual(bytes, original, "\(mode)", line: line)
-            let filesAfter = try await albumFiles(fixture)
-            XCTAssertEqual(filesAfter, filesBefore, "\(mode)", line: line)
-            XCTAssertEqual(tempFiles().subtracting(tempBefore), [], "\(mode)", line: line)
+            XCTFail("The save should have been cancelled", line: line)
+        } catch {
+            XCTAssertTrue(error is CancellationError, "Threw \(error)", line: line)
         }
+
+        XCTAssertNotNil(taskID, "Never reached the phase to cancel in", line: line)
+        let task = fixture.taskManager.currentTasks.first(where: isMine)
+        XCTAssertEqual(task?.progress.state, .cancelled, line: line)
+        let bytes = try await storedBytes(fixture)
+        XCTAssertEqual(bytes, original, line: line)
+        let filesAfter = try await albumFiles(fixture)
+        XCTAssertEqual(filesAfter, filesBefore, line: line)
+        XCTAssertEqual(tempFiles().subtracting(tempBefore), [], line: line)
     }
 
-    func testFailedOverwriteRestoresOriginal() async throws {
+    func testFailedVideoSaveAddsNothing() async throws {
         let fixture = try await makeFixture()
         let original = try await storedBytes(fixture)
         let filesBefore = try await albumFiles(fixture)
         let missing = URL.tempMediaDirectory.appendingPathComponent("missing-\(UUID().uuidString).mov")
-        let edited = CleartextMedia(source: .url(missing), mediaType: .video, id: fixture.media.id)
+        let edited = CleartextMedia(source: .url(missing), mediaType: .video, id: UUID().uuidString)
 
         do {
-            try await fixture.handler.overwriteOriginals(
-                with: InteractableMedia(underlyingMedia: [edited]),
+            _ = try await fixture.handler.saveCopy(
+                InteractableMedia(underlyingMedia: [edited]),
                 metadata: EncryptedFileMetadata(),
                 fileAccess: fixture.fileAccess,
                 progress: { _ in }

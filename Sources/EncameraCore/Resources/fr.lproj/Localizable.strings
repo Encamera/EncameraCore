@@ -1119,5 +1119,3 @@
 "PhotoEditor.BrushSize" = "Taille du pinceau";
 "PhotoEditor.ClearBlurMask" = "Effacer le masque de flou";
 "PhotoEditor.ImageCouldNotBeLoaded" = "Impossible de charger l'image";
-"PhotoEditor.SaveChoice.OverwriteOriginal" = "Remplacer l'original";
-"PhotoEditor.SaveChoice.MakeCopy" = "Créer une copie";
