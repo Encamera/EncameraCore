@@ -17,7 +17,10 @@ public enum VideoEditRenderer {
     /// rotation without drawing anything. Trimming and sound are the player's job.
     public static func previewComposition(for asset: AVAsset, recipe: VideoEditRecipe) async throws -> AVVideoComposition? {
         guard recipe.needsReencode || recipe.quarterTurns != 0 else { return nil }
+        return try await pictureComposition(for: asset, recipe: recipe)
+    }
 
+    private static func pictureComposition(for asset: AVAsset, recipe: VideoEditRecipe) async throws -> AVVideoComposition {
         let brightness = recipe.brightness
         let quarterTurns = recipe.quarterTurns
         let cropRect = recipe.cropsPicture ? recipe.cropRect : nil
@@ -50,10 +53,10 @@ public enum VideoEditRenderer {
     /// `source` is never modified. Cancelling the task, or any failure, leaves no
     /// file at `destination`.
     ///
-    /// Cropping or changing the brightness re-encodes the video. Without either,
-    /// trimming, turning and removing the sound copy the compressed video as it is.
-    /// A copied video has to start at a keyframe, so a trimmed file can still hold
-    /// the frames between that keyframe and the chosen start, which players skip.
+    /// Cropping or changing the brightness re-encodes the video. So does trimming
+    /// the start to a time that isn't in `losslessStarts(of:)`, because a copy would
+    /// still hold footage from before it. Everything else copies the compressed video
+    /// as it is. A copy can hold a frame or so from after the chosen end.
     public static func render(
         source: URL,
         recipe: VideoEditRecipe,
@@ -66,7 +69,8 @@ public enum VideoEditRenderer {
 
         try? FileManager.default.removeItem(at: destination)
         do {
-            if recipe.needsReencode {
+            let copiesCutFootage = try await startsBetweenLosslessStarts(recipe, in: asset)
+            if recipe.needsReencode || copiesCutFootage {
                 try await exportReencoded(asset, recipe: recipe, to: destination, progress: progress)
             } else {
                 try await exportPassthrough(asset, recipe: recipe, to: destination, progress: progress)
@@ -77,6 +81,43 @@ public enum VideoEditRenderer {
             if Task.isCancelled { throw CancellationError() }
             throw error
         }
+    }
+
+    // MARK: - Lossless trimming
+
+    /// The times, in order, where a copied video can start without holding any frame
+    /// from before them. A copy has to start at a keyframe, and HEVC can store frames
+    /// that are shown before a keyframe after it, so not every keyframe counts.
+    public static func losslessStarts(of asset: AVAsset) async throws -> [CMTime] {
+        guard let track = try await asset.loadTracks(withMediaType: .video).first else {
+            throw MediaEditError.couldNotLoadVideoTrack
+        }
+        // Stored times only match playback times when the track plays straight through.
+        let segments = try await track.load(.segments)
+        guard segments.count == 1, let mapping = segments.first?.timeMapping,
+              mapping.source.start == mapping.target.start,
+              mapping.source.duration == mapping.target.duration,
+              let cursor = track.makeSampleCursorAtFirstSampleInDecodeOrder() else { return [] }
+
+        var starts: [CMTime] = []
+        var keyframe: CMTime?
+        repeat {
+            try Task.checkCancellation()
+            let time = cursor.presentationTimeStamp
+            if cursor.currentSampleSyncInfo.sampleIsFullSync.boolValue {
+                if let keyframe { starts.append(keyframe) }
+                keyframe = time
+            } else if let start = keyframe, time < start {
+                keyframe = nil
+            }
+        } while cursor.stepInDecodeOrder(byCount: 1) == 1
+        if let keyframe { starts.append(keyframe) }
+        return starts
+    }
+
+    private static func startsBetweenLosslessStarts(_ recipe: VideoEditRecipe, in asset: AVAsset) async throws -> Bool {
+        guard let start = recipe.timeRange?.start, start > .zero else { return false }
+        return try await !losslessStarts(of: asset).contains(start)
     }
 
     // MARK: - Export
@@ -109,7 +150,8 @@ public enum VideoEditRenderer {
         var trackRecipe = recipe
         trackRecipe.quarterTurns = 0
         let edited = try await self.asset(for: asset, recipe: trackRecipe)
-        let videoComposition = try await previewComposition(for: edited, recipe: recipe)
+        // Without a video composition the export copies HEVC instead of re-encoding it.
+        let videoComposition = try await pictureComposition(for: edited, recipe: recipe)
         let metadata = try await asset.load(.metadata)
 
         var lastError: Error = MediaEditError.couldNotCreateExportSession

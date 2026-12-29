@@ -7,6 +7,8 @@
 //  the same 160×120 picture with four differently coloured corners, and have sound.
 //  `portrait.mov` is turned to portrait by its track transform. `native.mov` is one
 //  flat colour and silent, so it can't show whether a picture was turned or cropped.
+//  `long-h264.mov` and `long-hevc.mov` are 10 s at 30 fps, with a keyframe every 2.5 s
+//  and 2.4 s. The HEVC one stores three earlier frames after each keyframe but the first.
 //
 
 import AVFoundation
@@ -198,6 +200,99 @@ final class VideoEditRendererTests: XCTestCase {
             XCTAssertTrue(error is CancellationError, "\(error)")
         }
         XCTAssertFalse(FileManager.default.fileExists(atPath: destination.path))
+    }
+
+    // MARK: - Footage before the start
+
+    /// Every stored video frame's time, including frames that players skip, on a
+    /// timeline where 0 is the first moment that plays.
+    private func storedFrameTimes(_ asset: AVAsset) async throws -> [Double] {
+        let track = try await videoTrack(asset)
+        let segments = try await track.load(.segments)
+        let start = try XCTUnwrap(segments.first { !$0.isEmpty }).timeMapping.source.start
+        let cursor = try XCTUnwrap(track.makeSampleCursorAtFirstSampleInDecodeOrder())
+        var times: [Double] = []
+        repeat {
+            times.append((cursor.presentationTimeStamp - start).seconds)
+        } while cursor.stepInDecodeOrder(byCount: 1) == 1
+        return times.sorted()
+    }
+
+    private func assertHoldsOnlyKeptFrames(
+        _ asset: AVAsset, seconds: Double, file: StaticString = #filePath, line: UInt = #line
+    ) async throws {
+        let times = try await storedFrameTimes(asset)
+        let frame = 1.0 / 30
+        XCTAssertGreaterThan(try XCTUnwrap(times.first), -frame, "no frame from before the start", file: file, line: line)
+        // A copy can keep a frame or so after the end.
+        let extra = times.count - Int((seconds * 30).rounded())
+        XCTAssertTrue((-1...2).contains(extra), "\(times.count) frames stored for \(seconds) s", file: file, line: line)
+        let duration = try await asset.load(.duration).seconds
+        XCTAssertEqual(duration, seconds, accuracy: 0.1, file: file, line: line)
+    }
+
+    func testTrimLeavesNoFramesBeforeStartH264() async throws {
+        let source = try fixture("long-h264")
+        for start in [2.5, 3.5, 4.9] {
+            let output = try await render(source, VideoEditRecipe(timeRange: seconds(start, 7)))
+            try await assertHoldsOnlyKeptFrames(output, seconds: 7 - start)
+        }
+    }
+
+    func testTrimLeavesNoFramesBeforeStartHEVC() async throws {
+        let source = try fixture("long-hevc")
+        // 2.4 is a keyframe, but the frames stored after it are shown before it.
+        for start in [2.4, 3.5, 4.7] {
+            let output = try await render(source, VideoEditRecipe(timeRange: seconds(start, 7)))
+            try await assertHoldsOnlyKeptFrames(output, seconds: 7 - start)
+        }
+    }
+
+    func testTrimAndRotationLeavesNoFramesBeforeStart() async throws {
+        for name in ["long-h264", "long-hevc"] {
+            for removesAudio in [false, true] {
+                let recipe = VideoEditRecipe(timeRange: seconds(3.5, 7), quarterTurns: 1, removesAudio: removesAudio)
+                let output = try await render(fixture(name), recipe)
+                try await assertHoldsOnlyKeptFrames(output, seconds: 3.5)
+                let size = try await displayedSize(output)
+                XCTAssertEqual(size, CGSize(width: 120, height: 160), name)
+            }
+        }
+    }
+
+    func testTrimToLosslessStartIsNotReencoded() async throws {
+        let source = AVURLAsset(url: try fixture("long-h264"))
+        let starts = try await VideoEditRenderer.losslessStarts(of: source)
+        XCTAssertEqual(starts.map(\.seconds), [0, 2.5, 5, 7.5])
+
+        let range = CMTimeRange(start: starts[1], end: CMTime(seconds: 7, preferredTimescale: 600))
+        let output = try await render(source.url, VideoEditRecipe(timeRange: range))
+        let codecs = try await (codec(source), codec(output))
+        XCTAssertEqual(codecs.0, codecs.1, "re-encoding would turn H.264 into HEVC")
+    }
+
+    func testEndOnlyTrimIsNotReencoded() async throws {
+        let source = AVURLAsset(url: try fixture("long-h264"))
+        let output = try await render(source.url, VideoEditRecipe(timeRange: seconds(0, 7)))
+        let codecs = try await (codec(source), codec(output))
+        XCTAssertEqual(codecs.0, codecs.1, "re-encoding would turn H.264 into HEVC")
+        try await assertHoldsOnlyKeptFrames(output, seconds: 7)
+    }
+
+    func testKeyframesWithEarlierFramesAreNotLosslessStarts() async throws {
+        let starts = try await VideoEditRenderer.losslessStarts(of: AVURLAsset(url: fixture("long-hevc")))
+        XCTAssertEqual(starts, [.zero])
+    }
+
+    func testRotationOnlyStaysLossless() async throws {
+        for name in ["long-h264", "long-hevc"] {
+            let source = AVURLAsset(url: try fixture(name))
+            let before = try await videoSampleDigest(source)
+            for recipe in [VideoEditRecipe(quarterTurns: 1), VideoEditRecipe(removesAudio: true)] {
+                let after = try await videoSampleDigest(render(source.url, recipe))
+                XCTAssertEqual(after, before, name)
+            }
+        }
     }
 
     // MARK: - Crop and brightness

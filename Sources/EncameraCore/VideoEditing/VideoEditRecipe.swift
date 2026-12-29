@@ -50,8 +50,8 @@ public struct VideoEditRecipe: Equatable, Sendable {
         timeRange == nil && quarterTurns == 0 && !removesAudio && !needsReencode
     }
 
-    /// Whether the picture itself changes. Trimming, turning and removing the sound
-    /// all work on the compressed video as it is.
+    /// Whether the picture itself changes. Turning and removing the sound work on the
+    /// compressed video as it is, and so does trimming where `losslessStarts` allows.
     public var needsReencode: Bool {
         cropsPicture || brightness != 0
     }
