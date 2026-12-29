@@ -422,6 +422,17 @@ final class VideoEditRendererTests: XCTestCase {
         XCTAssertEqual(reported.values.last, 1)
         XCTAssertTrue(reported.values.allSatisfy { (0...1).contains($0) })
     }
+
+    func testReencodeReportsProgressAlongTheWay() async throws {
+        let reported = Progress()
+        try await VideoEditRenderer.render(
+            source: fixture("long-hevc"),
+            recipe: VideoEditRecipe(brightness: 0.2),
+            to: outputURL
+        ) { reported.append($0) }
+        XCTAssertTrue(reported.values.contains { $0 > 0 && $0 < 1 }, "\(reported.values)")
+        XCTAssertEqual(reported.values, reported.values.sorted(), "progress should never go back")
+    }
 }
 
 private final class Progress: @unchecked Sendable {

@@ -180,18 +180,23 @@ public enum VideoEditRenderer {
         to destination: URL,
         progress: @escaping @Sendable (Double) -> Void
     ) async throws {
+        // `states(updateInterval:)` can crash inside AVFoundation, so read `progress` instead.
         let progressTask = Task {
-            guard #available(iOS 18, macOS 15, *) else { return }
-            for try await state in session.states(updateInterval: 0.1) {
-                if case .exporting(let exportProgress) = state {
-                    progress(exportProgress.fractionCompleted)
-                }
+            while !Task.isCancelled {
+                progress(Double(session.progress))
+                try? await Task.sleep(for: .milliseconds(100))
             }
         }
-        defer { progressTask.cancel() }
+        let result: Result<Void, Error>
         do {
-            try await session.export(to: destination, as: .mov)
+            result = .success(try await session.export(to: destination, as: .mov))
         } catch {
+            result = .failure(error)
+        }
+        // Wait for the task to end, so that nothing is reported after the final value.
+        progressTask.cancel()
+        await progressTask.value
+        if case .failure = result {
             if Task.isCancelled { throw CancellationError() }
             throw MediaEditError.exportFailed
         }
