@@ -652,8 +652,30 @@
 "Lightbox.Edit" = "Edit";
 "Lightbox.Edit.Decrypting" = "Decrypting…";
 "Lightbox.Edit.Rotating" = "Rotating…";
+"Lightbox.Edit.Rendering" = "Rendering…";
 "Lightbox.Edit.Encrypting" = "Encrypting…";
 "Lightbox.Edit.Completed" = "Edit saved";
+"Lightbox.VideoEditor.EditVideo" = "Edit Video";
+"Lightbox.VideoEditor.Play" = "Play";
+"Lightbox.VideoEditor.Pause" = "Pause";
+"Lightbox.VideoEditor.DiscardTitle" = "Discard your changes?";
+"Lightbox.VideoEditor.DiscardChanges" = "Discard Changes";
+"Lightbox.VideoEditor.KeepEditing" = "Keep Editing";
+"Lightbox.VideoEditor.SaveChoice.Title" = "Save Edited Video";
+"Lightbox.VideoEditor.SaveFailed" = "Your video could not be saved";
+"Lightbox.VideoEditor.TrimStart" = "Start of the video";
+"Lightbox.VideoEditor.TrimEnd" = "End of the video";
+"Lightbox.VideoEditor.Tool.Trim" = "Trim";
+"Lightbox.VideoEditor.Tool.Crop" = "Crop";
+"Lightbox.VideoEditor.Tool.Brightness" = "Brightness";
+"Lightbox.VideoEditor.ResetBrightness" = "Reset brightness";
+"Lightbox.VideoEditor.Sound" = "Sound";
+"Lightbox.VideoEditor.SoundKept" = "Kept";
+"Lightbox.VideoEditor.SoundRemoved" = "Removed";
+"Lightbox.VideoEditor.Rotate" = "Rotate clockwise";
+"Lightbox.VideoEditor.Crop.Free" = "Free";
+"Lightbox.VideoEditor.Crop.Original" = "Original";
+"Lightbox.VideoEditor.Crop.Square" = "Square";
 
 /* ./Encamera/Components/ImportProgress/TaskDetailCard.swift */
 "TaskDetailCard.PhotoLibraryAccessRequired" = "Photos Access Needed";
@@ -846,6 +868,8 @@
 "FeatureToggles.ShowDesignSystemDescription" = "Show hidden design system showcase";
 "FeatureToggles.EditRotation" = "Edit Rotation";
 "FeatureToggles.EditRotationDescription" = "Enable the edit button in the lightbox to rotate media";
+"FeatureToggles.EditVideo" = "Edit Video";
+"FeatureToggles.EditVideoDescription" = "Enable the video editor in the lightbox menu";
 "FeatureToggles.DetectDuplicates" = "Detect Duplicates";
 "FeatureToggles.DetectDuplicatesDescription" = "Enable the find duplicates option in album menus";
 "Common.Cancel" = "Cancel";

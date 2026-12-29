@@ -1409,6 +1409,10 @@ public enum L10n {
     public static let editRotation = L10n.tr("Localizable", "FeatureToggles.EditRotation", fallback: "Edit Rotation")
     /// Enable the edit button in the lightbox to rotate media
     public static let editRotationDescription = L10n.tr("Localizable", "FeatureToggles.EditRotationDescription", fallback: "Enable the edit button in the lightbox to rotate media")
+    /// Edit Video
+    public static let editVideo = L10n.tr("Localizable", "FeatureToggles.EditVideo", fallback: "Edit Video")
+    /// Enable the video editor in the lightbox menu
+    public static let editVideoDescription = L10n.tr("Localizable", "FeatureToggles.EditVideoDescription", fallback: "Enable the video editor in the lightbox menu")
     /// Test RevenueCat
     public static let enableTestRevenueCat = L10n.tr("Localizable", "FeatureToggles.EnableTestRevenueCat", fallback: "Test RevenueCat")
     /// Enable RevenueCat testing mode
@@ -1690,8 +1694,60 @@ public enum L10n {
       public static let decrypting = L10n.tr("Localizable", "Lightbox.Edit.Decrypting", fallback: "Decrypting…")
       /// Encrypting…
       public static let encrypting = L10n.tr("Localizable", "Lightbox.Edit.Encrypting", fallback: "Encrypting…")
+      /// Rendering…
+      public static let rendering = L10n.tr("Localizable", "Lightbox.Edit.Rendering", fallback: "Rendering…")
       /// Rotating…
       public static let rotating = L10n.tr("Localizable", "Lightbox.Edit.Rotating", fallback: "Rotating…")
+    }
+    public enum VideoEditor {
+      /// Discard Changes
+      public static let discardChanges = L10n.tr("Localizable", "Lightbox.VideoEditor.DiscardChanges", fallback: "Discard Changes")
+      /// Discard your changes?
+      public static let discardTitle = L10n.tr("Localizable", "Lightbox.VideoEditor.DiscardTitle", fallback: "Discard your changes?")
+      /// Edit Video
+      public static let editVideo = L10n.tr("Localizable", "Lightbox.VideoEditor.EditVideo", fallback: "Edit Video")
+      /// Keep Editing
+      public static let keepEditing = L10n.tr("Localizable", "Lightbox.VideoEditor.KeepEditing", fallback: "Keep Editing")
+      /// Pause
+      public static let pause = L10n.tr("Localizable", "Lightbox.VideoEditor.Pause", fallback: "Pause")
+      /// Play
+      public static let play = L10n.tr("Localizable", "Lightbox.VideoEditor.Play", fallback: "Play")
+      /// Reset brightness
+      public static let resetBrightness = L10n.tr("Localizable", "Lightbox.VideoEditor.ResetBrightness", fallback: "Reset brightness")
+      /// Rotate clockwise
+      public static let rotate = L10n.tr("Localizable", "Lightbox.VideoEditor.Rotate", fallback: "Rotate clockwise")
+      /// Your video could not be saved
+      public static let saveFailed = L10n.tr("Localizable", "Lightbox.VideoEditor.SaveFailed", fallback: "Your video could not be saved")
+      /// Sound
+      public static let sound = L10n.tr("Localizable", "Lightbox.VideoEditor.Sound", fallback: "Sound")
+      /// Kept
+      public static let soundKept = L10n.tr("Localizable", "Lightbox.VideoEditor.SoundKept", fallback: "Kept")
+      /// Removed
+      public static let soundRemoved = L10n.tr("Localizable", "Lightbox.VideoEditor.SoundRemoved", fallback: "Removed")
+      /// End of the video
+      public static let trimEnd = L10n.tr("Localizable", "Lightbox.VideoEditor.TrimEnd", fallback: "End of the video")
+      /// Start of the video
+      public static let trimStart = L10n.tr("Localizable", "Lightbox.VideoEditor.TrimStart", fallback: "Start of the video")
+      public enum Crop {
+        /// Free
+        public static let free = L10n.tr("Localizable", "Lightbox.VideoEditor.Crop.Free", fallback: "Free")
+        /// Original
+        public static let original = L10n.tr("Localizable", "Lightbox.VideoEditor.Crop.Original", fallback: "Original")
+        /// Square
+        public static let square = L10n.tr("Localizable", "Lightbox.VideoEditor.Crop.Square", fallback: "Square")
+      }
+      public enum SaveChoice {
+        /// Save Edited Video
+        public static let title = L10n.tr("Localizable", "Lightbox.VideoEditor.SaveChoice.Title", fallback: "Save Edited Video")
+      }
+      public enum Tool {
+        /// Brightness
+        public static let brightness = L10n.tr("Localizable", "Lightbox.VideoEditor.Tool.Brightness", fallback: "Brightness")
+        /// Crop
+        public static let crop = L10n.tr("Localizable", "Lightbox.VideoEditor.Tool.Crop", fallback: "Crop")
+        /// Trim
+        public static let trim = L10n.tr("Localizable", "Lightbox.VideoEditor.Tool.Trim", fallback: "Trim")
+      }
     }
   }
   public enum MacCopy {

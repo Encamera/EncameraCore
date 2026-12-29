@@ -14,6 +14,7 @@ public enum Feature: String, CaseIterable {
     case encryptedZipExport
     case showDesignSystem
     case editRotation
+    case editVideo
     case detectDuplicates
     case clearMediaIndex
     case keychainInspector
@@ -43,6 +44,7 @@ public enum Feature: String, CaseIterable {
         case .encryptedZipExport: return L10n.FeatureToggles.encryptedZipExport
         case .showDesignSystem: return L10n.FeatureToggles.showDesignSystem
         case .editRotation: return L10n.FeatureToggles.editRotation
+        case .editVideo: return L10n.FeatureToggles.editVideo
         case .detectDuplicates: return L10n.FeatureToggles.detectDuplicates
         case .clearMediaIndex: return "Clear Media Index"
         case .keychainInspector: return "Keychain Inspector"
@@ -63,6 +65,7 @@ public enum Feature: String, CaseIterable {
         case .encryptedZipExport: return L10n.FeatureToggles.encryptedZipExportDescription
         case .showDesignSystem: return L10n.FeatureToggles.showDesignSystemDescription
         case .editRotation: return L10n.FeatureToggles.editRotationDescription
+        case .editVideo: return L10n.FeatureToggles.editVideoDescription
         case .detectDuplicates: return L10n.FeatureToggles.detectDuplicatesDescription
         case .clearMediaIndex: return "Show a debug action in Settings to delete the on-disk media index so its rebuild can be tested"
         case .keychainInspector: return "Show a debug screen in Settings that dumps every keychain item the app has stored, including iCloud-synced copies"
