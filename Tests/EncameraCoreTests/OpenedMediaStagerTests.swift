@@ -16,6 +16,11 @@ final class RecordingSecurityScope: SecurityScopedAccessing {
     }
 }
 
+/// A key library that can't be read, as when the vault has just locked.
+private final class UnreadableKeyManager: DemoKeyManager {
+    override func storedKeys() throws -> [PrivateKey] { throw KeyManagerError.notAuthenticated }
+}
+
 final class OpenedMediaStagerTests: XCTestCase {
 
     private var directory: URL!
@@ -108,6 +113,18 @@ final class OpenedMediaStagerTests: XCTestCase {
         XCTAssertEqual(scratchContents(), [])
     }
 
+    func testUnreadableKeyLibraryIsNotReportedAsNoKnownKey() async throws {
+        let original = try await encryptedFile(with: keyB)
+        let manager = UnreadableKeyManager(keys: [keyB])
+        manager.currentKey = keyA
+        let stager = OpenedMediaStager(keyManager: manager, securityScope: RecordingSecurityScope(), scratchRoot: scratchRoot)
+
+        await XCTAssertThrowsErrorAsync(try await stager.stage(original)) { error in
+            XCTAssertEqual(error as? OpenedMediaError, .couldNotRead)
+        }
+        XCTAssertEqual(scratchContents(), [])
+    }
+
     func testBytesThatAreNotEncryptedMediaAreUnreadable() async throws {
         let original = directory.appendingPathComponent("garbage.encvideo")
         try Data(repeating: 7, count: 100).write(to: original)
@@ -170,6 +187,140 @@ final class OpenedMediaStagerTests: XCTestCase {
         }
         XCTAssertEqual(scope.events, ["start", "stop"])
         XCTAssertEqual(scratchContents(), [])
+    }
+
+    func testUndownloadedFileIsNotCoordinated() async throws {
+        let original = try await encryptedFile(with: keyA)
+        let stager = OpenedMediaStager(keyManager: keyManager(holding: [keyA], current: keyA),
+                                       securityScope: RecordingSecurityScope(),
+                                       scratchRoot: scratchRoot,
+                                       coordinateRead: { _, _ in XCTFail("coordinating would wait for the download") })
+
+        try await UndownloadedFiles.$needsDownload.withValue({ _ in true }) {
+            await XCTAssertThrowsErrorAsync(try await stager.stage(original)) { error in
+                XCTAssertEqual(error as? OpenedMediaError, .notDownloaded)
+            }
+        }
+    }
+
+    /// The copy is read from the URL the coordinator hands over, inside the
+    /// security scope.
+    func testCopyReadsTheCoordinatedURLInsideTheScope() async throws {
+        let original = try await encryptedFile(with: keyA)
+        let moved = try await encryptedFile(with: keyA, named: "Moved.encimage")
+        let scope = RecordingSecurityScope()
+        var copied: [URL] = []
+        let opened = try await OpenedMediaStager(keyManager: keyManager(holding: [keyA], current: keyA),
+                                                 securityScope: scope,
+                                                 scratchRoot: scratchRoot,
+                                                 coordinateRead: { _, read in
+                                                     scope.events.append("coordinate")
+                                                     try read(moved)
+                                                 },
+                                                 copyItem: {
+                                                     copied.append($0)
+                                                     try FileManager.default.copyItem(at: $0, to: $1)
+                                                 }).stage(original)
+        opened.discard()
+
+        XCTAssertEqual(scope.events, ["start", "coordinate", "stop"])
+        XCTAssertEqual(copied, [moved])
+    }
+
+    func testCoordinatorFailureIsReportedAndReleasesAccess() async throws {
+        let original = try await encryptedFile(with: keyA)
+        let scope = RecordingSecurityScope()
+        let stager = OpenedMediaStager(keyManager: keyManager(holding: [keyA], current: keyA),
+                                       securityScope: scope,
+                                       scratchRoot: scratchRoot,
+                                       coordinateRead: { _, _ in throw CocoaError(.fileReadUnknown) })
+
+        await XCTAssertThrowsErrorAsync(try await stager.stage(original)) { error in
+            XCTAssertEqual(error as? OpenedMediaError, .couldNotRead)
+        }
+        XCTAssertEqual(scope.events, ["start", "stop"])
+        XCTAssertEqual(scratchContents(), [])
+    }
+
+    // MARK: - Documents/Inbox
+
+    private func makeFolder(_ name: String) throws -> URL {
+        let folder = directory.appendingPathComponent(name, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        return folder
+    }
+
+    private func inboxStager(_ inbox: URL, holding key: PrivateKey) -> OpenedMediaStager {
+        OpenedMediaStager(keyManager: keyManager(holding: [key], current: key),
+                          securityScope: RecordingSecurityScope(),
+                          scratchRoot: scratchRoot,
+                          inboxDirectory: inbox)
+    }
+
+    /// Staging leaves the Inbox copy, since a lock can mean staging it again.
+    func testInboxCopyIsDeletedAfterStaging() async throws {
+        let inbox = try makeFolder("Inbox")
+        let copy = try await encryptedFile(with: keyA, named: "Inbox/Mailed.encimage")
+        let stager = inboxStager(inbox, holding: keyA)
+
+        let opened = try await stager.stage(copy)
+        defer { opened.discard() }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: copy.path))
+        stager.removeInboxCopy(copy)
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: copy.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: opened.scratchDirectory.path), "the viewer's copy stays")
+    }
+
+    func testInboxCopyIsDeletedWhenNoKeyOpensIt() async throws {
+        let inbox = try makeFolder("Inbox")
+        let copy = try await encryptedFile(with: keyB, named: "Inbox/Mailed.encimage")
+        let stager = inboxStager(inbox, holding: keyA)
+
+        await XCTAssertThrowsErrorAsync(try await stager.stage(copy)) { error in
+            XCTAssertEqual(error as? OpenedMediaError, .noKnownKey)
+        }
+        stager.removeInboxCopy(copy)
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: copy.path))
+    }
+
+    func testOriginalOutsideTheInboxIsNeverDeleted() async throws {
+        let inbox = try makeFolder("Inbox")
+        _ = try makeFolder("Inbox-old")
+        let originals = [
+            try await encryptedFile(with: keyA, named: "Desktop.encimage"),
+            try await encryptedFile(with: keyA, named: "Inbox-old/Sibling.encimage")
+        ]
+        let throughParent = inbox.appendingPathComponent("../Desktop.encimage")
+        let stager = inboxStager(inbox, holding: keyA)
+
+        for original in originals + [throughParent, inbox] {
+            stager.removeInboxCopy(original)
+        }
+
+        for original in originals {
+            XCTAssertTrue(FileManager.default.fileExists(atPath: original.path), original.lastPathComponent)
+        }
+        XCTAssertTrue(FileManager.default.fileExists(atPath: inbox.path))
+    }
+
+    func testStaleInboxFilesAreRemovedAndRecentOnesKept() async throws {
+        let inbox = try makeFolder("Inbox")
+        let copy = try await encryptedFile(with: keyA, named: "Inbox/Mailed.ENCIMAGE")
+        let other = inbox.appendingPathComponent("notes.txt")
+        try Data("notes".utf8).write(to: other)
+        // A copy can keep the dates of an original from long ago.
+        let longAgo = Date(timeIntervalSince1970: 0)
+        try FileManager.default.setAttributes([.modificationDate: longAgo, .creationDate: longAgo], ofItemAtPath: copy.path)
+
+        XCTAssertEqual(OpenedMediaStager.removeStaleInboxCopies(in: inbox), 0, "it only just arrived")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: copy.path))
+
+        let twoDaysLater = Date().addingTimeInterval(2 * 24 * 60 * 60)
+        XCTAssertEqual(OpenedMediaStager.removeStaleInboxCopies(in: inbox, now: twoDaysLater), 1)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: copy.path))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: other.path), "only Encamera files are removed")
     }
 
     func testAccessThatWasNotGrantedIsNotStopped() async throws {

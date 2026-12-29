@@ -29,6 +29,13 @@ extension URL {
         plaintextScratchRoot.appendingPathComponent("exports", isDirectory: true)
     }
 
+    /// Where iOS puts the copy of a file another app hands over when it does
+    /// not open the original in place. The user can see it in Files.
+    public static var documentsInboxDirectory: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Inbox", isDirectory: true)
+    }
+
     /// Copies of encrypted files opened from outside the app (Finder, Files,
     /// "Open in"), held while the viewer shows them. See `OpenedMediaStager`.
     public static var tempOpenedFileDirectory: URL {
