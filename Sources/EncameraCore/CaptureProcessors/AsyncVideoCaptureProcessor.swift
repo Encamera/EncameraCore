@@ -17,6 +17,8 @@ public class AsyncVideoCaptureProcessor: NSObject {
     private let captureOutput: AVCaptureMovieFileOutput
     private let durationSubject: PassthroughSubject<CMTime, Never> = .init()
     private var cancellables = Set<AnyCancellable>()
+    /// Read and started on the main queue only.
+    private var elapsedTime = RecordingElapsedTime()
 
     let videoId = NSUUID().uuidString
     var tempFileUrl: URL {
@@ -25,6 +27,8 @@ public class AsyncVideoCaptureProcessor: NSObject {
             .appendingPathExtension("mov")
     }
     
+    /// Time since the recording started, sent every 0.1 s on the main queue.
+    /// Zero until AVFoundation reports that the recording has started.
     public var durationPublisher: AnyPublisher<CMTime, Never> {
         durationSubject.eraseToAnyPublisher()
     }
@@ -41,11 +45,8 @@ public class AsyncVideoCaptureProcessor: NSObject {
             self.stop()
         }.store(in: &cancellables)
         return try await withCheckedThrowingContinuation({ (continuation: VideoCaptureProcessorContinuation) in
-            Task { @MainActor in
-                self.durationSubject.send(self.captureOutput.recordedDuration)
-            }
             Timer.publish(every: 0.1, on: .main, in: .default).autoconnect().receive(on: DispatchQueue.main).sink { _ in
-                self.durationSubject.send(self.captureOutput.recordedDuration)
+                self.durationSubject.send(self.elapsedTime.elapsed)
             }.store(in: &cancellables)
             self.captureOutput.startRecording(to: tempFileUrl, recordingDelegate: self)
             self.continuation = continuation
@@ -63,6 +64,11 @@ extension AsyncVideoCaptureProcessor: AVCaptureFileOutputRecordingDelegate {
     
     public func fileOutput(_ output: AVCaptureFileOutput, didFinishRecordingTo outputFileURL: URL, from connections: [AVCaptureConnection], error: Error?) {
         debugPrint(outputFileURL)
+
+        // A recording can end without `stop()`, for example on an error. The
+        // timer retains this processor and would keep publishing into the next
+        // recording.
+        cancellables.forEach({$0.cancel()})
 
         // AVFoundation reports a non-nil error even when the recording is usable
         // (e.g. a clean user-initiated stop) via AVErrorRecordingSuccessfullyFinishedKey.
@@ -84,6 +90,9 @@ extension AsyncVideoCaptureProcessor: AVCaptureFileOutputRecordingDelegate {
     }
     
     public func fileOutput(_ output: AVCaptureFileOutput, didStartRecordingTo fileURL: URL, from connections: [AVCaptureConnection]) {
+        DispatchQueue.main.async {
+            self.elapsedTime.start()
+        }
     }
     
     
