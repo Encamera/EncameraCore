@@ -101,6 +101,36 @@ final class OpenedMediaStagerTests: XCTestCase {
                                         "no preview is made next to an opened file")
     }
 
+    /// Both video formats: ENC2, and the chunked ENC3 that long videos use.
+    func testVideoOpenedByANonCurrentLibraryKeyDecrypts() async throws {
+        let enc2 = directory.appendingPathComponent("Short.encvideo")
+        _ = try await SecretFileHandlerV2(keyBytes: keyB.keyBytes,
+                                          source: CleartextMedia(source: plaintext, mediaType: .video, id: "short"),
+                                          targetURL: enc2)
+            .encryptWithMetadata(EncryptedFileMetadata())
+        let source = directory.appendingPathComponent("source.mov")
+        try plaintext.write(to: source)
+        let enc3 = directory.appendingPathComponent("Long.encvideo")
+        _ = try SeekableEncryptedWriter(keyBytes: keyB.keyBytes, chunkSize: 1_000)
+            .encrypt(source: source, destination: enc3, metadata: nil)
+        XCTAssertFalse(SeekableEncryptedHeader.isSeekableFormat(fileURL: enc2))
+        XCTAssertTrue(SeekableEncryptedHeader.isSeekableFormat(fileURL: enc3))
+
+        let manager = keyManager(holding: [keyA, keyB], current: keyA)
+        let fileAccess = InteractableMediaFileAccess(readingOpenedFilesWith: manager)
+        for original in [enc2, enc3] {
+            let opened = try await OpenedMediaStager(keyManager: manager,
+                                                     securityScope: RecordingSecurityScope(),
+                                                     scratchRoot: scratchRoot).stage(original)
+            defer { opened.discard() }
+            XCTAssertEqual(opened.media.mediaType, .video)
+
+            let urls = try await fileAccess.loadMediaToURLs(media: opened.media, progress: { _ in })
+
+            XCTAssertEqual(try urls.map { try Data(contentsOf: $0) }, [plaintext], original.lastPathComponent)
+        }
+    }
+
     func testNoKeyInTheLibraryIsReportedAndLeavesNoCopy() async throws {
         let original = try await encryptedFile(with: keyB)
         let stager = OpenedMediaStager(keyManager: keyManager(holding: [keyA], current: keyA),
