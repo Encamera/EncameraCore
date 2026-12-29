@@ -529,6 +529,29 @@ public struct SeekableEncryptedWriter {
         try writer.synchronize()
         return header
     }
+
+    /// `encrypt` off the calling task, since it is synchronous and a multi-GB video
+    /// takes a while. Cancelling the calling task stops it at the next chunk. A
+    /// write that stops early leaves nothing at `destination`.
+    public func encryptDetached(source: URL,
+                                destination: URL,
+                                metadata: Data?,
+                                progress: @escaping (Double) -> Void) async throws -> SeekableEncryptedHeader {
+        let write = Task.detached(priority: .userInitiated) {
+            do {
+                return try encrypt(source: source, destination: destination, metadata: metadata,
+                                   progress: progress, shouldStop: { Task.isCancelled })
+            } catch {
+                try? FileManager.default.removeItem(at: destination)
+                throw error
+            }
+        }
+        return try await withTaskCancellationHandler {
+            try await write.value
+        } onCancel: {
+            write.cancel()
+        }
+    }
 }
 
 // MARK: - Reader

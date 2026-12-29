@@ -5,12 +5,19 @@
 
 import Foundation
 
-/// Represents a task for editing (rotating) encrypted media
+/// What an edit does to the media.
+public enum EditOperation: Equatable, Sendable {
+    /// A clockwise turn: 90, 180 or 270.
+    case rotate(degrees: Int)
+    case video(VideoEditRecipe)
+}
+
+/// Represents a task for editing encrypted media
 public struct EditTask: BackgroundFileTask {
     public let id: String
     public let taskType: FileTaskType = .editMedia
     public let mediaToEdit: InteractableMedia<EncryptedMedia>
-    public let rotationAngle: Int  // 90, 180, 270
+    public let operation: EditOperation
     public let createdAt: Date
     public var progress: ImportProgressUpdate
     public var state: FileTaskState {
@@ -21,11 +28,11 @@ public struct EditTask: BackgroundFileTask {
     public init(
         id: String = UUID().uuidString,
         mediaToEdit: InteractableMedia<EncryptedMedia>,
-        rotationAngle: Int
+        operation: EditOperation
     ) {
         self.id = id
         self.mediaToEdit = mediaToEdit
-        self.rotationAngle = rotationAngle
+        self.operation = operation
         self.createdAt = Date()
         self.assetIdentifiers = []
         self.progress = ImportProgressUpdate(
@@ -38,6 +45,14 @@ public struct EditTask: BackgroundFileTask {
             state: .idle,
             estimatedTimeRemaining: nil
         )
+    }
+
+    public init(
+        id: String = UUID().uuidString,
+        mediaToEdit: InteractableMedia<EncryptedMedia>,
+        rotationAngle: Int
+    ) {
+        self.init(id: id, mediaToEdit: mediaToEdit, operation: .rotate(degrees: rotationAngle))
     }
 
     public static func == (lhs: EditTask, rhs: EditTask) -> Bool {

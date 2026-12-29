@@ -57,6 +57,30 @@ final class SlowMotionRampTests: XCTestCase {
                     CMTime(seconds: 2.2, preferredTimescale: 600))
     }
 
+    // MARK: - Trimming
+
+    private func range(_ start: Double, _ end: Double) -> CMTimeRange {
+        CMTimeRange(start: CMTime(seconds: start, preferredTimescale: 600), end: CMTime(seconds: end, preferredTimescale: 600))
+    }
+
+    func testTrimAroundTheSlowedSpanOnlyMovesIt() throws {
+        let segment = try XCTUnwrap(ramp.trimmed(to: range(0.1, 0.9))?.segments.first)
+        assertClose(segment.sourceStart.cmTime, CMTime(seconds: 0.1, preferredTimescale: 600))
+        XCTAssertEqual(segment.sourceDuration, ramp.segments[0].sourceDuration)
+        XCTAssertEqual(segment.targetDuration, ramp.segments[0].targetDuration)
+    }
+
+    func testTrimThroughTheSlowedSpanKeepsItsSpeed() throws {
+        let segment = try XCTUnwrap(ramp.trimmed(to: range(0.4, 1))?.segments.first)
+        assertClose(segment.sourceStart.cmTime, .zero)
+        assertClose(segment.sourceDuration.cmTime, CMTime(seconds: 0.2, preferredTimescale: 600))
+        assertClose(segment.targetDuration.cmTime, CMTime(seconds: 0.8, preferredTimescale: 600))
+    }
+
+    func testTrimOutsideTheSlowedSpanDropsTheRamp() {
+        XCTAssertNil(ramp.trimmed(to: range(0.6, 1)))
+    }
+
     // MARK: - Composer
 
     func testComposerSlowsTheRampedSpanAndKeepsEveryFrame() async throws {

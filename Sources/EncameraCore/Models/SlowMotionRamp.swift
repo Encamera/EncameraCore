@@ -56,6 +56,24 @@ public struct SlowMotionRamp: Codable, Equatable, Sendable {
         }
     }
 
+    /// The ramp for the part of the original inside `range`, once that part is a file
+    /// of its own. A span cut short keeps its speed. Nil when nothing left is scaled.
+    public func trimmed(to range: CMTimeRange) -> SlowMotionRamp? {
+        let kept = segments.compactMap { segment -> Segment? in
+            let source = segment.sourceRange
+            let overlap = source.intersection(range)
+            guard overlap.duration > .zero else { return nil }
+            let target = overlap == source
+                ? segment.targetDuration.cmTime
+                : CMTimeMultiplyByFloat64(segment.targetDuration.cmTime,
+                                          multiplier: overlap.duration.seconds / source.duration.seconds)
+            return Segment(sourceStart: overlap.start - range.start,
+                           sourceDuration: overlap.duration,
+                           targetDuration: target)
+        }
+        return kept.isEmpty ? nil : SlowMotionRamp(segments: kept)
+    }
+
     /// Reads the ramp off a composition Photos returned for a slow-motion asset.
     ///
     /// Returns nil unless the composition is the whole of one source file, in order,

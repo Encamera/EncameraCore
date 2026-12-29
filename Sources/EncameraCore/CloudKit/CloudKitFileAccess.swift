@@ -370,13 +370,8 @@ public actor CloudKitFileAccess: MediaBackend, DebugPrintable {
                                                          plaintextLength: plaintextLength,
                                                          storageType: .cloudKit) {
             let metadataJSON = try SeekableEncryptedFormat.encodeMetadata(fileMetadata)
-            let capturedKey = keyBytes
-            let header = try await Task.detached(priority: .userInitiated) {
-                try SeekableEncryptedWriter(keyBytes: capturedKey)
-                    .encrypt(source: sourceURL, destination: encURL, metadata: metadataJSON) { fraction in
-                        progress(fraction)
-                    }
-            }.value
+            let header = try await SeekableEncryptedWriter(keyBytes: keyBytes)
+                .encryptDetached(source: sourceURL, destination: encURL, metadata: metadataJSON, progress: progress)
             chunkGeometry = (header.chunkCount, Int64(header.plaintextLength))
         } else {
             let handler = SecretFileHandlerV2(keyBytes: keyBytes, source: item, targetURL: encURL)

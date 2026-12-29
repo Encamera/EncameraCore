@@ -51,6 +51,47 @@ final class SeekableEncryptedFormatTests: XCTestCase {
         return url
     }
 
+    // MARK: - Detached writing
+
+    func testDetachedWriteDecryptsToTheSource() async throws {
+        let plaintext = fixture(bytes: 2500)
+        let source = try writeFixture(plaintext)
+        let destination = tempDir.appendingPathComponent("out.enc3")
+        let header = try await SeekableEncryptedWriter(keyBytes: key, chunkSize: 1000)
+            .encryptDetached(source: source, destination: destination, metadata: nil) { _ in }
+        XCTAssertEqual(header.chunkCount, 3)
+        let reader = try SeekableEncryptedReader.forFile(destination, keyBytes: key)
+        let decrypted = try await reader.plaintext(range: 0..<plaintext.count)
+        XCTAssertEqual(decrypted, plaintext)
+    }
+
+    func testCancellingADetachedWriteLeavesNoFile() async throws {
+        let source = try writeFixture(fixture(bytes: 10_000))
+        let destination = tempDir.appendingPathComponent("out.enc3")
+        let writer = SeekableEncryptedWriter(keyBytes: key, chunkSize: 1000)
+        let firstChunkWritten = expectation(description: "first chunk written")
+        let cancelled = DispatchSemaphore(value: 0)
+        let write = Task {
+            try await writer.encryptDetached(source: source, destination: destination, metadata: nil) { fraction in
+                guard fraction <= 0.1 else { return }
+                firstChunkWritten.fulfill()
+                cancelled.wait()
+            }
+        }
+        await fulfillment(of: [firstChunkWritten], timeout: 5)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: destination.path), "precondition: the write was under way")
+        write.cancel()
+        cancelled.signal()
+
+        do {
+            _ = try await write.value
+            XCTFail("The write should have been cancelled")
+        } catch {
+            XCTAssertTrue(error is CancellationError, "threw \(error)")
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: destination.path))
+    }
+
     // MARK: - Geometry
 
     func testGeometryChunkCountAndSizes() {

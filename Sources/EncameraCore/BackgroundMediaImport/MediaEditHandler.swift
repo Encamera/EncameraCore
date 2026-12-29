@@ -13,11 +13,12 @@ import ImageIO
 import UniformTypeIdentifiers
 
 /// Handles editing encrypted media. Rotation decrypts, rotates, re-encrypts and
-/// replaces the original. `saveEditedPhoto` takes already-edited photo bytes and
-/// either overwrites the original's photo component or saves them as a new copy
-/// (see `EditSaveMode`). Uses BackgroundTaskManager for task state management.
+/// replaces the original. `startVideoEdit` does the same with a `VideoEditRecipe`,
+/// and `saveEditedPhoto` takes already-edited photo bytes; both either overwrite
+/// the original or save a new copy (see `EditSaveMode`). Uses BackgroundTaskManager
+/// for task state management.
 public enum EditSaveMode: Sendable, Equatable {
-    /// Replace the photo under the same media ID.
+    /// Replace the original under the same media ID.
     case overwrite
     /// Save the edit as a new item with a new ID; the original is not touched.
     case copy
@@ -68,8 +69,38 @@ public class MediaEditHandler: DebugPrintable {
             throw BackgroundImportError.configurationError
         }
 
-        let task = createAndRegisterTask(media: media, rotationAngle: rotationAngle)
-        return try await executeEditTask(task, album: album, albumManager: albumManager, progressHandler: progressHandler)
+        let task = createAndRegisterTask(media: media, operation: .rotate(degrees: rotationAngle))
+        _ = try await executeEditTask(task, mode: .overwrite, album: album, albumManager: albumManager, progressHandler: progressHandler)
+        return task.id
+    }
+
+    /// Apply `recipe` to a video and save the result.
+    ///
+    /// - `.overwrite` replaces the video under the same media ID and returns `media`.
+    /// - `.copy` saves the result as a new video in the same album, leaves the
+    ///   original untouched and returns the new item.
+    ///
+    /// Capture date carries over in both modes; modification date is set to now.
+    /// Failing or cancelling leaves the original as it was and adds nothing.
+    /// - Throws: `MediaEditError.unsupportedMediaForVideoEdit` for anything but a
+    ///   video, Live Photos included.
+    @discardableResult
+    public func startVideoEdit(
+        media: InteractableMedia<EncryptedMedia>,
+        recipe: VideoEditRecipe,
+        mode: EditSaveMode,
+        album: Album,
+        progressHandler: ((EditProgressPhase) -> Void)? = nil
+    ) async throws -> InteractableMedia<EncryptedMedia> {
+        guard let albumManager = albumManager else {
+            throw BackgroundImportError.configurationError
+        }
+        guard media.mediaType == .video else {
+            throw MediaEditError.unsupportedMediaForVideoEdit
+        }
+
+        let task = createAndRegisterTask(media: media, operation: .video(recipe))
+        return try await executeEditTask(task, mode: mode, album: album, albumManager: albumManager, progressHandler: progressHandler)
     }
 
     /// Save edited in-memory photo bytes for a still photo or a Live Photo's still frame.
@@ -97,7 +128,7 @@ public class MediaEditHandler: DebugPrintable {
             throw MediaEditError.unsupportedMediaType
         }
 
-        let task = createAndRegisterTask(media: media, rotationAngle: 0)
+        let task = createAndRegisterTask(media: media, operation: .rotate(degrees: 0))
         let savedBox = SavedMediaBox()
         _ = try await runEditTask(task) {
             let fileAccess = await InteractableMediaFileAccess(for: album, albumManager: albumManager)
@@ -121,9 +152,9 @@ public class MediaEditHandler: DebugPrintable {
 
             switch mode {
             case .overwrite:
-                try await self.overwritePhotoComponent(
-                    id: photoComponent.id,
-                    with: encodedImageData,
+                let cleartext = CleartextMedia(source: .data(encodedImageData), mediaType: .photo, id: photoComponent.id)
+                try await self.overwriteOriginals(
+                    with: InteractableMedia(underlyingMedia: [cleartext]),
                     metadata: preservedMetadata,
                     fileAccess: fileAccess,
                     progress: saveProgress
@@ -167,40 +198,58 @@ public class MediaEditHandler: DebugPrintable {
         return photos.first
     }
 
-    /// Re-encrypts the photo component under its existing ID. The original file is
-    /// moved aside first and restored if the write fails, because the writer
-    /// truncates the destination before it finishes.
-    private func overwritePhotoComponent(
-        id componentId: String,
-        with encodedImageData: Data,
+    /// Encrypts `edited` over the stored files of the same IDs. Each original is
+    /// moved aside first and put back if the write fails or is cancelled, because
+    /// the writers replace the destination before they finish.
+    func overwriteOriginals(
+        with edited: InteractableMedia<CleartextMedia>,
         metadata: EncryptedFileMetadata,
         fileAccess: InteractableMediaFileAccess,
         progress: @escaping (Double) -> Void
     ) async throws {
-        let cleartext = CleartextMedia(source: .data(encodedImageData), mediaType: .photo, id: componentId)
-        let editedInteractable = try InteractableMedia(underlyingMedia: [cleartext])
+        try? FileManager.default.createDirectory(at: URL.tempMediaDirectory, withIntermediateDirectories: true)
 
-        let originalURL = await fileAccess.sourceURL(id: componentId, type: .photo)
-        let backupDir = URL.tempMediaDirectory
-        try? FileManager.default.createDirectory(at: backupDir, withIntermediateDirectories: true)
-        let backupURL = backupDir
-            .appendingPathComponent("backup-\(UUID().uuidString)")
-            .appendingPathExtension(originalURL.pathExtension)
-
-        let hadOriginal = FileManager.default.fileExists(atPath: originalURL.path)
-        if hadOriginal {
-            try FileManager.default.moveItem(at: originalURL, to: backupURL)
-        }
-
+        var movedAside: [(original: URL, backup: URL)] = []
         do {
-            _ = try await fileAccess.save(media: editedInteractable, metadata: metadata, progress: progress)
-            if hadOriginal {
-                try? FileManager.default.removeItem(at: backupURL)
+            for component in edited.underlyingMedia {
+                let originalURL = await fileAccess.sourceURL(id: component.id, type: component.mediaType)
+                guard FileManager.default.fileExists(atPath: originalURL.path) else { continue }
+                let backupURL = URL.tempMediaDirectory
+                    .appendingPathComponent("backup-\(UUID().uuidString)")
+                    .appendingPathExtension(originalURL.pathExtension)
+                try FileManager.default.moveItem(at: originalURL, to: backupURL)
+                movedAside.append((originalURL, backupURL))
             }
+            _ = try await fileAccess.save(media: edited, metadata: metadata, progress: progress)
         } catch {
-            if hadOriginal {
-                try? FileManager.default.removeItem(at: originalURL)
-                try? FileManager.default.moveItem(at: backupURL, to: originalURL)
+            for (original, backup) in movedAside {
+                try? FileManager.default.removeItem(at: original)
+                try? FileManager.default.moveItem(at: backup, to: original)
+            }
+            throw error
+        }
+        for (_, backup) in movedAside {
+            try? FileManager.default.removeItem(at: backup)
+        }
+    }
+
+    /// Saves `copy`, whose ID is new to the album. A failed or cancelled write
+    /// leaves no file behind.
+    private func saveCopy(
+        _ copy: InteractableMedia<CleartextMedia>,
+        metadata: EncryptedFileMetadata,
+        fileAccess: InteractableMediaFileAccess,
+        progress: @escaping (Double) -> Void
+    ) async throws -> InteractableMedia<EncryptedMedia> {
+        do {
+            guard let saved = try await fileAccess.save(media: copy, metadata: metadata, progress: progress) else {
+                throw MediaEditError.exportFailed
+            }
+            return saved
+        } catch {
+            for component in copy.underlyingMedia {
+                let url = await fileAccess.sourceURL(id: component.id, type: component.mediaType)
+                try? FileManager.default.removeItem(at: url)
             }
             throw error
         }
@@ -210,14 +259,14 @@ public class MediaEditHandler: DebugPrintable {
 
     private func createAndRegisterTask(
         media: InteractableMedia<EncryptedMedia>,
-        rotationAngle: Int
+        operation: EditOperation
     ) -> EditTask {
         let taskId = UUID().uuidString
 
         let task = EditTask(
             id: taskId,
             mediaToEdit: media,
-            rotationAngle: rotationAngle
+            operation: operation
         )
 
         taskManager.addTask(task)
@@ -239,15 +288,17 @@ public class MediaEditHandler: DebugPrintable {
         startBackgroundTask()
         taskManager.resetTimeEstimationState()
 
-        currentEditTask = Task { try await work() }
+        let editTask = Task { try await work() }
+        currentEditTask = editTask
 
         do {
-            try await currentEditTask!.value
+            try await editTask.value
             await MainActor.run {
                 self.taskManager.finalizeTaskCompleted(taskId: task.id, totalItems: 1)
                 self.endBackgroundTask()
             }
-        } catch is CancellationError {
+        } catch where error is CancellationError || editTask.isCancelled {
+            // The encrypting writers report a cancelled write as a file error.
             await MainActor.run {
                 self.printDebug("Edit was cancelled")
                 self.taskManager.finalizeTaskCancelled(taskId: task.id)
@@ -267,24 +318,26 @@ public class MediaEditHandler: DebugPrintable {
 
     private func executeEditTask(
         _ task: EditTask,
+        mode: EditSaveMode,
         album: Album,
         albumManager: AlbumManaging,
         progressHandler: ((EditProgressPhase) -> Void)?
-    ) async throws -> String {
-        try await runEditTask(task) {
+    ) async throws -> InteractableMedia<EncryptedMedia> {
+        let savedBox = SavedMediaBox()
+        _ = try await runEditTask(task) {
             let fileAccess = await InteractableMediaFileAccess(for: album, albumManager: albumManager)
-            try await self.performEdit(task: task, fileAccess: fileAccess, album: album, progressHandler: progressHandler)
+            savedBox.media = try await self.performEdit(task: task, mode: mode, fileAccess: fileAccess, progressHandler: progressHandler)
         }
+        return savedBox.media ?? task.mediaToEdit
     }
 
     private func performEdit(
         task: EditTask,
+        mode: EditSaveMode,
         fileAccess: InteractableMediaFileAccess,
-        album: Album,
         progressHandler: ((EditProgressPhase) -> Void)?
-    ) async throws {
+    ) async throws -> InteractableMedia<EncryptedMedia> {
         let media = task.mediaToEdit
-        let rotationAngle = task.rotationAngle
         let startTime = Date()
 
         var tempURLsToClean: [URL] = []
@@ -295,11 +348,11 @@ public class MediaEditHandler: DebugPrintable {
         }
 
         // Read the original's embedded metadata up front (best-effort) so the
-        // rotated replacement keeps its capture date — and, crucially, so the
-        // save below runs the metadata-bearing V2 writer: with a nil metadata
+        // edited file keeps its capture date — and, crucially, so the save below
+        // runs the metadata-bearing V2 writer: with a nil metadata
         // `DiskFileAccess.save` falls back to the legacy V1 handler, which
         // writes no magic bytes at all, silently downgrading the file format.
-        var preservedMetadata = try await fileAccess.loadMetadata(for: media) ?? EncryptedFileMetadata()
+        var metadata = try await fileAccess.loadMetadata(for: media) ?? EncryptedFileMetadata()
 
         progressHandler?(.decrypting(progress: 0))
         reportProgress(taskId: task.id, overall: 0, startTime: startTime)
@@ -322,62 +375,133 @@ public class MediaEditHandler: DebugPrintable {
         progressHandler?(.decrypting(progress: 1.0))
         reportProgress(taskId: task.id, overall: 0.33, startTime: startTime)
 
-        var rotatedCleartextMedia: [CleartextMedia] = []
-        let totalComponents = media.underlyingMedia.count
+        var editedComponents: [CleartextMedia] = []
 
-        for (index, component) in media.underlyingMedia.enumerated() {
+        switch task.operation {
+        case .rotate(let degrees):
+            let totalComponents = media.underlyingMedia.count
+
+            for (index, component) in media.underlyingMedia.enumerated() {
+                try Task.checkCancellation()
+
+                guard index < decryptedURLs.count else { continue }
+                let decryptedURL = decryptedURLs[index]
+
+                let componentProgress: (Double) -> Void = { [weak self] p in
+                    guard let self = self else { return }
+                    let baseProgress = 0.33 + (Double(index) / Double(totalComponents)) * 0.34
+                    let componentRange = 0.34 / Double(totalComponents)
+                    let overall = baseProgress + p * componentRange
+                    progressHandler?(.rotating(progress: p))
+                    Task { @MainActor in
+                        self.reportProgress(taskId: task.id, overall: overall, startTime: startTime)
+                    }
+                }
+
+                let rotatedURL: URL
+                if component.mediaType == .video {
+                    rotatedURL = try await rotateVideo(at: decryptedURL, byDegrees: degrees, progress: componentProgress)
+                } else {
+                    rotatedURL = try await Task.detached(priority: .userInitiated) {
+                        try Self.rotateImage(at: decryptedURL, byDegrees: degrees)
+                    }.value
+                    componentProgress(1.0)
+                }
+                tempURLsToClean.append(rotatedURL)
+                editedComponents.append(CleartextMedia(source: rotatedURL, mediaType: component.mediaType, id: component.id))
+            }
+
             try Task.checkCancellation()
+            progressHandler?(.rotating(progress: 1.0))
+            metadata.modificationDate = Date()
 
-            guard index < decryptedURLs.count else { continue }
-            let decryptedURL = decryptedURLs[index]
+        case .video(let recipe):
+            guard let decryptedURL = decryptedURLs.first else {
+                throw MediaEditError.couldNotLoadVideoTrack
+            }
+            let renderedURL = URL.tempMediaDirectory
+                .appendingPathComponent(UUID().uuidString)
+                .appendingPathExtension("mov")
+            tempURLsToClean.append(renderedURL)
 
-            let componentProgress: (Double) -> Void = { [weak self] p in
-                guard let self = self else { return }
-                let baseProgress = 0.33 + (Double(index) / Double(totalComponents)) * 0.34
-                let componentRange = 0.34 / Double(totalComponents)
-                let overall = baseProgress + p * componentRange
-                progressHandler?(.rotating(progress: p))
+            progressHandler?(.rendering(progress: 0))
+            try await VideoEditRenderer.render(source: decryptedURL, recipe: recipe, to: renderedURL) { [weak self] p in
                 Task { @MainActor in
-                    self.reportProgress(taskId: task.id, overall: overall, startTime: startTime)
+                    progressHandler?(.rendering(progress: p))
+                    self?.reportProgress(taskId: task.id, overall: 0.33 + p * 0.34, startTime: startTime)
                 }
             }
+            metadata = try await Self.metadata(metadata, ofVideoAt: decryptedURL, editedWith: recipe, renderedTo: renderedURL)
 
-            let rotatedURL: URL
-            if component.mediaType == .video {
-                rotatedURL = try await rotateVideo(at: decryptedURL, byDegrees: rotationAngle, progress: componentProgress)
-            } else {
-                rotatedURL = try await Task.detached(priority: .userInitiated) {
-                    try Self.rotateImage(at: decryptedURL, byDegrees: rotationAngle)
-                }.value
-                componentProgress(1.0)
-            }
-            tempURLsToClean.append(rotatedURL)
-
-            let cleartext = CleartextMedia(source: rotatedURL, mediaType: component.mediaType, id: component.id)
-            rotatedCleartextMedia.append(cleartext)
+            let id = mode == .copy ? UUID().uuidString : media.id
+            editedComponents.append(CleartextMedia(source: renderedURL, mediaType: .video, id: id))
         }
 
-        try Task.checkCancellation()
-        progressHandler?(.rotating(progress: 1.0))
         reportProgress(taskId: task.id, overall: 0.67, startTime: startTime)
-
         progressHandler?(.encrypting(progress: 0))
+        try Task.checkCancellation()
 
-        let rotatedInteractable = try InteractableMedia(underlyingMedia: rotatedCleartextMedia)
-        preservedMetadata.modificationDate = Date()
-        _ = try await fileAccess.save(media: rotatedInteractable, metadata: preservedMetadata, progress: { [weak self] p in
+        let edited = try InteractableMedia(underlyingMedia: editedComponents)
+        let saveProgress: (Double) -> Void = { [weak self] p in
             guard let self = self else { return }
             let overall = 0.67 + p * 0.28
             progressHandler?(.encrypting(progress: p))
             Task { @MainActor in
                 self.reportProgress(taskId: task.id, overall: overall, startTime: startTime)
             }
-        })
+        }
 
-        try Task.checkCancellation()
+        // Once the save returns the edit is stored, so a cancel after it is too late.
+        let saved: InteractableMedia<EncryptedMedia>
+        switch mode {
+        case .overwrite:
+            try await overwriteOriginals(with: edited, metadata: metadata, fileAccess: fileAccess, progress: saveProgress)
+            saved = media
+        case .copy:
+            saved = try await saveCopy(edited, metadata: metadata, fileAccess: fileAccess, progress: saveProgress)
+        }
 
         progressHandler?(.completed)
         reportProgress(taskId: task.id, overall: 1.0, startTime: startTime)
+        return saved
+    }
+
+    /// `original` brought up to date with the rendered file. Fields the original
+    /// did not record stay empty, except that removed sound is always recorded.
+    nonisolated static func metadata(
+        _ original: EncryptedFileMetadata,
+        ofVideoAt source: URL,
+        editedWith recipe: VideoEditRecipe,
+        renderedTo url: URL
+    ) async throws -> EncryptedFileMetadata {
+        let rendered = await MediaMetadataExtractor().extractMetadata(from: url, mediaType: .video)
+        let renderedDuration = try await AVURLAsset(url: url).load(.duration)
+
+        var metadata = original
+        metadata.modificationDate = Date()
+        if original.originalFileSize != nil { metadata.originalFileSize = rendered.originalFileSize }
+        if original.originalExtension != nil { metadata.originalExtension = url.pathExtension }
+        if original.mimeType != nil { metadata.mimeType = "video/quicktime" }
+        if original.dimensions != nil { metadata.dimensions = rendered.dimensions }
+
+        if let originalVideo = original.video {
+            var ramp = originalVideo.slowMotion
+            if ramp != nil {
+                let sourceDuration = try await AVURLAsset(url: source).load(.duration)
+                if let timeRange = recipe.clamped(toDuration: sourceDuration).timeRange {
+                    ramp = ramp?.trimmed(to: timeRange)?
+                        .trimmed(to: CMTimeRange(start: .zero, duration: renderedDuration))
+                }
+            }
+            metadata.video = rendered.video
+            metadata.video?.slowMotion = ramp
+            if let ramp {
+                metadata.video?.duration = ramp.playbackDuration(sourceDuration: renderedDuration).seconds
+            }
+        } else if recipe.removesAudio {
+            metadata.video = .init(duration: renderedDuration.seconds, hasAudio: false)
+        }
+        return metadata
     }
 
     // MARK: - Rotation
@@ -583,6 +707,7 @@ public class MediaEditHandler: DebugPrintable {
 public enum EditProgressPhase {
     case decrypting(progress: Double)
     case rotating(progress: Double)
+    case rendering(progress: Double)
     case encrypting(progress: Double)
     case completed
 }
@@ -596,6 +721,7 @@ public enum MediaEditError: Error, LocalizedError {
     case couldNotCreateExportSession
     case exportFailed
     case unsupportedMediaType
+    case unsupportedMediaForVideoEdit
 
     public var errorDescription: String? {
         switch self {
@@ -605,6 +731,7 @@ public enum MediaEditError: Error, LocalizedError {
         case .couldNotCreateExportSession: return "Could not create video export session"
         case .exportFailed: return "Video export failed"
         case .unsupportedMediaType: return "Only still photos can be edited"
+        case .unsupportedMediaForVideoEdit: return "Only videos can be edited in the video editor"
         }
     }
 }

@@ -1090,15 +1090,10 @@ extension DiskFileAccess {
                                                          plaintextLength: plaintextLength,
                                                          storageType: directoryModel.storageType) {
             let metadataJSON = try metadata.map { try SeekableEncryptedFormat.encodeMetadata($0) }
-            let keyBytes = key.keyBytes
-            // Detached: the seekable writer is synchronous, and a multi-GB encrypt
-            // must not pin this actor's cooperative thread for its whole run.
-            _ = try await Task.detached(priority: .userInitiated) {
-                try SeekableEncryptedWriter(keyBytes: keyBytes)
-                    .encrypt(source: sourceURL, destination: destinationURL, metadata: metadataJSON) { percent in
-                        DispatchQueue.main.async { progress(percent) }
-                    }
-            }.value
+            _ = try await SeekableEncryptedWriter(keyBytes: key.keyBytes)
+                .encryptDetached(source: sourceURL, destination: destinationURL, metadata: metadataJSON) { percent in
+                    DispatchQueue.main.async { progress(percent) }
+                }
             guard let enc3Media = EncryptedMedia(source: destinationURL) else {
                 throw SecretFilesError.destinationFileAccessError
             }
