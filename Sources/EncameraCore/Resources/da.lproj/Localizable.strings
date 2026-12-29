@@ -504,7 +504,6 @@
 "CloudKitMigration.TaskRowPausedThermalTitle" = "Opgradering sat på pause: enheden skal køle ned";
 "Lightbox.Edit" = "Rediger";
 "Lightbox.Edit.Decrypting" = "Dekrypterer…";
-"Lightbox.Edit.Rotating" = "Roterer…";
 "Lightbox.Edit.Encrypting" = "Krypterer…";
 "Lightbox.Edit.Completed" = "Redigering gemt";
 "TaskDetailCard.PhotoLibraryAccessRequired" = "Adgang til Fotos er påkrævet";
@@ -642,8 +641,6 @@
 "FeatureToggles.ShowFeatureTogglesDescription" = "Aktivér menuen med funktionskontakter i indstillinger";
 "FeatureToggles.ShowDesignSystem" = "🎨 Designsystem";
 "FeatureToggles.ShowDesignSystemDescription" = "Vis skjult fremvisning af designsystem";
-"FeatureToggles.EditRotation" = "Rediger rotation";
-"FeatureToggles.EditRotationDescription" = "Aktivér redigeringsknappen i lightboxen for at rotere medier";
 "FeatureToggles.DetectDuplicates" = "Find dubletter";
 "FeatureToggles.DetectDuplicatesDescription" = "Aktivér muligheden for at finde dubletter i albummenuer";
 "Common.Cancel" = "Annuller";

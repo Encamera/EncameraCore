@@ -504,7 +504,6 @@
 "CloudKitMigration.TaskRowPausedThermalTitle" = "升級已暫停：裝置需要降溫";
 "Lightbox.Edit" = "編輯";
 "Lightbox.Edit.Decrypting" = "正在解密…";
-"Lightbox.Edit.Rotating" = "正在旋轉…";
 "Lightbox.Edit.Encrypting" = "正在加密…";
 "Lightbox.Edit.Completed" = "已儲存編輯";
 "TaskDetailCard.PhotoLibraryAccessRequired" = "需要「照片」取用權限";
@@ -642,8 +641,6 @@
 "FeatureToggles.ShowFeatureTogglesDescription" = "在設定中啟用功能開關選單";
 "FeatureToggles.ShowDesignSystem" = "🎨 設計系統";
 "FeatureToggles.ShowDesignSystemDescription" = "顯示隱藏的設計系統展示";
-"FeatureToggles.EditRotation" = "編輯旋轉";
-"FeatureToggles.EditRotationDescription" = "在燈箱中啟用編輯按鈕以旋轉媒體";
 "FeatureToggles.DetectDuplicates" = "偵測重複項目";
 "FeatureToggles.DetectDuplicatesDescription" = "在相簿選單中啟用尋找重複項目選項";
 "Common.Cancel" = "取消";

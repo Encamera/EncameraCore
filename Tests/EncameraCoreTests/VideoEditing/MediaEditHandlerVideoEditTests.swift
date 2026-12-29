@@ -304,27 +304,6 @@ final class MediaEditHandlerVideoEditTests: XCTestCase {
         let filesAfter = try await albumFiles(fixture)
         XCTAssertEqual(filesAfter, filesBefore)
     }
-
-    // MARK: - Rotation
-
-    func testRotateStillWorksViaConvenienceInit() async throws {
-        let fixture = try await makeFixture()
-        XCTAssertEqual(EditTask(mediaToEdit: fixture.media, rotationAngle: 90).operation, .rotate(degrees: 90))
-
-        try await fixture.handler.startEdit(media: fixture.media, rotationAngle: 90, album: fixture.album)
-
-        let stored = await items(fixture)
-        XCTAssertEqual(stored.map(\.id), [fixture.media.id])
-        try await withDecrypted(fixture, id: fixture.media.id) { asset in
-            let tracks = try await asset.loadTracks(withMediaType: .video)
-            let (size, transform) = try await XCTUnwrap(tracks.first).load(.naturalSize, .preferredTransform)
-            let displayed = CGRect(origin: .zero, size: size).applying(transform)
-            XCTAssertEqual(displayed.width, 120, accuracy: 1)
-            XCTAssertEqual(displayed.height, 160, accuracy: 1)
-        }
-        let rotated = try await metadata(fixture, id: fixture.media.id)
-        XCTAssertEqual(rotated.captureDate, captureDate)
-    }
 }
 
 #endif

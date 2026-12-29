@@ -1405,10 +1405,6 @@ public enum L10n {
     public static let detectDuplicates = L10n.tr("Localizable", "FeatureToggles.DetectDuplicates", fallback: "Detect Duplicates")
     /// Enable the find duplicates option in album menus
     public static let detectDuplicatesDescription = L10n.tr("Localizable", "FeatureToggles.DetectDuplicatesDescription", fallback: "Enable the find duplicates option in album menus")
-    /// Edit Rotation
-    public static let editRotation = L10n.tr("Localizable", "FeatureToggles.EditRotation", fallback: "Edit Rotation")
-    /// Enable the edit button in the lightbox to rotate media
-    public static let editRotationDescription = L10n.tr("Localizable", "FeatureToggles.EditRotationDescription", fallback: "Enable the edit button in the lightbox to rotate media")
     /// Edit Video
     public static let editVideo = L10n.tr("Localizable", "FeatureToggles.EditVideo", fallback: "Edit Video")
     /// Enable the video editor in the lightbox menu
@@ -1696,8 +1692,6 @@ public enum L10n {
       public static let encrypting = L10n.tr("Localizable", "Lightbox.Edit.Encrypting", fallback: "Encrypting…")
       /// Rendering…
       public static let rendering = L10n.tr("Localizable", "Lightbox.Edit.Rendering", fallback: "Rendering…")
-      /// Rotating…
-      public static let rotating = L10n.tr("Localizable", "Lightbox.Edit.Rotating", fallback: "Rotating…")
     }
     public enum VideoEditor {
       /// Discard Changes

@@ -504,7 +504,6 @@
 "CloudKitMigration.TaskRowPausedThermalTitle" = "アップグレードを一時停止中：デバイスの温度を下げる必要があります";
 "Lightbox.Edit" = "編集";
 "Lightbox.Edit.Decrypting" = "復号中…";
-"Lightbox.Edit.Rotating" = "回転中…";
 "Lightbox.Edit.Encrypting" = "暗号化中…";
 "Lightbox.Edit.Completed" = "編集を保存しました";
 "TaskDetailCard.PhotoLibraryAccessRequired" = "写真へのアクセスが必要です";
@@ -642,8 +641,6 @@
 "FeatureToggles.ShowFeatureTogglesDescription" = "設定で機能トグルメニューを有効にする";
 "FeatureToggles.ShowDesignSystem" = "🎨 デザインシステム";
 "FeatureToggles.ShowDesignSystemDescription" = "非表示のデザインシステムショーケースを表示";
-"FeatureToggles.EditRotation" = "回転を編集";
-"FeatureToggles.EditRotationDescription" = "ライトボックスの編集ボタンを有効にしてメディアを回転できるようにする";
 "FeatureToggles.DetectDuplicates" = "重複を検出";
 "FeatureToggles.DetectDuplicatesDescription" = "アルバムメニューで重複検出オプションを有効にする";
 "Common.Cancel" = "キャンセル";

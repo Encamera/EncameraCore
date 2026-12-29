@@ -651,7 +651,6 @@
 /* ./Encamera/Lightbox/LightboxController.swift - Edit Mode */
 "Lightbox.Edit" = "Edit";
 "Lightbox.Edit.Decrypting" = "Decrypting…";
-"Lightbox.Edit.Rotating" = "Rotating…";
 "Lightbox.Edit.Rendering" = "Rendering…";
 "Lightbox.Edit.Encrypting" = "Encrypting…";
 "Lightbox.Edit.Completed" = "Edit saved";
@@ -866,8 +865,6 @@
 "FeatureToggles.ShowFeatureTogglesDescription" = "Enable the feature toggles menu in settings";
 "FeatureToggles.ShowDesignSystem" = "🎨 Design System";
 "FeatureToggles.ShowDesignSystemDescription" = "Show hidden design system showcase";
-"FeatureToggles.EditRotation" = "Edit Rotation";
-"FeatureToggles.EditRotationDescription" = "Enable the edit button in the lightbox to rotate media";
 "FeatureToggles.EditVideo" = "Edit Video";
 "FeatureToggles.EditVideoDescription" = "Enable the video editor in the lightbox menu";
 "FeatureToggles.DetectDuplicates" = "Detect Duplicates";

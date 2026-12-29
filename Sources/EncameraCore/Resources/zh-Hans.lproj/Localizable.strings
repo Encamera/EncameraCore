@@ -499,7 +499,6 @@
 "CloudKitMigration.TaskRowPausedThermalTitle" = "升级已暂停：设备需要降温";
 "Lightbox.Edit" = "编辑";
 "Lightbox.Edit.Decrypting" = "正在解密…";
-"Lightbox.Edit.Rotating" = "正在旋转…";
 "Lightbox.Edit.Encrypting" = "正在加密…";
 "Lightbox.Edit.Completed" = "编辑已保存";
 "TaskDetailCard.PhotoLibraryAccessRequired" = "需要访问照片";
@@ -637,8 +636,6 @@
 "FeatureToggles.ShowFeatureTogglesDescription" = "在设置中启用功能开关菜单";
 "FeatureToggles.ShowDesignSystem" = "🎨 设计系统";
 "FeatureToggles.ShowDesignSystemDescription" = "显示隐藏的设计系统展示";
-"FeatureToggles.EditRotation" = "编辑旋转";
-"FeatureToggles.EditRotationDescription" = "在灯箱中启用编辑按钮以旋转媒体";
 "FeatureToggles.DetectDuplicates" = "检测重复项";
 "FeatureToggles.DetectDuplicatesDescription" = "在相册菜单中启用查找重复项选项";
 "Common.Cancel" = "取消";

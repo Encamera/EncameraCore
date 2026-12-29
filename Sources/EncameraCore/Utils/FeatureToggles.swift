@@ -13,7 +13,6 @@ public enum Feature: String, CaseIterable {
     case showFeatureToggles
     case encryptedZipExport
     case showDesignSystem
-    case editRotation
     case editVideo
     case detectDuplicates
     case clearMediaIndex
@@ -43,7 +42,6 @@ public enum Feature: String, CaseIterable {
         case .showFeatureToggles: return L10n.FeatureToggles.showFeatureToggles
         case .encryptedZipExport: return L10n.FeatureToggles.encryptedZipExport
         case .showDesignSystem: return L10n.FeatureToggles.showDesignSystem
-        case .editRotation: return L10n.FeatureToggles.editRotation
         case .editVideo: return L10n.FeatureToggles.editVideo
         case .detectDuplicates: return L10n.FeatureToggles.detectDuplicates
         case .clearMediaIndex: return "Clear Media Index"
@@ -64,7 +62,6 @@ public enum Feature: String, CaseIterable {
         case .showFeatureToggles: return L10n.FeatureToggles.showFeatureTogglesDescription
         case .encryptedZipExport: return L10n.FeatureToggles.encryptedZipExportDescription
         case .showDesignSystem: return L10n.FeatureToggles.showDesignSystemDescription
-        case .editRotation: return L10n.FeatureToggles.editRotationDescription
         case .editVideo: return L10n.FeatureToggles.editVideoDescription
         case .detectDuplicates: return L10n.FeatureToggles.detectDuplicatesDescription
         case .clearMediaIndex: return "Show a debug action in Settings to delete the on-disk media index so its rebuild can be tested"

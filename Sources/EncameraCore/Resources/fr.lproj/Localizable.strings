@@ -504,7 +504,6 @@
 "CloudKitMigration.TaskRowPausedThermalTitle" = "Mise à niveau en pause : l’appareil doit refroidir";
 "Lightbox.Edit" = "Modifier";
 "Lightbox.Edit.Decrypting" = "Déchiffrement…";
-"Lightbox.Edit.Rotating" = "Rotation…";
 "Lightbox.Edit.Encrypting" = "Chiffrement…";
 "Lightbox.Edit.Completed" = "Modification enregistrée";
 "TaskDetailCard.PhotoLibraryAccessRequired" = "Accès aux photos requis";
@@ -642,8 +641,6 @@
 "FeatureToggles.ShowFeatureTogglesDescription" = "Activer le menu des options de fonctionnalités dans les réglages";
 "FeatureToggles.ShowDesignSystem" = "🎨 Système de design";
 "FeatureToggles.ShowDesignSystemDescription" = "Afficher la vitrine masquée du système de design";
-"FeatureToggles.EditRotation" = "Modifier la rotation";
-"FeatureToggles.EditRotationDescription" = "Activer le bouton de modification dans la visionneuse pour faire pivoter les médias";
 "FeatureToggles.DetectDuplicates" = "Détecter les doublons";
 "FeatureToggles.DetectDuplicatesDescription" = "Activer l'option de recherche de doublons dans les menus des albums";
 "Common.Cancel" = "Annuler";

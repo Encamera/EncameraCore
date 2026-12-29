@@ -504,7 +504,6 @@
 "CloudKitMigration.TaskRowPausedThermalTitle" = "Actualización en pausa: el dispositivo debe enfriarse";
 "Lightbox.Edit" = "Editar";
 "Lightbox.Edit.Decrypting" = "Descifrando…";
-"Lightbox.Edit.Rotating" = "Rotando…";
 "Lightbox.Edit.Encrypting" = "Cifrando…";
 "Lightbox.Edit.Completed" = "Edición guardada";
 "TaskDetailCard.PhotoLibraryAccessRequired" = "Se necesita acceso a Fotos";
@@ -642,8 +641,6 @@
 "FeatureToggles.ShowFeatureTogglesDescription" = "Activar el menú de interruptores de funciones en los ajustes";
 "FeatureToggles.ShowDesignSystem" = "🎨 Sistema de diseño";
 "FeatureToggles.ShowDesignSystemDescription" = "Mostrar el catálogo oculto del sistema de diseño";
-"FeatureToggles.EditRotation" = "Editar rotación";
-"FeatureToggles.EditRotationDescription" = "Activar el botón de edición en el visor para rotar el contenido multimedia";
 "FeatureToggles.DetectDuplicates" = "Detectar duplicados";
 "FeatureToggles.DetectDuplicatesDescription" = "Activa la opción de buscar duplicados en los menús de álbumes";
 "Common.Cancel" = "Cancelar";

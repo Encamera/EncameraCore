@@ -504,7 +504,6 @@
 "CloudKitMigration.TaskRowPausedThermalTitle" = "الترقية متوقفة مؤقتًا: يجب أن يبرد الجهاز";
 "Lightbox.Edit" = "تعديل";
 "Lightbox.Edit.Decrypting" = "جارٍ فك التشفير…";
-"Lightbox.Edit.Rotating" = "جارٍ التدوير…";
 "Lightbox.Edit.Encrypting" = "جارٍ التشفير…";
 "Lightbox.Edit.Completed" = "تم حفظ التعديل";
 "TaskDetailCard.PhotoLibraryAccessRequired" = "يلزم الوصول إلى الصور";
@@ -642,8 +641,6 @@
 "FeatureToggles.ShowFeatureTogglesDescription" = "تفعيل قائمة مفاتيح تبديل الميزات في الإعدادات";
 "FeatureToggles.ShowDesignSystem" = "🎨 نظام التصميم";
 "FeatureToggles.ShowDesignSystemDescription" = "إظهار معرض نظام التصميم المخفي";
-"FeatureToggles.EditRotation" = "تعديل التدوير";
-"FeatureToggles.EditRotationDescription" = "تفعيل زر التعديل في العارض لتدوير الوسائط";
 "FeatureToggles.DetectDuplicates" = "اكتشاف التكرارات";
 "FeatureToggles.DetectDuplicatesDescription" = "تفعيل خيار البحث عن التكرارات في قوائم الألبومات";
 "Common.Cancel" = "إلغاء";

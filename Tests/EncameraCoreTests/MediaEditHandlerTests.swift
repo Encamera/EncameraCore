@@ -14,7 +14,7 @@ final class MediaEditHandlerTests: XCTestCase {
     private var systemTempDir: URL { FileManager.default.temporaryDirectory }
 
     override func setUpWithError() throws {
-        try skipUnlessAppHosted("Rotation uses UIGraphicsImageRenderer")
+        try skipUnlessAppHosted("The test images are drawn with UIGraphicsImageRenderer")
         try? FileManager.default.createDirectory(at: tempMediaDir, withIntermediateDirectories: true)
     }
 
@@ -28,24 +28,6 @@ final class MediaEditHandlerTests: XCTestCase {
             (try? FileManager.default.contentsOfDirectory(atPath: systemTempDir.path)) ?? []
         )
         return (mediaFiles, systemFiles)
-    }
-
-    private func createTestPNG(size: CGSize = CGSize(width: 10, height: 20)) throws -> URL {
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = 1
-        let renderer = UIGraphicsImageRenderer(size: size, format: format)
-        let image = renderer.image { ctx in
-            UIColor.red.setFill()
-            ctx.fill(CGRect(origin: .zero, size: size))
-        }
-        guard let data = image.pngData() else {
-            throw MediaEditError.couldNotEncodeImage
-        }
-        let dir = URL.tempMediaDirectory
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let url = dir.appendingPathComponent("test-\(UUID().uuidString).png")
-        try data.write(to: url)
-        return url
     }
 
     private func createTestPNGData(size: CGSize = CGSize(width: 30, height: 40), color: UIColor = .blue) throws -> Data {
@@ -95,72 +77,6 @@ final class MediaEditHandlerTests: XCTestCase {
         handler.configure(albumManager: albumManager)
 
         return (handler, album, saved, fileAccess)
-    }
-
-    // MARK: - Rotation Tests
-
-    func testRotationWritesToTempMediaDirectory() throws {
-        let inputURL = try createTestPNG()
-        defer { try? FileManager.default.removeItem(at: inputURL) }
-
-        let outputURL = try MediaEditHandler.rotateImage(at: inputURL, byDegrees: 90)
-        defer { try? FileManager.default.removeItem(at: outputURL) }
-
-        XCTAssertTrue(
-            outputURL.path.hasPrefix(tempMediaDir.path),
-            "Rotated image should be under tempMediaDirectory, got: \(outputURL.path)"
-        )
-        XCTAssertTrue(FileManager.default.fileExists(atPath: outputURL.path))
-    }
-
-    func testRotatedPhotoIsStillReadableWithSwappedDimensions() throws {
-        let inputURL = try createTestPNG(size: CGSize(width: 10, height: 20))
-        defer { try? FileManager.default.removeItem(at: inputURL) }
-
-        let outputURL = try MediaEditHandler.rotateImage(at: inputURL, byDegrees: 90)
-        defer { try? FileManager.default.removeItem(at: outputURL) }
-
-        guard let rotated = UIImage(contentsOfFile: outputURL.path) else {
-            XCTFail("Could not read rotated image")
-            return
-        }
-        XCTAssertEqual(rotated.size.width, 20, accuracy: 1)
-        XCTAssertEqual(rotated.size.height, 10, accuracy: 1)
-    }
-
-    func testRotationThrowsForUnreadableImage() throws {
-        let dir = URL.tempMediaDirectory
-        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let badURL = dir.appendingPathComponent("bad-\(UUID().uuidString).png")
-        try Data([0xFF, 0x00, 0x42]).write(to: badURL)
-        defer { try? FileManager.default.removeItem(at: badURL) }
-
-        let before = snapshotTempFiles()
-
-        XCTAssertThrowsError(try MediaEditHandler.rotateImage(at: badURL, byDegrees: 90)) { error in
-            XCTAssertTrue(error is MediaEditError)
-        }
-
-        let after = snapshotTempFiles()
-        let newMediaFiles = after.media.subtracting(before.media)
-        XCTAssertTrue(newMediaFiles.isEmpty, "No new temp files should exist after failure, found: \(newMediaFiles)")
-    }
-
-    func testRotationDoesNotWriteOutsideTempMediaDirectory() throws {
-        let inputURL = try createTestPNG()
-        defer { try? FileManager.default.removeItem(at: inputURL) }
-
-        let systemBefore = snapshotTempFiles().system
-
-        let outputURL = try MediaEditHandler.rotateImage(at: inputURL, byDegrees: 90)
-        defer { try? FileManager.default.removeItem(at: outputURL) }
-
-        let systemAfter = snapshotTempFiles().system
-        let newSystemFiles = systemAfter.subtracting(systemBefore)
-        XCTAssertTrue(
-            newSystemFiles.isEmpty,
-            "No new files should appear in the root system temp directory, found: \(newSystemFiles)"
-        )
     }
 
     // MARK: - saveEditedPhoto Tests

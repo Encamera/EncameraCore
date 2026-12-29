@@ -504,7 +504,6 @@
 "CloudKitMigration.TaskRowPausedThermalTitle" = "Päivitys keskeytetty: laitteen on jäähdyttävä";
 "Lightbox.Edit" = "Muokkaa";
 "Lightbox.Edit.Decrypting" = "Puretaan salausta…";
-"Lightbox.Edit.Rotating" = "Kierretään…";
 "Lightbox.Edit.Encrypting" = "Salataan…";
 "Lightbox.Edit.Completed" = "Muokkaus tallennettu";
 "TaskDetailCard.PhotoLibraryAccessRequired" = "Kuvien käyttöoikeus tarvitaan";
@@ -642,8 +641,6 @@
 "FeatureToggles.ShowFeatureTogglesDescription" = "Ota ominaisuuskytkimien valikko käyttöön asetuksissa";
 "FeatureToggles.ShowDesignSystem" = "🎨 Design-järjestelmä";
 "FeatureToggles.ShowDesignSystemDescription" = "Näytä piilotettu design-järjestelmän esittely";
-"FeatureToggles.EditRotation" = "Kierron muokkaus";
-"FeatureToggles.EditRotationDescription" = "Ota käyttöön muokkauspainike katselunäkymässä median kiertämistä varten";
 "FeatureToggles.DetectDuplicates" = "Tunnista kaksoiskappaleet";
 "FeatureToggles.DetectDuplicatesDescription" = "Ota käyttöön kaksoiskappaleiden etsintä albumivalikoissa";
 "Common.Cancel" = "Kumoa";

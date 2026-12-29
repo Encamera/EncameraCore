@@ -7,8 +7,8 @@ import Foundation
 
 /// What an edit does to the media.
 public enum EditOperation: Equatable, Sendable {
-    /// A clockwise turn: 90, 180 or 270.
-    case rotate(degrees: Int)
+    /// Already-edited photo bytes to save.
+    case photo
     case video(VideoEditRecipe)
 }
 
@@ -45,14 +45,6 @@ public struct EditTask: BackgroundFileTask {
             state: .idle,
             estimatedTimeRemaining: nil
         )
-    }
-
-    public init(
-        id: String = UUID().uuidString,
-        mediaToEdit: InteractableMedia<EncryptedMedia>,
-        rotationAngle: Int
-    ) {
-        self.init(id: id, mediaToEdit: mediaToEdit, operation: .rotate(degrees: rotationAngle))
     }
 
     public static func == (lhs: EditTask, rhs: EditTask) -> Bool {

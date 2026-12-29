@@ -5,18 +5,12 @@
 
 import Foundation
 import Combine
-#if canImport(UIKit)
-import UIKit
-#endif
 import AVFoundation
-import ImageIO
-import UniformTypeIdentifiers
 
-/// Handles editing encrypted media. Rotation decrypts, rotates, re-encrypts and
-/// replaces the original. `startVideoEdit` does the same with a `VideoEditRecipe`,
-/// and `saveEditedPhoto` takes already-edited photo bytes; both either overwrite
-/// the original or save a new copy (see `EditSaveMode`). Uses BackgroundTaskManager
-/// for task state management.
+/// Handles editing encrypted media. `startVideoEdit` decrypts a video, applies a
+/// `VideoEditRecipe` and re-encrypts the result, and `saveEditedPhoto` takes
+/// already-edited photo bytes; both either overwrite the original or save a new
+/// copy (see `EditSaveMode`). Uses BackgroundTaskManager for task state management.
 public enum EditSaveMode: Sendable, Equatable {
     /// Replace the original under the same media ID.
     case overwrite
@@ -41,7 +35,6 @@ public class MediaEditHandler: DebugPrintable {
 
     private var activeBackgroundTask: BackgroundTaskID = .invalid
     private var currentEditTask: Task<Void, Error>?
-    private var exportSession: AVAssetExportSession?
 
     // MARK: - Initialization
 
@@ -56,23 +49,6 @@ public class MediaEditHandler: DebugPrintable {
     }
 
     // MARK: - Public Edit API
-
-    /// Start editing (rotating) a media item.
-    @discardableResult
-    public func startEdit(
-        media: InteractableMedia<EncryptedMedia>,
-        rotationAngle: Int,
-        album: Album,
-        progressHandler: ((EditProgressPhase) -> Void)? = nil
-    ) async throws -> String {
-        guard let albumManager = albumManager else {
-            throw BackgroundImportError.configurationError
-        }
-
-        let task = createAndRegisterTask(media: media, operation: .rotate(degrees: rotationAngle))
-        _ = try await executeEditTask(task, mode: .overwrite, album: album, albumManager: albumManager, progressHandler: progressHandler)
-        return task.id
-    }
 
     /// Apply `recipe` to a video and save the result.
     ///
@@ -100,7 +76,7 @@ public class MediaEditHandler: DebugPrintable {
         }
 
         let task = createAndRegisterTask(media: media, operation: .video(recipe))
-        return try await executeEditTask(task, mode: mode, album: album, albumManager: albumManager, progressHandler: progressHandler)
+        return try await executeEditTask(task, recipe: recipe, mode: mode, album: album, albumManager: albumManager, progressHandler: progressHandler)
     }
 
     /// Save edited in-memory photo bytes for a still photo or a Live Photo's still frame.
@@ -128,7 +104,7 @@ public class MediaEditHandler: DebugPrintable {
             throw MediaEditError.unsupportedMediaType
         }
 
-        let task = createAndRegisterTask(media: media, operation: .rotate(degrees: 0))
+        let task = createAndRegisterTask(media: media, operation: .photo)
         let savedBox = SavedMediaBox()
         _ = try await runEditTask(task) {
             let fileAccess = await InteractableMediaFileAccess(for: album, albumManager: albumManager)
@@ -273,7 +249,6 @@ public class MediaEditHandler: DebugPrintable {
 
         taskManager.registerCancellationHandler(for: taskId) { [weak self] in
             self?.printDebug("Cancellation handler invoked for edit task: \(taskId)")
-            self?.exportSession?.cancelExport()
             self?.currentEditTask?.cancel()
         }
 
@@ -318,6 +293,7 @@ public class MediaEditHandler: DebugPrintable {
 
     private func executeEditTask(
         _ task: EditTask,
+        recipe: VideoEditRecipe,
         mode: EditSaveMode,
         album: Album,
         albumManager: AlbumManaging,
@@ -326,13 +302,14 @@ public class MediaEditHandler: DebugPrintable {
         let savedBox = SavedMediaBox()
         _ = try await runEditTask(task) {
             let fileAccess = await InteractableMediaFileAccess(for: album, albumManager: albumManager)
-            savedBox.media = try await self.performEdit(task: task, mode: mode, fileAccess: fileAccess, progressHandler: progressHandler)
+            savedBox.media = try await self.performVideoEdit(task: task, recipe: recipe, mode: mode, fileAccess: fileAccess, progressHandler: progressHandler)
         }
         return savedBox.media ?? task.mediaToEdit
     }
 
-    private func performEdit(
+    private func performVideoEdit(
         task: EditTask,
+        recipe: VideoEditRecipe,
         mode: EditSaveMode,
         fileAccess: InteractableMediaFileAccess,
         progressHandler: ((EditProgressPhase) -> Void)?
@@ -375,73 +352,30 @@ public class MediaEditHandler: DebugPrintable {
         progressHandler?(.decrypting(progress: 1.0))
         reportProgress(taskId: task.id, overall: 0.33, startTime: startTime)
 
-        var editedComponents: [CleartextMedia] = []
-
-        switch task.operation {
-        case .rotate(let degrees):
-            let totalComponents = media.underlyingMedia.count
-
-            for (index, component) in media.underlyingMedia.enumerated() {
-                try Task.checkCancellation()
-
-                guard index < decryptedURLs.count else { continue }
-                let decryptedURL = decryptedURLs[index]
-
-                let componentProgress: (Double) -> Void = { [weak self] p in
-                    guard let self = self else { return }
-                    let baseProgress = 0.33 + (Double(index) / Double(totalComponents)) * 0.34
-                    let componentRange = 0.34 / Double(totalComponents)
-                    let overall = baseProgress + p * componentRange
-                    progressHandler?(.rotating(progress: p))
-                    Task { @MainActor in
-                        self.reportProgress(taskId: task.id, overall: overall, startTime: startTime)
-                    }
-                }
-
-                let rotatedURL: URL
-                if component.mediaType == .video {
-                    rotatedURL = try await rotateVideo(at: decryptedURL, byDegrees: degrees, progress: componentProgress)
-                } else {
-                    rotatedURL = try await Task.detached(priority: .userInitiated) {
-                        try Self.rotateImage(at: decryptedURL, byDegrees: degrees)
-                    }.value
-                    componentProgress(1.0)
-                }
-                tempURLsToClean.append(rotatedURL)
-                editedComponents.append(CleartextMedia(source: rotatedURL, mediaType: component.mediaType, id: component.id))
-            }
-
-            try Task.checkCancellation()
-            progressHandler?(.rotating(progress: 1.0))
-            metadata.modificationDate = Date()
-
-        case .video(let recipe):
-            guard let decryptedURL = decryptedURLs.first else {
-                throw MediaEditError.couldNotLoadVideoTrack
-            }
-            let renderedURL = URL.tempMediaDirectory
-                .appendingPathComponent(UUID().uuidString)
-                .appendingPathExtension("mov")
-            tempURLsToClean.append(renderedURL)
-
-            progressHandler?(.rendering(progress: 0))
-            try await VideoEditRenderer.render(source: decryptedURL, recipe: recipe, to: renderedURL) { [weak self] p in
-                Task { @MainActor in
-                    progressHandler?(.rendering(progress: p))
-                    self?.reportProgress(taskId: task.id, overall: 0.33 + p * 0.34, startTime: startTime)
-                }
-            }
-            metadata = try await Self.metadata(metadata, ofVideoAt: decryptedURL, editedWith: recipe, renderedTo: renderedURL)
-
-            let id = mode == .copy ? UUID().uuidString : media.id
-            editedComponents.append(CleartextMedia(source: renderedURL, mediaType: .video, id: id))
+        guard let decryptedURL = decryptedURLs.first else {
+            throw MediaEditError.couldNotLoadVideoTrack
         }
+        let renderedURL = URL.tempMediaDirectory
+            .appendingPathComponent(UUID().uuidString)
+            .appendingPathExtension("mov")
+        tempURLsToClean.append(renderedURL)
+
+        progressHandler?(.rendering(progress: 0))
+        try await VideoEditRenderer.render(source: decryptedURL, recipe: recipe, to: renderedURL) { [weak self] p in
+            Task { @MainActor in
+                progressHandler?(.rendering(progress: p))
+                self?.reportProgress(taskId: task.id, overall: 0.33 + p * 0.34, startTime: startTime)
+            }
+        }
+        metadata = try await Self.metadata(metadata, ofVideoAt: decryptedURL, editedWith: recipe, renderedTo: renderedURL)
+
+        let id = mode == .copy ? UUID().uuidString : media.id
+        let edited = try InteractableMedia(underlyingMedia: [CleartextMedia(source: renderedURL, mediaType: .video, id: id)])
 
         reportProgress(taskId: task.id, overall: 0.67, startTime: startTime)
         progressHandler?(.encrypting(progress: 0))
         try Task.checkCancellation()
 
-        let edited = try InteractableMedia(underlyingMedia: editedComponents)
         let saveProgress: (Double) -> Void = { [weak self] p in
             guard let self = self else { return }
             let overall = 0.67 + p * 0.28
@@ -504,166 +438,6 @@ public class MediaEditHandler: DebugPrintable {
         return metadata
     }
 
-    // MARK: - Rotation
-
-    nonisolated static func rotateImage(at url: URL, byDegrees degrees: Int) throws -> URL {
-        guard let image = PlatformImage(contentsOfFile: url.path) else {
-            throw MediaEditError.couldNotLoadImage
-        }
-
-        let radians = CGFloat(degrees) * .pi / 180.0
-        let rotatedImage = image.rotated(byRadians: radians)
-
-        let originalExtension = url.pathExtension.lowercased()
-        let data: Data
-        let outputExtension: String
-
-        switch originalExtension {
-        case "png":
-            guard let pngData = rotatedImage.pngData() else {
-                throw MediaEditError.couldNotEncodeImage
-            }
-            data = pngData
-            outputExtension = "png"
-        case "heic":
-            guard let heicData = Self.heicData(from: rotatedImage, compressionQuality: 0.95) else {
-                throw MediaEditError.couldNotEncodeImage
-            }
-            data = heicData
-            outputExtension = "heic"
-        case "jpeg", "jpg":
-            guard let jpegData = rotatedImage.jpegData(compressionQuality: 0.95) else {
-                throw MediaEditError.couldNotEncodeImage
-            }
-            data = jpegData
-            outputExtension = originalExtension
-        default:
-            guard let jpegData = rotatedImage.jpegData(compressionQuality: 0.95) else {
-                throw MediaEditError.couldNotEncodeImage
-            }
-            data = jpegData
-            outputExtension = "jpg"
-        }
-
-        try FileManager.default.createDirectory(at: URL.tempMediaDirectory, withIntermediateDirectories: true)
-        let tempURL = URL.tempMediaDirectory
-            .appendingPathComponent(UUID().uuidString)
-            .appendingPathExtension(outputExtension)
-
-        try data.write(to: tempURL)
-        return tempURL
-    }
-
-    private nonisolated static func heicData(from image: PlatformImage, compressionQuality: CGFloat) -> Data? {
-        guard let cgImage = image.cgImage else { return nil }
-        let data = NSMutableData()
-        guard let destination = CGImageDestinationCreateWithData(
-            data,
-            UTType.heic.identifier as CFString,
-            1,
-            nil
-        ) else {
-            return nil
-        }
-        let options: [CFString: Any] = [
-            kCGImageDestinationLossyCompressionQuality: compressionQuality
-        ]
-        CGImageDestinationAddImage(destination, cgImage, options as CFDictionary)
-        guard CGImageDestinationFinalize(destination) else { return nil }
-        return data as Data
-    }
-
-    private func rotateVideo(at url: URL, byDegrees degrees: Int, progress: @escaping (Double) -> Void) async throws -> URL {
-        let asset = AVURLAsset(url: url)
-        let composition = AVMutableComposition()
-
-        guard let videoTrack = try await asset.loadTracks(withMediaType: .video).first else {
-            throw MediaEditError.couldNotLoadVideoTrack
-        }
-
-        let duration = try await asset.load(.duration)
-        let timeRange = CMTimeRange(start: .zero, duration: duration)
-
-        let compositionVideoTrack = composition.addMutableTrack(withMediaType: .video, preferredTrackID: kCMPersistentTrackID_Invalid)
-        try compositionVideoTrack?.insertTimeRange(timeRange, of: videoTrack, at: .zero)
-
-        if let audioTrack = try? await asset.loadTracks(withMediaType: .audio).first {
-            let compositionAudioTrack = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
-            try? compositionAudioTrack?.insertTimeRange(timeRange, of: audioTrack, at: .zero)
-        }
-
-        let radians = CGFloat(degrees) * .pi / 180.0
-        let naturalSize = try await videoTrack.load(.naturalSize)
-        let preferredTransform = try await videoTrack.load(.preferredTransform)
-        let existingTransform = CGAffineTransform(
-            a: preferredTransform.a,
-            b: preferredTransform.b,
-            c: preferredTransform.c,
-            d: preferredTransform.d,
-            tx: 0,
-            ty: 0
-        )
-
-        let layerInstruction = AVMutableVideoCompositionLayerInstruction(assetTrack: compositionVideoTrack!)
-        let rotationTransform = existingTransform.concatenating(CGAffineTransform(rotationAngle: radians))
-
-        let transformedSize = naturalSize.applying(rotationTransform)
-        let newSize = CGSize(width: abs(transformedSize.width), height: abs(transformedSize.height))
-
-        let finalTransform = CGAffineTransform.identity
-            .concatenating(CGAffineTransform(translationX: -naturalSize.width / 2, y: -naturalSize.height / 2))
-            .concatenating(rotationTransform)
-            .concatenating(CGAffineTransform(translationX: newSize.width / 2, y: newSize.height / 2))
-
-        layerInstruction.setTransform(finalTransform, at: .zero)
-
-        let instruction = AVMutableVideoCompositionInstruction()
-        instruction.timeRange = timeRange
-        instruction.layerInstructions = [layerInstruction]
-
-        let videoComposition = AVMutableVideoComposition()
-        videoComposition.instructions = [instruction]
-        let nominalFrameRate = (try? await videoTrack.load(.nominalFrameRate)) ?? 0
-        let frameRate = nominalFrameRate > 0 ? nominalFrameRate : 30
-        let frameRateTimescale = CMTimeScale(max(1, Int32(frameRate.rounded())))
-        videoComposition.frameDuration = CMTime(value: 1, timescale: frameRateTimescale)
-        videoComposition.renderSize = newSize
-
-        try FileManager.default.createDirectory(at: URL.tempMediaDirectory, withIntermediateDirectories: true)
-        let outputURL = URL.tempMediaDirectory
-            .appendingPathComponent(UUID().uuidString)
-            .appendingPathExtension("mov")
-
-        guard let session = AVAssetExportSession(asset: composition, presetName: AVAssetExportPresetHighestQuality) else {
-            throw MediaEditError.couldNotCreateExportSession
-        }
-
-        session.outputURL = outputURL
-        session.outputFileType = .mov
-        session.videoComposition = videoComposition
-
-        self.exportSession = session
-
-        let progressTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { _ in
-            progress(Double(session.progress))
-        }
-
-        await session.export()
-        progressTimer.invalidate()
-        self.exportSession = nil
-
-        try Task.checkCancellation()
-
-        switch session.status {
-        case .completed:
-            return outputURL
-        case .cancelled:
-            throw CancellationError()
-        default:
-            throw session.error ?? MediaEditError.exportFailed
-        }
-    }
-
     // MARK: - Progress Reporting
 
     private func reportProgress(taskId: String, overall: Double, startTime: Date) {
@@ -706,7 +480,6 @@ public class MediaEditHandler: DebugPrintable {
 /// Phases of the edit operation, used to drive the OperationProgressView.
 public enum EditProgressPhase {
     case decrypting(progress: Double)
-    case rotating(progress: Double)
     case rendering(progress: Double)
     case encrypting(progress: Double)
     case completed
@@ -715,7 +488,6 @@ public enum EditProgressPhase {
 // MARK: - Edit Errors
 
 public enum MediaEditError: Error, LocalizedError {
-    case couldNotLoadImage
     case couldNotEncodeImage
     case couldNotLoadVideoTrack
     case couldNotCreateExportSession
@@ -725,55 +497,12 @@ public enum MediaEditError: Error, LocalizedError {
 
     public var errorDescription: String? {
         switch self {
-        case .couldNotLoadImage: return "Could not load image for editing"
-        case .couldNotEncodeImage: return "Could not encode rotated image"
+        case .couldNotEncodeImage: return "Could not encode the edited image"
         case .couldNotLoadVideoTrack: return "Could not load video track"
         case .couldNotCreateExportSession: return "Could not create video export session"
         case .exportFailed: return "Video export failed"
         case .unsupportedMediaType: return "Only still photos can be edited"
         case .unsupportedMediaForVideoEdit: return "Only videos can be edited in the video editor"
         }
-    }
-}
-
-// MARK: - Image Rotation
-
-private extension PlatformImage {
-    func rotated(byRadians radians: CGFloat) -> PlatformImage {
-        let newSize: CGSize
-        let transform: CGAffineTransform
-
-        let normalizedRadians = radians.truncatingRemainder(dividingBy: 2 * .pi)
-        let isOddMultipleOf90 = abs(abs(normalizedRadians) - .pi / 2) < 0.01 || abs(abs(normalizedRadians) - 3 * .pi / 2) < 0.01
-
-        if isOddMultipleOf90 {
-            newSize = CGSize(width: size.height, height: size.width)
-        } else {
-            newSize = size
-        }
-
-        #if canImport(UIKit)
-        let format = UIGraphicsImageRendererFormat()
-        format.scale = self.scale
-        let renderer = UIGraphicsImageRenderer(size: newSize, format: format)
-        return renderer.image { context in
-            let cgContext = context.cgContext
-            cgContext.translateBy(x: newSize.width / 2, y: newSize.height / 2)
-            cgContext.rotate(by: radians)
-            draw(in: CGRect(x: -size.width / 2, y: -size.height / 2, width: size.width, height: size.height))
-        }
-        #else
-        // CoreGraphics' y axis points up, so the angle is negated to turn the
-        // image the same way UIKit's y-down rotation does.
-        guard let source = cgImage,
-              let rotated = PlatformImage.rendered(size: newSize, { context in
-                  context.translateBy(x: newSize.width / 2, y: newSize.height / 2)
-                  context.rotate(by: -radians)
-                  context.draw(source, in: CGRect(x: -size.width / 2, y: -size.height / 2, width: size.width, height: size.height))
-              }) else {
-            return self
-        }
-        return rotated
-        #endif
     }
 }

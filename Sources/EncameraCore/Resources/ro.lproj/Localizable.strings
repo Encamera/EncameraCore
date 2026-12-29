@@ -504,7 +504,6 @@
 "CloudKitMigration.TaskRowPausedThermalTitle" = "Actualizare întreruptă: dispozitivul trebuie să se răcească";
 "Lightbox.Edit" = "Editează";
 "Lightbox.Edit.Decrypting" = "Se decriptează…";
-"Lightbox.Edit.Rotating" = "Se rotește…";
 "Lightbox.Edit.Encrypting" = "Se criptează…";
 "Lightbox.Edit.Completed" = "Modificare salvată";
 "TaskDetailCard.PhotoLibraryAccessRequired" = "Este necesar accesul la Poze";
@@ -642,8 +641,6 @@
 "FeatureToggles.ShowFeatureTogglesDescription" = "Activează meniul de comutatoare pentru funcționalități în setări";
 "FeatureToggles.ShowDesignSystem" = "🎨 Sistem de design";
 "FeatureToggles.ShowDesignSystemDescription" = "Afișează prezentarea ascunsă a sistemului de design";
-"FeatureToggles.EditRotation" = "Editare rotație";
-"FeatureToggles.EditRotationDescription" = "Activează butonul de editare din vizualizator pentru a roti fișierele media";
 "FeatureToggles.DetectDuplicates" = "Detectează duplicatele";
 "FeatureToggles.DetectDuplicatesDescription" = "Activează opțiunea de găsire a duplicatelor în meniurile albumelor";
 "Common.Cancel" = "Anulează";
