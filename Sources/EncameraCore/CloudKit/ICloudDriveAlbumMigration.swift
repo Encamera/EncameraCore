@@ -283,7 +283,7 @@ public final class ICloudDriveAlbumMigration: DebugPrintable {
     /// `ICloudDriveAlbumFolderWalk.albumFolders()` lists it.
     public func run(folder: URL) async -> AlbumMigrationRunOutcome {
         guard conditions.hasICloudDrive() else { return skip(.iCloudDriveUnavailable) }
-        guard let album = iCloudDriveAlbum(at: folder) else { return skip(.albumNotFound) }
+        guard let album = iCloudDriveAlbum(at: folder) else { return skip(reasonNoAlbum(at: folder)) }
         return await run(album: album, folder: folder)
     }
 
@@ -693,6 +693,20 @@ public final class ICloudDriveAlbumMigration: DebugPrintable {
             return nil
         }
         return Self.linkedFolderAlbum(folder, cloudKitAlbum: cloudKitAlbum)
+    }
+
+    /// Why `iCloudDriveAlbum(at:)` found no album. A linked folder is not listed,
+    /// so one whose marker cannot be read right now has no album to run for until
+    /// the marker downloads, which is requested here, or its conflict is resolved.
+    private func reasonNoAlbum(at folder: URL) -> MigrationSkipReason {
+        switch readMarker(in: folder) {
+        case .evicted:
+            requestMarkerDownload(ICloudDriveAlbumMarkerFile.url(inAlbumDirectory: folder))
+            return .markerEvicted
+        case .conflicted: return .markerConflicted
+        case .unreadable: return .markerUnreadable
+        case .absent, .present: return .albumNotFound
+        }
     }
 
     /// The iCloud Drive album a folder linked to `cloudKitAlbum` makes: the folder's

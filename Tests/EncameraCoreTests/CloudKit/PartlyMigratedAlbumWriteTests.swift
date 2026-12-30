@@ -157,7 +157,8 @@ final class PartlyMigratedAlbumWriteTests: XCTestCase {
     }
 
     private func makeAlbumStep(albumManager: AlbumManager? = nil,
-                               albumDeletion: ICloudDriveAlbumDeletion? = nil) -> ICloudDriveAlbumMigration {
+                               albumDeletion: ICloudDriveAlbumDeletion? = nil,
+                               requestMarkerDownload: @escaping (URL) -> Void = { _ in }) -> ICloudDriveAlbumMigration {
         let store = self.store!
         let albumManager = albumManager ?? self.albumManager!
         return ICloudDriveAlbumMigration(albumManager: albumManager,
@@ -167,6 +168,7 @@ final class PartlyMigratedAlbumWriteTests: XCTestCase {
                                          deleteQueue: CloudKitAlbumDeleteQueue(defaults: makeIsolatedDefaults()),
                                          conditions: .init(isUnlocked: { true }, hasNetwork: { true }, isOnUnmeteredNetwork: { true },
                                                            hasICloudDrive: { true }),
+                                         requestMarkerDownload: requestMarkerDownload,
                                          conflictVersions: { _ in [] },
                                          flipRegistry: ICloudDriveAlbumFlipRegistry(),
                                          zoneWalkRequests: CloudKitZoneWalkRequests(defaults: makeIsolatedDefaults()),
@@ -760,6 +762,96 @@ final class PartlyMigratedAlbumWriteTests: XCTestCase {
         let stored = await entries(prepared)
         XCTAssertEqual(stored, [], "the stored index is empty")
         XCTAssertEqual(store.deleteCalls, [], "the zone delete already took the records; none is deleted per item")
+    }
+
+    // MARK: - An album another device finished
+
+    private func makeWalk() -> ICloudDriveAlbumFolderWalk {
+        let store = self.store!
+        let albumFinish = self.albumFinish!
+        return ICloudDriveAlbumFolderWalk(albumManager: albumManager, makeStore: { store },
+                                          publishRegistry: CloudKitAlbumPublishRegistry(defaults: makeIsolatedDefaults()),
+                                          deleteQueue: CloudKitAlbumDeleteQueue(defaults: makeIsolatedDefaults()),
+                                          conflictVersions: { _ in [] },
+                                          flipRegistry: ICloudDriveAlbumFlipRegistry(),
+                                          deletedAlbums: albumDeletion.deletedAlbums,
+                                          makeAlbumFinish: { _ in albumFinish })
+    }
+
+    /// What this device holds once another device has uploaded every item and
+    /// removed the folder: no folder, no plan, a link, and an index whose
+    /// components sync flipped to CloudKit when `recordsSynced`.
+    private func albumFinishedOnAnotherDevice(recordsSynced: Bool = true) async throws -> Prepared {
+        let prepared = try await prepareAlbum(count: 2)
+        MigrationPlanStore.removeICloudDriveMigrationPlan(cloudKitAlbumID: prepared.albumID)
+        try FileManager.default.removeItem(at: prepared.folder)
+        if recordsSynced {
+            try await syncRecords(prepared)
+        }
+        XCTAssertFalse(ICloudDriveBlobMigration.isRequested(albumID: prepared.albumID),
+                       "precondition: the upgrade was not asked for here")
+        let isPartly = await ICloudDriveAlbumFinish.isPartlyOnICloudDrive(prepared.cloudKitAlbum, albumManager: albumManager)
+        XCTAssertTrue(isPartly, "precondition: the banner shows")
+        return prepared
+    }
+
+    private func syncRecords(_ prepared: Prepared) async throws {
+        try await albumManager.mediaIndexStore(for: prepared.cloudKitAlbum).apply { entries in
+            entries = entries.map { $0.with(photoLocation: .cloudKit) }
+        }
+    }
+
+    private func isLinked(_ prepared: Prepared) -> Bool {
+        CloudKitAlbumMarker.read(albumID: prepared.albumID)?.iCloudDriveFolderPath != nil
+    }
+
+    func testWalkCompletesAlbumFinishedOnAnotherDevice() async throws {
+        let prepared = try await albumFinishedOnAnotherDevice()
+
+        await makeWalk().run()
+
+        XCTAssertFalse(isLinked(prepared), "the link is dropped")
+        let isPartly = await ICloudDriveAlbumFinish.isPartlyOnICloudDrive(prepared.cloudKitAlbum, albumManager: albumManager)
+        XCTAssertFalse(isPartly, "the banner goes")
+        XCTAssertTrue(CloudKitAlbumMarker.exists(albumID: prepared.albumID), "the album stays")
+        let stored = await entries(prepared)
+        XCTAssertEqual(Set(stored.map(\.id)), Set(prepared.mediaIDs), "with all its media")
+    }
+
+    func testWalkKeepsLinkUntilEveryRecordHasSynced() async throws {
+        let prepared = try await albumFinishedOnAnotherDevice(recordsSynced: false)
+
+        await makeWalk().run()
+        XCTAssertTrue(isLinked(prepared), "items without a record are not known to be in CloudKit")
+
+        try await syncRecords(prepared)
+        await makeWalk().run()
+        XCTAssertFalse(isLinked(prepared))
+    }
+
+    func testWalkKeepsLinkWhileICloudDriveMayStillHoldTheFolder() async throws {
+        let prepared = try await albumFinishedOnAnotherDevice()
+
+        folderContents.metadata = nil
+        await makeWalk().run()
+        XCTAssertTrue(isLinked(prepared), "metadata that cannot be read says nothing about the folder")
+
+        folderContents.metadata = ["\(UUID().uuidString).encimage"]
+        await makeWalk().run()
+        XCTAssertTrue(isLinked(prepared), "iCloud Drive still knows of a file in the folder")
+    }
+
+    func testAlbumStepRequestsDownloadOfEvictedMarkerInLinkedFolder() async throws {
+        let prepared = try await prepareAlbum(count: 1)
+        let markerURL = ICloudDriveAlbumMarkerFile.url(inAlbumDirectory: prepared.folder)
+        try FileManager.default.removeItem(at: markerURL)
+        try Data("placeholder".utf8).write(to: ICloudPlaceholderName.placeholderURL(forMaterialized: markerURL))
+        var downloads: [URL] = []
+
+        let outcome = await makeAlbumStep(requestMarkerDownload: { downloads.append($0) }).run(folder: prepared.folder)
+
+        XCTAssertEqual(outcome, .skipped(.markerEvicted))
+        XCTAssertEqual(downloads.map(\.standardizedFileURL), [markerURL.standardizedFileURL])
     }
 
     func testAlbumWhoseLinkedFolderIsGoneIsCompletedOnlyWhenNoListedFolderCouldBeIt() async throws {

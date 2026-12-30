@@ -282,6 +282,10 @@ These cases are accepted and left as they are:
 - An album deleted in the app, whose folder comes back: a folder whose marker names an album in `DeletedCloudKitAlbums` is hidden and never adopted, and the lookup finds nothing for a deleted album.
 - Restored files the user had deleted from the album: they come back into the album like any other restored file.
 
+## An album another device finished
+
+The device that finishes an album removes its iCloud Drive folder, and every other device is left with an `album.json` linking a folder that is gone. `ICloudDriveAlbumFinish.completeAlbumFinishedOnAnotherDevice` completes such an album: it drops the link, deletes any plan and posts `didComplete`, which hides the banner. The folder walk runs it for every linked album after each sync, and a tap on the banner runs it before the album step, so it does not matter whether the upgrade was asked for on this device. It completes nothing unless the index holds no `.iCloudDrive` component, iCloud Drive's metadata reports nothing in the folder and no listed folder's marker names the album or cannot be read, since a missing folder may only be one iCloud Drive has not listed yet.
+
 ## Several devices, no lease
 
 Every device with the album and iCloud Drive can run the blob migration, and there is no lease on an item. Record names are deterministic, so two devices uploading the same item are safe: the second create conflicts and its verification finds the record present. Two things keep the waste down instead. Each device orders the encrypting and ciphertext-only tiers by its own device seed, so devices start in different places. And before re-encrypting a legacy video, a device checks whether its record is already in the album, and if so goes straight to verification. Two devices that re-encrypt one legacy video before either record lands overwrite each other's chunks, which is harmless because both derive the same file ID (see [One item's journey](#one-items-journey)).

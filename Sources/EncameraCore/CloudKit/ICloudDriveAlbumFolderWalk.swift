@@ -31,7 +31,9 @@
 //
 //  The link from an adopted album to its folder follows the marker file, not the
 //  folder's name: a folder an older build renamed is re-linked when the walk
-//  finds its marker. A link whose folder is nowhere to be found is left as it is.
+//  finds its marker. A link whose folder is nowhere to be found is dropped only
+//  once the album is known to have been finished on another device
+//  (`ICloudDriveAlbumFinish.completeAlbumFinishedOnAnotherDevice`).
 //
 //  Nothing here deletes or renames a folder or anything in it except the marker's
 //  own conflict versions. Absence of a record is never proof the folder should
@@ -220,6 +222,7 @@ public final class ICloudDriveAlbumFolderWalk: @unchecked Sendable, DebugPrintab
     private let uploadQueue: CloudKitUploadQueue
     private let flipRegistry: ICloudDriveAlbumFlipRegistry
     private let deletedAlbums: DeletedCloudKitAlbums
+    private let makeAlbumFinish: @MainActor @Sendable (AlbumManaging) -> ICloudDriveAlbumFinish
     private var store: CloudKitMediaStoring?
 
     /// - Parameters:
@@ -235,6 +238,7 @@ public final class ICloudDriveAlbumFolderWalk: @unchecked Sendable, DebugPrintab
     ///     itself, which the walk does not adopt.
     ///   - deletedAlbums: the albums deleted on this device, which the walk does
     ///     not adopt again.
+    ///   - makeAlbumFinish: builds what completes an album another device finished.
     public init(albumManager: AlbumManaging,
                 makeStore: @escaping @Sendable () -> CloudKitMediaStoring,
                 publishRegistry: CloudKitAlbumPublishRegistry = CloudKitAlbumPublishRegistry(),
@@ -244,7 +248,8 @@ public final class ICloudDriveAlbumFolderWalk: @unchecked Sendable, DebugPrintab
                 resolveMarkerConflict: @escaping @Sendable (URL, ICloudDriveAlbumMarkerFile) throws -> Void = { try ICloudDriveAlbumMarkerFile.resolveConflict(at: $0, keeping: $1) },
                 uploadQueue: CloudKitUploadQueue = .shared,
                 flipRegistry: ICloudDriveAlbumFlipRegistry = .shared,
-                deletedAlbums: DeletedCloudKitAlbums = DeletedCloudKitAlbums()) {
+                deletedAlbums: DeletedCloudKitAlbums = DeletedCloudKitAlbums(),
+                makeAlbumFinish: @escaping @MainActor @Sendable (AlbumManaging) -> ICloudDriveAlbumFinish = { ICloudDriveAlbumFinish(albumManager: $0) }) {
         self.albumManager = albumManager
         self.makeStore = makeStore
         self.publishRegistry = publishRegistry
@@ -255,6 +260,7 @@ public final class ICloudDriveAlbumFolderWalk: @unchecked Sendable, DebugPrintab
         self.uploadQueue = uploadQueue
         self.flipRegistry = flipRegistry
         self.deletedAlbums = deletedAlbums
+        self.makeAlbumFinish = makeAlbumFinish
     }
 
     /// Requests the download of an evicted marker through the same path the
@@ -275,7 +281,7 @@ public final class ICloudDriveAlbumFolderWalk: @unchecked Sendable, DebugPrintab
     }
 
     /// Walks every folder and broadcasts the album list once if any album was
-    /// adopted or linked.
+    /// adopted or linked, then completes the albums another device finished.
     @discardableResult
     public func run() async -> [FolderResult] {
         let folders = Self.albumFolders()
@@ -287,8 +293,28 @@ public final class ICloudDriveAlbumFolderWalk: @unchecked Sendable, DebugPrintab
         if changed > 0 {
             albumManager.notifyAlbumsChanged()
         }
-        printDebug("run ok folders=\(folders.count) changed=\(changed)")
+        let completed = await completeAlbumsFinishedOnAnotherDevice(albumFolders: folders)
+        printDebug("run ok folders=\(folders.count) changed=\(changed) completed=\(completed)")
         return results
+    }
+
+    /// Completes every album whose linked folder another device removed when it
+    /// finished the album's move. Runs after the folders are walked, so a renamed
+    /// folder is linked again first. Returns how many it completed.
+    private func completeAlbumsFinishedOnAnotherDevice(albumFolders: [URL]) async -> Int {
+        var completed = 0
+        for (albumID, _) in CloudKitAlbumMarker.all() {
+            guard let linked = CloudKitAlbumMarker.linkedICloudDriveFolderURL(albumID: albumID),
+                  !FileManager.default.fileExists(atPath: linked.path),
+                  !deletedAlbums.contains(albumID),
+                  !flipRegistry.isHeld(albumID) else { continue }
+            let finish = await makeAlbumFinish(albumManager)
+            if await finish.completeAlbumFinishedOnAnotherDevice(albumID: albumID, albumFolders: albumFolders,
+                                                                 conflictVersions: conflictVersions) {
+                completed += 1
+            }
+        }
+        return completed
     }
 
     /// Finds one folder's adoption state and acts on it. A conflicted marker is resolved

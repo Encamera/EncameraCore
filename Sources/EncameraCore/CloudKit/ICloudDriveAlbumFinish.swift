@@ -30,9 +30,9 @@
 //  link. A process that dies after the folder is removed leaves a link to a
 //  folder that is gone, with or without the plan, as does any other device whose
 //  linked folder went because the device that finished removed it; the album's
-//  next pass finishes such an album (`completeRemovedFolder`). The folder walk
-//  leaves a link to a missing folder as it is and lists the CloudKit album
-//  either way, so no crash point shows two albums or none.
+//  next pass, the folder walk or a tap on its banner finishes such an album
+//  (`completeRemovedFolder`). The album list shows the CloudKit album either
+//  way, so no crash point shows two albums or none.
 //
 //  Nothing watches the folder once it is removed, and nothing watches for it to
 //  come back. A folder that comes back holding the album's media, restored from
@@ -386,6 +386,44 @@ public final class ICloudDriveAlbumFinish: DebugPrintable {
         printDebug("linked folder gone albumID=\(albumID)")
         await completeRemovedFolder(albumID: albumID)
         return true
+    }
+
+    /// Completes the album `albumID` (`completeRemovedFolder`) if another device
+    /// finished its move and removed the folder this device still links, whether
+    /// or not the upgrade was ever asked for here. Returns whether it did.
+    ///
+    /// Asks for more than `completeAlbumWhoseLinkedFolderIsGone`, since a folder
+    /// can also be missing because iCloud Drive has not listed it yet: the
+    /// album's index must be readable and hold no component on iCloud Drive (a
+    /// record another device uploaded flips its component once it syncs), and
+    /// iCloud Drive's metadata must be readable and report nothing in the folder.
+    func completeAlbumFinishedOnAnotherDevice(
+        albumID: String,
+        albumFolders: [URL],
+        conflictVersions: (URL) -> [URL] = { ICloudDriveAlbumMarkerFile.unresolvedConflictVersionURLs(of: $0) }
+    ) async -> Bool {
+        guard let linked = CloudKitAlbumMarker.linkedICloudDriveFolderURL(albumID: albumID),
+              !FileManager.default.fileExists(atPath: linked.path),
+              let cloudKitAlbum = albumManager.cloudKitAlbum(withID: albumID),
+              let entries = await albumManager.mediaIndexStore(for: cloudKitAlbum).reloadFromDisk()?.entries else { return false }
+        let onICloudDrive = Self.iCloudDriveComponentCount(entries)
+        guard onICloudDrive == 0 else {
+            printDebug("linked folder gone but kept albumID=\(albumID) componentsOnICloudDrive=\(onICloudDrive)")
+            return false
+        }
+        guard let reported = await folderContents.metadataNames(in: linked), reported.isEmpty else {
+            printDebug("linked folder gone but kept albumID=\(albumID) reason=metadataUnknownOrNotEmpty")
+            return false
+        }
+        return await completeAlbumWhoseLinkedFolderIsGone(albumID: albumID, albumFolders: albumFolders,
+                                                          conflictVersions: conflictVersions)
+    }
+
+    /// `completeAlbumFinishedOnAnotherDevice` over this device's album folders,
+    /// for a tap on the album's banner.
+    public static func completeIfFinishedOnAnotherDevice(albumID: String, albumManager: AlbumManaging) async -> Bool {
+        await ICloudDriveAlbumFinish(albumManager: albumManager)
+            .completeAlbumFinishedOnAnotherDevice(albumID: albumID, albumFolders: ICloudDriveAlbumFolderWalk.albumFolders())
     }
 
     private func removeFolderIfDone(albumID: String, folder: URL, plan: MigrationPlan,
