@@ -233,12 +233,13 @@ public struct DefaultErasureVerifier: ErasureVerifying, DebugPrintable {
         "encameraanalytics",
     ]
 
-    /// RevenueCat has shipped its directory as `RevenueCat` and `revenuecat`, and
-    /// now also keeps `<bundle id>.revenuecat.<purpose>` caches beside it; all of
-    /// them reappear on the first purchases response of any launch.
+    /// RevenueCat names its directories `RevenueCat`, `<bundle id>.revenuecat` and
+    /// `<bundle id>.revenuecat.<purpose>`; all of them reappear on any launch that
+    /// starts its SDK.
     static func isRelaunchArtifact(_ name: String) -> Bool {
         let lowercased = name.lowercased()
         return relaunchArtifactDirs.contains(lowercased) || lowercased.contains(".revenuecat.")
+            || lowercased.hasSuffix(".revenuecat")
     }
 
     /// Keychain accounts written by third-party SDKs during app initialization,

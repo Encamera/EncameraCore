@@ -488,6 +488,10 @@ public final class CloudKitAlbumReconciler: @unchecked Sendable, DebugPrintable 
     /// which the push step saves over the record, and takes the record's value for
     /// every other field, so that push does not revert another device's change.
     private func applyRemoteMetadata(_ record: CloudKitAlbumMetadata) -> Bool? {
+        CloudKitAlbumMarker.withExclusiveAccess { applyRemoteMetadataExclusively(record) }
+    }
+
+    private func applyRemoteMetadataExclusively(_ record: CloudKitAlbumMetadata) -> Bool? {
         guard let marker = CloudKitAlbumMarker.read(albumID: record.albumID) else { return nil }
         let pending = marker.pendingFields
         if pending.count == CloudKitAlbumMarker.Field.allCases.count {

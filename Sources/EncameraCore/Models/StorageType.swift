@@ -63,7 +63,7 @@ extension StorageType: Identifiable, CaseIterable {
         case .local:
             return L10n.local
         case .cloudKit:
-            return "iCloud"
+            return L10n.StorageType.iCloudTitle
         }
     }
 

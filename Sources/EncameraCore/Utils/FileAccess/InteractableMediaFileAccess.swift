@@ -369,7 +369,8 @@ public actor InteractableMediaFileAccess: FileAccess {
     private func currentMediaURLsByID() -> [String: [URL]] {
         guard let directoryModel else { return [:] }
         let urls = directoryModel.enumeratorForStorageDirectory(
-            resourceKeys: iCloudFileStatusUtil.resourceKeys.union([.contentModificationDateKey]),
+            resourceKeys: iCloudFileStatusUtil.resourceKeys(forListing: directoryModel.baseURL)
+                .union([.contentModificationDateKey]),
             fileExtensionFilter: [
                 MediaType.photo.encryptedFileExtension,
                 MediaType.video.encryptedFileExtension

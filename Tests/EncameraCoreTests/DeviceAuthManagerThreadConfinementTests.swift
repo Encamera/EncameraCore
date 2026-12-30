@@ -29,13 +29,19 @@ final class DeviceAuthManagerThreadConfinementTests: XCTestCase {
 
     func testBackgroundInvalidationNeverOverlapsBiometricEvaluation() async throws {
         let probe = ContextProbe(invalidateHoldTime: 0.3)
-        let manager = await MainActor.run { DeviceAuthManager(keyManager: DemoKeyManager(), makeContext: { probe.makeContext() }) }
+        // Not the default center: every observer in the process would take the
+        // app for backgrounded, for the rest of the run.
+        let center = NotificationCenter()
+        let manager = await MainActor.run {
+            DeviceAuthManager(keyManager: DemoKeyManager(), makeContext: { probe.makeContext() },
+                              lockPolicy: VaultLockPolicy(notificationCenter: center, platform: .iOS))
+        }
         await MainActor.run { _ = manager.deviceBiometryType }
 
         let handlerInsideInvalidate = expectation(description: "background handler entered invalidate()")
         probe.onFirstInvalidateEntry = { handlerInsideInvalidate.fulfill() }
         DispatchQueue.main.async {
-            NotificationCenter.default.post(name: AppLifecycleNotification.didEnterBackground, object: nil)
+            center.post(name: AppLifecycleNotification.didEnterBackground, object: nil)
         }
 
         try await Task.detached {

@@ -576,6 +576,12 @@ extension DiskFileAccess {
     static func removeCachedPreview(forMediaID id: String) {
         previewCache.removeObject(forKey: id as NSString)
     }
+
+    /// `removeCachedPreview` for the app's UI test fixtures.
+    @_spi(UITesting) public static func removeCachedPreviewForUITest(mediaID: String) {
+        removeCachedPreview(forMediaID: mediaID)
+    }
+
     /// The shape of a decrypted preview, never its content: its length and
     /// whether it opens and closes like a JSON object. A preview that decrypts
     /// but stops short of its closing brace lost its tail.

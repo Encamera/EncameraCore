@@ -206,8 +206,8 @@ final class CloudKitUploaderTests: XCTestCase {
             let item = await pending(upload.recordName)
             XCTAssertNotNil(item, "a foreign record must not complete the item")
             XCTAssertEqual(item?.hasGivenUp, true, "the item stops retrying a conflict it cannot win")
-            XCTAssertTrue(item?.lastError?.contains("already in iCloud") ?? false,
-                          "the give-up carries a reason: \(item?.lastError ?? "nil")")
+            XCTAssertTrue(item?.lastError?.contains(upload.recordName) ?? false,
+                          "the give-up names the record: \(item?.lastError ?? "nil")")
             XCTAssertTrue(FileManager.default.fileExists(atPath: upload.encryptedFileURL.path),
                           "the durable copy is kept")
         }

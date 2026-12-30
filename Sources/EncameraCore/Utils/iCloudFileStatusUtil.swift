@@ -84,14 +84,42 @@ public struct iCloudFileStatusUtil {
         .ubiquitousItemIsUploadingKey
     ]
     
+    /// The keys to prefetch when listing `directory`, none when it lies in the
+    /// app's own container, where `getStatus` does not read them.
+    static func resourceKeys(forListing directory: URL, home: String = NSHomeDirectory()) -> Set<URLResourceKey> {
+        isInAppContainer(directory, home: home) ? [] : resourceKeys
+    }
+
     /// Gets comprehensive iCloud status for a file URL
     /// - Parameter url: The file URL to check
     /// - Returns: An iCloudFileStatus struct with all available information
     public static func getStatus(for url: URL) -> iCloudFileStatus {
+        getStatus(for: url, home: NSHomeDirectory()) { try $0.resourceValues(forKeys: resourceKeys) }
+    }
+
+    /// Reading the iCloud values of a file sends the FileProvider daemon a
+    /// synchronous request, even for a file iCloud Drive does not manage. When the
+    /// daemon is slow to answer, a few thumbnails loading at once block every
+    /// thread Swift concurrency has. A file in the app's own container is never in
+    /// iCloud Drive, so it is answered here without `readValues`.
+    static func getStatus(for url: URL, home: String,
+                          readValues: (URL) throws -> URLResourceValues) -> iCloudFileStatus {
         let filename = url.lastPathComponent
+
+        guard !isInAppContainer(url, home: home) else {
+            return iCloudFileStatus(
+                isUbiquitousItem: false,
+                downloadState: .notUbiquitous,
+                downloadRequested: false,
+                isDownloading: false,
+                downloadProgress: nil,
+                downloadingError: nil,
+                filename: filename
+            )
+        }
         
         do {
-            let resourceValues = try url.resourceValues(forKeys: resourceKeys)
+            let resourceValues = try readValues(url)
             
             let isUbiquitous = resourceValues.isUbiquitousItem ?? false
             let downloadRequested = resourceValues.ubiquitousItemDownloadRequested ?? false
@@ -157,6 +185,21 @@ public struct iCloudFileStatusUtil {
         }
     }
     
+    /// Whether `url` lies in the app's data container, whose root is `home`. False
+    /// when `home` is not a container, as for an unsandboxed process on a Mac: a
+    /// user's home folder holds the iCloud Drive folders. Compares paths only.
+    static func isInAppContainer(_ url: URL, home: String) -> Bool {
+        let root = withoutPrivatePrefix(home)
+        let path = withoutPrivatePrefix(url.path)
+        guard root.contains("/Containers/"), !path.contains("/../") else { return false }
+        return path.hasPrefix(root.hasSuffix("/") ? root : root + "/")
+    }
+
+    /// iOS names one directory both `/var/…` and `/private/var/…`.
+    private static func withoutPrivatePrefix(_ path: String) -> String {
+        path.hasPrefix("/private/var/") ? String(path.dropFirst("/private".count)) : path
+    }
+
     /// Checks if a file needs to be downloaded from iCloud
     /// - Parameter url: The file URL to check
     /// - Returns: True if the file is in iCloud and not downloaded locally

@@ -47,11 +47,8 @@ final class StorageTypeTests: XCTestCase {
     /// visibly marked as legacy, and CloudKit keeps the plain "iCloud" wording.
     func testICloudDriveIsLabelledDistinctlyFromCloudKit() {
         XCTAssertNotEqual(StorageType.icloud.title, StorageType.cloudKit.title)
-        XCTAssertEqual(StorageType.cloudKit.title, "iCloud")
-        XCTAssertTrue(
-            StorageType.icloud.title.localizedCaseInsensitiveContains("drive"),
-            "the legacy case should name iCloud Drive explicitly, got \(StorageType.icloud.title)"
-        )
+        XCTAssertEqual(StorageType.cloudKit.title, L10n.StorageType.iCloudTitle)
+        XCTAssertEqual(StorageType.icloud.title, L10n.StorageType.iCloudDriveLegacyTitle)
     }
 
     /// Deprecation applies to *new* data only. Existing iCloud Drive albums must stay

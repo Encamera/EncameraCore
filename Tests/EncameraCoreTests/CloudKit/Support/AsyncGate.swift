@@ -13,6 +13,7 @@
 //
 
 import Foundation
+import XCTest
 
 /// Blocks whoever calls `enter()` until the test calls `release()`, and lets the
 /// test wait for `enter()` to be reached via `waitUntilEntered()`.
@@ -34,10 +35,25 @@ actor AsyncGate {
         await withCheckedContinuation { releaseWaiters.append($0) }
     }
 
-    /// Called from the test. Returns once the code under test has reached `enter()`.
-    func waitUntilEntered() async {
+    /// Called from the test. Returns once the code under test has reached `enter()`,
+    /// or records a failure after `timeout`: code that ends without reaching the
+    /// gate must fail its test, not hang the whole run.
+    func waitUntilEntered(timeout: Duration = .seconds(20),
+                          file: StaticString = #filePath, line: UInt = #line) async {
         guard !isEntered else { return }
+        let giveUp = Task {
+            try await Task.sleep(for: timeout)
+            stopWaitingForEntry(file: file, line: line)
+        }
         await withCheckedContinuation { enteredWaiters.append($0) }
+        giveUp.cancel()
+    }
+
+    private func stopWaitingForEntry(file: StaticString, line: UInt) {
+        guard !isEntered else { return }
+        XCTFail("the code under test never reached the gate", file: file, line: line)
+        for waiter in enteredWaiters { waiter.resume() }
+        enteredWaiters = []
     }
 
     /// Called from the test. Lets the blocked caller — and every later one — proceed.

@@ -50,9 +50,11 @@ public struct ImportSizeEstimator: ImportSizeEstimating {
     }
 
     /// A picker result only carries an identifier, and it only resolves to an
-    /// asset when the app has library authorization.
+    /// asset when the app has library authorization. While access is undecided
+    /// the lookup itself would raise the permission prompt, so it is not made.
     func size(forAssetIdentifier identifier: String?) -> Int64? {
         guard let identifier,
+              PHPhotoLibrary.authorizationStatus(for: .readWrite) != .notDetermined,
               let asset = PHAsset.fetchAssets(withLocalIdentifiers: [identifier], options: nil).firstObject else {
             return nil
         }

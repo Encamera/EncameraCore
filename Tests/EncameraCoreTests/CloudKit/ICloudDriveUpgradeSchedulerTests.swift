@@ -1468,12 +1468,14 @@ final class ICloudDriveUpgradeSchedulerTests: XCTestCase {
 
     @MainActor
     func testAwaitingCallerOfARemovedAlbumGetsWhyItStopped() async throws {
-        let removals: [(StopReason, @MainActor (ICloudDriveUpgradeScheduler) -> Void)] = [
-            (.stopRequested, { $0.requestStop(albumID: "b") }),
-            (.albumNotOnDevice, { $0.forgetAlbum(albumID: "b") }),
-            (.erased, { $0.emptyStateForErase() })
+        // A requested stop only ends the wait: the album stays requested and
+        // continues once the running pass has ended.
+        let removals: [(StopReason, runsLater: Bool, @MainActor (ICloudDriveUpgradeScheduler) -> Void)] = [
+            (.stopRequested, true, { $0.requestStop(albumID: "b") }),
+            (.albumNotOnDevice, false, { $0.forgetAlbum(albumID: "b") }),
+            (.erased, false, { $0.emptyStateForErase() })
         ]
-        for (stopReason, removeAlbum) in removals {
+        for (stopReason, runsLater, removeAlbum) in removals {
             let harness = makeHarness()
             harness.runner.holdPass(ofAlbumID: "a")
             XCTAssertEqual(harness.requestPassStart("a"), .started)
@@ -1485,9 +1487,14 @@ final class ICloudDriveUpgradeSchedulerTests: XCTestCase {
             let outcome = await waitingCaller.value
             XCTAssertEqual(outcome, .stopped(stopReason, MigrationPassReport()))
             XCTAssertFalse(harness.scheduler.isWaiting(albumID: "b"))
+            XCTAssertEqual(harness.runner.executedAlbumIDs, ["a"], "\(stopReason): b did not run while it waited")
             harness.runner.releasePass(ofAlbumID: "a")
-            try await harness.waitUntil("the pass ends") { !harness.scheduler.hasRunningPass }
-            XCTAssertEqual(harness.runner.executedAlbumIDs, ["a"], "\(stopReason): the removed album never runs")
+            if runsLater {
+                try await harness.waitUntil("b continues") { harness.runner.executedAlbumIDs == ["a", "b"] }
+            } else {
+                try await harness.waitUntil("the pass ends") { !harness.scheduler.hasRunningPass }
+                XCTAssertEqual(harness.runner.executedAlbumIDs, ["a"], "\(stopReason): the removed album never runs")
+            }
         }
     }
 

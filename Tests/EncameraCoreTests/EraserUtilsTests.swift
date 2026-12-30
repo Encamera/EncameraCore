@@ -297,6 +297,15 @@ final class EraserUtilsTests: XCTestCase {
         XCTAssertFalse(finalCheck.survivingFilesForTesting(scope: .reset, containerPathLimit: 0).contains("importJournal"))
     }
 
+    func testDirectoriesRevenueCatRecreatesAreNotResidue() {
+        for name in ["RevenueCat", "revenuecat", "me.freas.encamera.revenuecat", "me.freas.encamera.revenuecat.etags"] {
+            XCTAssertTrue(DefaultErasureVerifier.isRelaunchArtifact(name), name)
+        }
+        for name in ["albums", "MediaIndex", "revenuecats", "notrevenuecat"] {
+            XCTAssertFalse(DefaultErasureVerifier.isRelaunchArtifact(name), name)
+        }
+    }
+
     // MARK: - Progress reporting
 
     func testEveryCatalogStepIsReportedRunningThenTerminalInOrder() async {

@@ -258,25 +258,45 @@ public final class CloudKitMediaStore: CloudKitMediaStoring, DebugPrintable {
         }
     }
 
+    /// The most times a record is fetched, changed and saved before a conflict is
+    /// reported: another device can save it between the fetch and the save.
+    private static let maxSavesOnConflict = 4
+
+    /// Runs `attempt`, which fetches records and saves them changed, and runs it
+    /// again when the save conflicts, so the change lands on the server's version.
+    private func retryingOnConflict<T>(_ operation: String, _ attempt: () async throws -> T) async throws -> T {
+        for _ in 1..<Self.maxSavesOnConflict {
+            do {
+                return try await attempt()
+            } catch {
+                guard case .conflict = mapCKError(error) else { throw error }
+                printDebug("\(operation) conflict — refetching")
+            }
+        }
+        return try await attempt()
+    }
+
     private func saveAlbumRecord(_ album: CloudKitAlbumUpload) async throws {
         let recordID = CKRecord.ID(recordName: album.albumID, zoneID: zoneID)
         do {
-            let existing = try await adapter.fetch(recordIDs: [recordID],
-                                                   desiredKeys: nil,
-                                                   perRecordProgress: { _, _ in })
-            let record = existing[recordID] ?? CKRecord(recordType: CloudKitSchema.EncAlbum.recordType, recordID: recordID)
-            record[CloudKitSchema.EncAlbum.encName] = album.encName as CKRecordValue
-            record[CloudKitSchema.EncAlbum.createdAt] = album.createdAt as CKRecordValue
-            record[CloudKitSchema.EncAlbum.isHidden] = Int64(album.isHidden ? 1 : 0) as CKRecordValue
-            record[CloudKitSchema.EncAlbum.schemaVersion] = album.schemaVersion as CKRecordValue
-            record[CloudKitSchema.EncAlbum.keyFingerprint] = album.keyFingerprint as CKRecordValue
-            if let migrationInProgress = album.migrationInProgress {
-                record[CloudKitSchema.EncAlbum.migrationInProgress] = Int64(migrationInProgress ? 1 : 0) as CKRecordValue
+            try await retryingOnConflict("saveAlbum") {
+                let existing = try await adapter.fetch(recordIDs: [recordID],
+                                                       desiredKeys: nil,
+                                                       perRecordProgress: { _, _ in })
+                let record = existing[recordID] ?? CKRecord(recordType: CloudKitSchema.EncAlbum.recordType, recordID: recordID)
+                record[CloudKitSchema.EncAlbum.encName] = album.encName as CKRecordValue
+                record[CloudKitSchema.EncAlbum.createdAt] = album.createdAt as CKRecordValue
+                record[CloudKitSchema.EncAlbum.isHidden] = Int64(album.isHidden ? 1 : 0) as CKRecordValue
+                record[CloudKitSchema.EncAlbum.schemaVersion] = album.schemaVersion as CKRecordValue
+                record[CloudKitSchema.EncAlbum.keyFingerprint] = album.keyFingerprint as CKRecordValue
+                if let migrationInProgress = album.migrationInProgress {
+                    record[CloudKitSchema.EncAlbum.migrationInProgress] = Int64(migrationInProgress ? 1 : 0) as CKRecordValue
+                }
+                record[CloudKitSchema.EncAlbum.coverMediaID] = album.coverMediaID as CKRecordValue?
+                _ = try await adapter.save(records: [record],
+                                           savePolicy: .ifServerRecordUnchanged,
+                                           perRecordProgress: { _, _ in })
             }
-            record[CloudKitSchema.EncAlbum.coverMediaID] = album.coverMediaID as CKRecordValue?
-            _ = try await adapter.save(records: [record],
-                                       savePolicy: .ifServerRecordUnchanged,
-                                       perRecordProgress: { _, _ in })
         } catch {
             throw mapAndRecord(error)
         }
@@ -306,32 +326,41 @@ public final class CloudKitMediaStore: CloudKitMediaStoring, DebugPrintable {
         for batch in recordNames.chunked(into: batchSize) {
             let recordIDs = batch.map { CKRecord.ID(recordName: $0, zoneID: zoneID) }
             do {
-                // Fetch with only albumID — .ifServerRecordUnchanged sends only changed
-                // keys, so unfetched assets (encBlob, encThumbnail) are preserved on the
-                // server.
-                let fetched = try await adapter.fetch(recordIDs: recordIDs,
-                                                      desiredKeys: [CloudKitSchema.EncMedia.albumID],
-                                                      perRecordProgress: { _, _ in })
-                var toSave: [CKRecord] = []
-                for recordID in recordIDs {
-                    guard let record = fetched[recordID] else {
-                        notFound.append(recordID.recordName)
-                        continue
-                    }
-                    record[CloudKitSchema.EncMedia.albumID] = toAlbumID as CKRecordValue
-                    let albumRecordID = CKRecord.ID(recordName: toAlbumID, zoneID: zoneID)
-                    record[CloudKitSchema.EncMedia.albumRef] = CKRecord.Reference(recordID: albumRecordID, action: .deleteSelf)
-                    record.parent = CKRecord.Reference(recordID: albumRecordID, action: .none)
-                    toSave.append(record)
-                }
-                if !toSave.isEmpty {
-                    _ = try await adapter.save(records: toSave,
-                                               savePolicy: .ifServerRecordUnchanged,
-                                               perRecordProgress: { _, _ in })
+                notFound += try await retryingOnConflict("reassignAlbum") {
+                    try await reassignBatch(recordIDs, toAlbumID: toAlbumID)
                 }
             } catch {
                 throw mapAndRecord(error)
             }
+        }
+        return notFound
+    }
+
+    /// Returns the names of the records the server does not have.
+    private func reassignBatch(_ recordIDs: [CKRecord.ID], toAlbumID: String) async throws -> [String] {
+        // Fetch with only albumID — .ifServerRecordUnchanged sends only changed
+        // keys, so unfetched assets (encBlob, encThumbnail) are preserved on the
+        // server.
+        let fetched = try await adapter.fetch(recordIDs: recordIDs,
+                                              desiredKeys: [CloudKitSchema.EncMedia.albumID],
+                                              perRecordProgress: { _, _ in })
+        var notFound: [String] = []
+        var toSave: [CKRecord] = []
+        for recordID in recordIDs {
+            guard let record = fetched[recordID] else {
+                notFound.append(recordID.recordName)
+                continue
+            }
+            record[CloudKitSchema.EncMedia.albumID] = toAlbumID as CKRecordValue
+            let albumRecordID = CKRecord.ID(recordName: toAlbumID, zoneID: zoneID)
+            record[CloudKitSchema.EncMedia.albumRef] = CKRecord.Reference(recordID: albumRecordID, action: .deleteSelf)
+            record.parent = CKRecord.Reference(recordID: albumRecordID, action: .none)
+            toSave.append(record)
+        }
+        if !toSave.isEmpty {
+            _ = try await adapter.save(records: toSave,
+                                       savePolicy: .ifServerRecordUnchanged,
+                                       perRecordProgress: { _, _ in })
         }
         return notFound
     }

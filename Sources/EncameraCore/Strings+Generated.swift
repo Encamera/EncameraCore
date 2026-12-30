@@ -2697,6 +2697,8 @@ public enum L10n {
     public static let iCloudDriveLegacyLocationName = L10n.tr("Localizable", "StorageType.ICloudDriveLegacyLocationName", fallback: "iCloud Drive")
     /// iCloud Drive (Legacy)
     public static let iCloudDriveLegacyTitle = L10n.tr("Localizable", "StorageType.ICloudDriveLegacyTitle", fallback: "iCloud Drive (Legacy)")
+    /// iCloud
+    public static let iCloudTitle = L10n.tr("Localizable", "StorageType.ICloudTitle", fallback: "iCloud")
     /// Save to iCloud
     public static let saveToICloud = L10n.tr("Localizable", "StorageType.SaveToICloud", fallback: "Save to iCloud")
   }

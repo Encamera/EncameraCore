@@ -412,8 +412,10 @@ final class LockedAlbumKeyEntryTests: XCTestCase {
         let placeholder = { manager.lockedAlbums.first { $0.encryptedDirectoryName == directory.lastPathComponent } }
 
         _ = manager.fetchAlbumsFromSources(includingHidden: true)
-        XCTAssertNotNil(placeholder())
-        XCTAssertNil(placeholder()?.requiredKey, "unknown until the probe finishes")
+        // The listing starts the probe, which may finish before the placeholder is
+        // made: the key is unknown or already right, never anything else.
+        let listed = try XCTUnwrap(placeholder())
+        XCTAssertTrue([nil, .stampPrefix(nameKey.stampPrefix)].contains(listed.requiredKey))
 
         await manager.waitForLockedContentProbes()
         _ = manager.fetchAlbumsFromSources(includingHidden: true)
@@ -498,6 +500,8 @@ final class LockedAlbumKeyEntryTests: XCTestCase {
         let nameKey = try PrivateKey(passphrase: KeyPassphrase(words: foreignPhrase))
         let manager = albumManager(holding: [deviceKey], current: deviceKey)
         await manager.waitForLockedContentProbes()
+        // Probes the manager started itself also announce on the main queue; let those pass first.
+        await MainActor.run {}
         let directory = try seedLocalAlbumDirectory(nameKey: nameKey)
         try await writeMedia(named: "a", in: directory, key: nameKey, stamp: false)
         let keyLibrary = manager.keyLibraryIdentity(storedKeys: [deviceKey])

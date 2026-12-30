@@ -172,12 +172,14 @@ public struct CloudKitAlbumMarker: Codable, Equatable, Sendable {
     public static func linkICloudDriveFolder(_ folder: URL,
                                              albumID: String,
                                              relativeTo root: URL = iCloudStorageModel.rootURL) throws -> Bool {
-        guard var marker = read(albumID: albumID) else { return false }
-        let before = marker.iCloudDriveFolderPath
-        guard marker.linkICloudDriveFolder(folder, relativeTo: root),
-              marker.iCloudDriveFolderPath != before else { return false }
-        try marker.write(albumID: albumID)
-        return true
+        try withExclusiveAccess {
+            guard var marker = read(albumID: albumID) else { return false }
+            let before = marker.iCloudDriveFolderPath
+            guard marker.linkICloudDriveFolder(folder, relativeTo: root),
+                  marker.iCloudDriveFolderPath != before else { return false }
+            try marker.write(albumID: albumID)
+            return true
+        }
     }
 
     /// Drops the album `albumID`'s link to its iCloud Drive folder and writes the
@@ -187,10 +189,12 @@ public struct CloudKitAlbumMarker: Codable, Equatable, Sendable {
     ///   marker on this device or no link.
     @discardableResult
     public static func unlinkICloudDriveFolder(albumID: String) throws -> Bool {
-        guard var marker = read(albumID: albumID), marker.iCloudDriveFolderPath != nil else { return false }
-        marker.iCloudDriveFolderPath = nil
-        try marker.write(albumID: albumID)
-        return true
+        try withExclusiveAccess {
+            guard var marker = read(albumID: albumID), marker.iCloudDriveFolderPath != nil else { return false }
+            marker.iCloudDriveFolderPath = nil
+            try marker.write(albumID: albumID)
+            return true
+        }
     }
 
     // MARK: - Location
@@ -221,6 +225,18 @@ public struct CloudKitAlbumMarker: Codable, Equatable, Sendable {
 
     // MARK: - Read / write
 
+    private static let accessLock = NSRecursiveLock()
+
+    /// Runs `body` while no other thread writes or removes a marker. Every change
+    /// that reads a marker, edits it and writes it back goes through here:
+    /// otherwise a change landing between the read and the write is lost.
+    /// Recursive, so `body` may call `write` and `remove`.
+    public static func withExclusiveAccess<T>(_ body: () throws -> T) rethrows -> T {
+        accessLock.lock()
+        defer { accessLock.unlock() }
+        return try body()
+    }
+
     public static func read(albumID: String) -> CloudKitAlbumMarker? {
         guard let data = try? Data(contentsOf: fileURL(albumID: albumID)) else { return nil }
         return try? JSONDecoder().decode(CloudKitAlbumMarker.self, from: data)
@@ -232,29 +248,35 @@ public struct CloudKitAlbumMarker: Codable, Equatable, Sendable {
 
     /// Writes the marker atomically, creating its directory.
     public func write(albumID: String) throws {
-        let directory = Self.directoryURL(albumID: albumID)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let data = try JSONEncoder().encode(self)
-        try data.write(to: Self.fileURL(albumID: albumID), options: .atomic)
+        try Self.withExclusiveAccess {
+            let directory = Self.directoryURL(albumID: albumID)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try data.write(to: Self.fileURL(albumID: albumID), options: .atomic)
+        }
     }
 
     /// Clears `dirty` on the album's marker once the record was saved from `pushed`,
     /// unless the marker changed while the save was in flight: a newer change still
     /// needs saving, so it stays dirty.
     public static func clearDirty(albumID: String, ifUnchangedFrom pushed: CloudKitAlbumMarker) throws {
-        guard pushed.dirty, read(albumID: albumID) == pushed else { return }
-        var clean = pushed
-        clean.dirty = false
-        clean.dirtyFields = nil
-        try clean.write(albumID: albumID)
+        try withExclusiveAccess {
+            guard pushed.dirty, read(albumID: albumID) == pushed else { return }
+            var clean = pushed
+            clean.dirty = false
+            clean.dirtyFields = nil
+            try clean.write(albumID: albumID)
+        }
     }
 
     /// Removes the album's marker directory. Removing one that is not there is not
     /// an error.
     public static func remove(albumID: String) throws {
-        let directory = directoryURL(albumID: albumID)
-        guard FileManager.default.fileExists(atPath: directory.path) else { return }
-        try FileManager.default.removeItem(at: directory)
+        try withExclusiveAccess {
+            let directory = directoryURL(albumID: albumID)
+            guard FileManager.default.fileExists(atPath: directory.path) else { return }
+            try FileManager.default.removeItem(at: directory)
+        }
     }
 
     // MARK: - Enumeration

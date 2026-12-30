@@ -1630,16 +1630,11 @@ final class ICloudDriveBlobMigrationTests: XCTestCase {
     }
 
     /// Opens `mediaID` in the viewer through the CloudKit album's file access.
-    /// The pass the open starts is run, to its end, by `linkingWith`; with none,
-    /// the open starts nothing.
-    private func openInViewer(_ prepared: Prepared, _ mediaID: String,
-                              linkingWith loop: ICloudDriveBlobMigration? = nil) async throws {
+    /// The open must start no pass.
+    private func openInViewer(_ prepared: Prepared, _ mediaID: String) async throws {
         var iCloudDrive = CloudKitICloudDriveFolderAccess(makeMaterializer: { [materializer] in materializer! })
         iCloudDrive.markerConflictVersions = { _ in [] }
-        let folder = prepared.folder
-        iCloudDrive.startMigrationPass = { _, albumID in
-            _ = await loop?.runMigrationPass(albumID: albumID, folder: folder)
-        }
+        iCloudDrive.startMigrationPass = { _, _ in XCTFail("opening an item starts no pass") }
         let access = await CloudKitFileAccess(album: prepared.cloudKitAlbum, albumManager: albumManager, store: store,
                                               iCloudDrive: iCloudDrive)
         let media = try InteractableMedia(underlyingMedia: [
@@ -1648,21 +1643,23 @@ final class ICloudDriveBlobMigrationTests: XCTestCase {
         _ = try await access.loadMediaForViewer(media: media, progress: { _ in })
     }
 
-    func testOpeningICloudDriveItemLinksItRightAway() async throws {
+    func testOpenedICloudDriveItemMovesFirstInTheNextPass() async throws {
         let prepared = try await prepareAlbum(count: 3)
         let loaded = try await plan(prepared)
         let order = BlobMigrationOrder.next(items: loaded.items, deviceState: .unlocked, seed: BlobMigrationOrder.deviceSeed())
         let opened = try XCTUnwrap(order.last?.mediaID, "the item the migration would take last")
         XCTAssertFalse(ICloudDriveBlobMigration.isRunning(albumID: prepared.albumID), "precondition: no pass is running")
 
-        try await openInViewer(prepared, opened, linkingWith: makeLoop())
+        try await openInViewer(prepared, opened)
+        XCTAssertEqual(store.uploadCalls, [], "the open itself moves nothing")
+        _ = await makeLoop().runMigrationPass(albumID: prepared.albumID, folder: prepared.folder)
 
-        XCTAssertEqual(store.uploadCalls.first, opened, "the open starts a pass, which takes the opened item first")
+        XCTAssertEqual(store.uploadCalls.first, opened, "the next pass takes the opened item first")
         let entry = await indexEntries(prepared).first { $0.id == opened }
         XCTAssertEqual(entry?.photoLocation, .cloudKit, "the item is in CloudKit")
     }
 
-    func testOpeningMissingKeyItemAfterKeyArrivesClearsDeferralAndLinksIt() async throws {
+    func testOpeningMissingKeyItemAfterKeyArrivesClearsDeferralAndTheNextPassMovesIt() async throws {
         let otherKey = PrivateKey(keyBytes: (0..<32).map { _ in UInt8.random(in: 0...255) }, creationDate: Date())
         let foreignID = UUID().uuidString
         let prepared = try await prepareAlbum(count: 1) { _, folder in
@@ -1676,17 +1673,17 @@ final class ICloudDriveBlobMigrationTests: XCTestCase {
         let keyManager = try XCTUnwrap(albumManager.keyManager as? DemoKeyManager)
         try keyManager.save(key: otherKey, setNewKeyToCurrent: false)
 
-        try await openInViewer(prepared, foreignID, linkingWith: makeLoop(isOnUnmeteredNetwork: { false }))
+        try await openInViewer(prepared, foreignID)
 
         var item = try await plan(prepared).items.first { $0.recordName == foreign }
         XCTAssertNil(item?.deferralReason, "the open decrypted it, which disproves the missing key")
-        XCTAssertEqual(item?.state, .pending, "off Wi-Fi the pass the open started moves nothing")
+        XCTAssertEqual(item?.state, .pending, "the open itself moves nothing")
         XCTAssertFalse(store.uploadCalls.contains(foreignID))
 
-        try await openInViewer(prepared, foreignID, linkingWith: makeLoop())
+        _ = await makeLoop().runMigrationPass(albumID: prepared.albumID, folder: prepared.folder)
 
         item = try await plan(prepared).items.first { $0.recordName == foreign }
-        XCTAssertEqual(item?.state, .sourceDeleted, "back in the viewed tier, the next pass on Wi-Fi moves it")
+        XCTAssertEqual(item?.state, .sourceDeleted, "back in the viewed tier, the next pass moves it")
         let entry = await indexEntries(prepared).first { $0.id == foreignID }
         XCTAssertEqual(entry?.photoLocation, .cloudKit)
     }
@@ -1727,12 +1724,12 @@ final class ICloudDriveBlobMigrationTests: XCTestCase {
         XCTAssertEqual(first.deferredItems, [claimed: .recordInAnotherAlbum])
         let uploadsBefore = store.uploadCalls.count
 
-        try await openInViewer(prepared, claimedID, linkingWith: makeLoop(isOnUnmeteredNetwork: { false }))
+        try await openInViewer(prepared, claimedID)
 
         let item = try await plan(prepared).items.first { $0.recordName == claimed }
         XCTAssertEqual(item?.deferralReason, .recordInAnotherAlbum, "decrypting it does not change who owns the record")
         XCTAssertEqual(item?.priorityRequest?.reason, .viewed)
-        XCTAssertEqual(store.uploadCalls.count, uploadsBefore, "off Wi-Fi the pass the open started uploads nothing")
+        XCTAssertEqual(store.uploadCalls.count, uploadsBefore, "the open uploads nothing")
     }
 
     // MARK: - No cancel

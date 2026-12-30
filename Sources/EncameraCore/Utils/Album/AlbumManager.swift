@@ -709,6 +709,14 @@ public class AlbumManager: AlbumManaging, ObservableObject, DebugPrintable {
     /// - Returns: whether `album.json` was written.
     @discardableResult
     func updateCloudKitAlbumMarker(_ album: Album, _ change: (inout CloudKitAlbumMarker) -> Void) -> Bool {
+        guard CloudKitAlbumMarker.withExclusiveAccess({ writeChangedMarker(of: album, change) }) else { return false }
+        pushCloudKitAlbumRecord(album)
+        return true
+    }
+
+    /// The `album.json` half of `updateCloudKitAlbumMarker`, called with exclusive
+    /// access to the markers.
+    private func writeChangedMarker(of album: Album, _ change: (inout CloudKitAlbumMarker) -> Void) -> Bool {
         guard album.storageOption == .cloudKit,
               let albumID = album.albumID,
               var marker = CloudKitAlbumMarker.read(albumID: albumID) else {
@@ -730,7 +738,6 @@ public class AlbumManager: AlbumManaging, ObservableObject, DebugPrintable {
             printDebug("updateCloudKitAlbumMarker write FAILED albumID=\(albumID) error=\(error)")
             return false
         }
-        pushCloudKitAlbumRecord(album)
         return true
     }
 

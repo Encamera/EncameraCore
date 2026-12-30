@@ -1451,7 +1451,7 @@ final class CloudKitFileAccessTests: XCTestCase {
             guard case .operationNotSupported(let msg) = error else {
                 return XCTFail("Expected operationNotSupported, got \(error)")
             }
-            XCTAssertTrue(msg.contains("still uploading"), "error message should mention uploading")
+            XCTAssertTrue(msg.contains(id), "the error should name the item: \(msg)")
         }
 
         try? FileManager.default.removeItem(at: encURL(for: album, id: id))

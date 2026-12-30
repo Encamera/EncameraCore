@@ -65,6 +65,7 @@ public enum FlightCheckError: Error {
     case restartReportedNoProgress
     case cancelledDownloadStillCompleted(seconds: TimeInterval)
     case downloadTooFastToCatch(bytes: Int, seconds: TimeInterval?)
+    case probeUploadFailed(reason: String)
     case childNeverReachedServer(recordName: String)
     case childSurvivedAlbumDelete(recordName: String, waited: TimeInterval)
     case internalState(String)
@@ -101,6 +102,8 @@ public enum FlightCheckError: Error {
             return "A cancelled download finished anyway and cached its blob"
         case .downloadTooFastToCatch:
             return "Could not catch the probe download in flight"
+        case .probeUploadFailed:
+            return "The probe photo did not upload, so there is no download to cancel"
         case .childNeverReachedServer:
             return "The probe photo never reached the server, so the cascade cannot be tested"
         case .childSurvivedAlbumDelete:
@@ -160,6 +163,9 @@ public enum FlightCheckError: Error {
                 + "cancel from a broken one. Not a product failure — but reported as a failure rather than a silent "
                 + "pass. Raise `makeIncompressibleJPEG`'s pixelsPerSide until a cold download takes longer than "
                 + "`minimumUsefulDownloadSeconds`."
+        case .probeUploadFailed(let reason):
+            return "The cancel probe's payload never left the upload queue, so every read of it is served from "
+                + "this device and nothing is downloaded. \(reason)"
         case .childNeverReachedServer(let recordName):
             return "Record \(recordName) was uploaded into the flight-check album but a fetch-by-record-ID never "
                 + "returned it. Nothing can be concluded about the album-delete cascade from a child that was "
@@ -547,6 +553,7 @@ public final class CloudKitFlightCheck: DebugPrintable {
             throw FlightCheckError.uploadReturnedNil
         }
         cancelProbeMedia = probe
+        try await Self.waitForUpload(of: MediaRecordName.componentRecordName(mediaID: probe.id, type: .photo))
         _ = await cloud.reconcile()
 
         try await cloud.evictCachedBlob(for: probe.id, type: .photo)
@@ -622,6 +629,20 @@ public final class CloudKitFlightCheck: DebugPrintable {
             + "\(String(format: "%.2f", releaseSeconds))s, nothing cached afterwards; the restart reported "
             + "\(restart.downloadFractions.count) progress updates and returned all \(bytes.count) bytes in "
             + "\(String(format: "%.2f", restartSeconds))s"
+    }
+
+    /// Blocks until the record leaves the upload queue. Until then reads are served
+    /// from the queued file, so a "download" of it never touches the server.
+    private static func waitForUpload(of recordName: String, timeout: TimeInterval = 240) async throws {
+        var last: CloudKitPendingUpload?
+        _ = await poll(timeout: timeout) {
+            last = await CloudKitUploadQueue.shared.pendingItem(recordName: recordName)
+            return last?.hasGivenUp ?? true
+        }
+        guard let last else { return }
+        throw FlightCheckError.probeUploadFailed(
+            reason: last.lastError ?? "Still uploading after \(Int(timeout))s."
+        )
     }
 
     /// Below this, a cold download is over before anything could meaningfully be

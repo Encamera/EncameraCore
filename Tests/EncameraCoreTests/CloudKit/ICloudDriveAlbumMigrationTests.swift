@@ -29,6 +29,9 @@ final class ICloudDriveAlbumMigrationTests: XCTestCase {
     private var publishRegistry: CloudKitAlbumPublishRegistry!
     private var deleteQueue: CloudKitAlbumDeleteQueue!
     private var downloads: [URL] = []
+    /// What other tests of the process left on disk, which this one did not write.
+    private var markersBefore: Set<String> = []
+    private var plansBefore: Set<String> = []
     private var touchedAlbumIDs: Set<String> = []
     private var zoneWalkRequests: CloudKitZoneWalkRequests!
     private var storesMade = 0
@@ -58,6 +61,8 @@ final class ICloudDriveAlbumMigrationTests: XCTestCase {
         zoneWalkRequests = CloudKitZoneWalkRequests(defaults: makeIsolatedDefaults())
         storesMade = 0
         blobMigrationStarts = []
+        markersBefore = Set(CloudKitAlbumMarker.all().map(\.albumID))
+        plansBefore = planFileNames()
     }
 
     override func tearDownWithError() throws {
@@ -177,10 +182,14 @@ final class ICloudDriveAlbumMigrationTests: XCTestCase {
     private func assertNothingWritten(_ drive: DriveAlbum, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(store.savedAlbumCalls.isEmpty, "no album record saved", file: file, line: line)
         XCTAssertTrue(store.uploadCalls.isEmpty, "no media record written", file: file, line: line)
-        XCTAssertTrue(CloudKitAlbumMarker.all().isEmpty, "no album.json written", file: file, line: line)
+        XCTAssertEqual(Set(CloudKitAlbumMarker.all().map(\.albumID)).subtracting(markersBefore), [],
+                       "no album.json written", file: file, line: line)
+        XCTAssertEqual(planFileNames().subtracting(plansBefore), [], "no plan written", file: file, line: line)
+    }
+
+    private func planFileNames() -> Set<String> {
         let planDirectory = MigrationPlanStore.iCloudDriveMigrationDirectoryURL()
-        XCTAssertTrue(((try? FileManager.default.contentsOfDirectory(atPath: planDirectory.path)) ?? []).isEmpty,
-                      "no plan written", file: file, line: line)
+        return Set((try? FileManager.default.contentsOfDirectory(atPath: planDirectory.path)) ?? [])
     }
 
     /// The album as an iCloud Drive album only, as the album list shows it.
@@ -734,6 +743,16 @@ final class ICloudDriveAlbumMigrationTests: XCTestCase {
         return (outcome, samples, published, indexBuiltAtPublish, heldDuringRun)
     }
 
+    /// Every published list holds one of the two albums, the iCloud Drive one only
+    /// before the flip. A folder marker read finishing in the background publishes
+    /// a list of its own, which can land before the flip.
+    private func assertPublishesOneAlbumUntilAndAfterTheFlip(_ published: [[StorageType]],
+                                                             file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(Array(published.drop { $0 == [.icloud] }.drop { $0 == [.cloudKit] }), [],
+                       "published lists: \(published)", file: file, line: line)
+        XCTAssertEqual(published.last, [.cloudKit], "published lists: \(published)", file: file, line: line)
+    }
+
     /// The album list shows exactly one of the two albums at every point of a run:
     /// the iCloud Drive album until the index is built, then the CloudKit album.
     /// Both for an album this run mints and one another device's marker names.
@@ -746,7 +765,7 @@ final class ICloudDriveAlbumMigrationTests: XCTestCase {
         XCTAssertEqual(first.samples, [[.icloud], [.icloud], [.cloudKit]],
                        "the folder is listed until the flip, the CloudKit album after it, never both or neither")
         XCTAssertFalse(first.published.isEmpty, "the flip is published")
-        XCTAssertTrue(first.published.allSatisfy { $0 == [.cloudKit] }, "published lists: \(first.published)")
+        assertPublishesOneAlbumUntilAndAfterTheFlip(first.published)
         XCTAssertFalse(first.indexBuiltAtPublish.isEmpty)
         XCTAssertTrue(first.indexBuiltAtPublish.allSatisfy { $0 }, "the CloudKit album is listed only once indexed")
         XCTAssertEqual(first.heldDuringRun, [true, false], "the run holds the flip until it ends")
@@ -760,7 +779,7 @@ final class ICloudDriveAlbumMigrationTests: XCTestCase {
 
         XCTAssertEqual(second.outcome, .prepared(albumID: albumID))
         XCTAssertEqual(second.samples, [[.icloud], [.cloudKit]])
-        XCTAssertTrue(second.published.allSatisfy { $0 == [.cloudKit] }, "published lists: \(second.published)")
+        assertPublishesOneAlbumUntilAndAfterTheFlip(second.published)
         XCTAssertTrue(second.indexBuiltAtPublish.allSatisfy { $0 })
         XCTAssertFalse(second.indexBuiltAtPublish.isEmpty)
         XCTAssertEqual(second.heldDuringRun, [true, false])

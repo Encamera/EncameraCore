@@ -36,6 +36,7 @@
 "LocalDevice" = "this device";
 "SaveToiCloudDrive" = "Save to iCloud Drive";
 "SaveLocally" = "Save to this device";
+"StorageType.ICloudTitle" = "iCloud";
 "StorageType.ICloudDriveLegacyTitle" = "iCloud Drive (Legacy)";
 "StorageType.ICloudDriveLegacyLocationName" = "iCloud Drive";
 "StorageType.SaveToICloud" = "Save to iCloud";

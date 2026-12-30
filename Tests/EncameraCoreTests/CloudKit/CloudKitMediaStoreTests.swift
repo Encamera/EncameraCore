@@ -536,6 +536,45 @@ final class CloudKitMediaStoreTests: XCTestCase {
         }
     }
 
+    /// Another device can save the album between this save's fetch and its write.
+    func testSaveAlbumRefetchesAndSavesAgainOnConflict() async throws {
+        let adapter = MockCloudKitDatabase()
+        let store = makeStore(adapter: adapter, defaults: freshDefaults())
+        let recordID = CloudKitTestFactory.recordID("album-hash")
+        adapter.saveErrorSequence = [CKErrorFactory.error(.partialFailure, userInfo: [
+            CKPartialErrorsByItemIDKey: [recordID: CKErrorFactory.error(.serverRecordChanged)]
+        ]),
+                                     CKErrorFactory.error(.serverRecordChanged)]
+        adapter.onSave = { [weak adapter] _ in
+            let serverRecord = CKRecord(recordType: CloudKitSchema.EncAlbum.recordType, recordID: recordID)
+            serverRecord["fromAnotherDevice"] = "kept" as CKRecordValue
+            adapter?.stubbedFetchRecords[recordID] = serverRecord
+        }
+
+        try await store.saveAlbum(CloudKitAlbumUpload(albumID: "album-hash", encName: "cipher",
+                                                      createdAt: Date(), isHidden: false, keyFingerprint: "fp"))
+
+        XCTAssertEqual(adapter.saveCount, 3)
+        XCTAssertEqual(adapter.fetchCount, 3, "each retry reads the record as it is on the server now")
+        let saved = try XCTUnwrap(adapter.savedRecordBatches.last?.first)
+        XCTAssertEqual(saved["fromAnotherDevice"] as? String, "kept")
+        XCTAssertEqual(saved[CloudKitSchema.EncAlbum.encName] as? String, "cipher")
+    }
+
+    func testSaveAlbumReportsAConflictThatNeverClears() async {
+        let adapter = MockCloudKitDatabase()
+        adapter.saveError = CKErrorFactory.error(.serverRecordChanged)
+        let store = makeStore(adapter: adapter, defaults: freshDefaults())
+        do {
+            try await store.saveAlbum(CloudKitAlbumUpload(albumID: "album-hash", encName: "cipher",
+                                                          createdAt: Date(), isHidden: false, keyFingerprint: "fp"))
+            XCTFail("Expected a conflict")
+        } catch {
+            guard case .conflict = mapCKError(error) else { return XCTFail("Wrong error: \(error)") }
+        }
+        XCTAssertLessThan(adapter.saveCount, 10, "the retries are bounded")
+    }
+
     func testSaveAlbumWithoutACoverClearsTheRecordsCover() async throws {
         let mock = MockCloudKitDatabase()
         let existing = CKRecord(recordType: CloudKitSchema.EncAlbum.recordType,
@@ -1268,6 +1307,20 @@ final class CloudKitMediaStoreTests: XCTestCase {
 
     /// Call reassign with a name that does not exist in the adapter; verify it is
     /// returned in the not-found list.
+    func testReassignAlbumRefetchesAndSavesAgainOnConflict() async throws {
+        let adapter = MockCloudKitDatabase()
+        let store = makeStore(adapter: adapter, defaults: freshDefaults())
+        let recordID = CloudKitTestFactory.recordID("media-A")
+        adapter.stubbedFetchRecords[recordID] = CKRecord(recordType: CloudKitSchema.EncMedia.recordType, recordID: recordID)
+        adapter.saveErrorSequence = [CKErrorFactory.error(.serverRecordChanged)]
+
+        let notFound = try await store.reassignAlbum(recordNames: ["media-A", "ghost"], toAlbumID: "new-album")
+
+        XCTAssertEqual(notFound, ["ghost"], "a retry must not report a missing record twice")
+        XCTAssertEqual(adapter.fetchCount, 2)
+        XCTAssertEqual(adapter.savedRecordBatches.last?.first?[CloudKitSchema.EncMedia.albumID] as? String, "new-album")
+    }
+
     func testReassignAlbumReturnsMissingRecordNames() async throws {
         let adapter = MockCloudKitDatabase()
         let store = makeStore(adapter: adapter, defaults: freshDefaults())
